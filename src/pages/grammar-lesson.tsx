@@ -72,6 +72,25 @@ function normalize(s: string): string {
 
 type Phase = "intro" | "practice" | "done" | "failed";
 
+// لون التطبيق الأساسي (= --primary: 185 80% 43%)
+const BRAND = "#16B6C6";
+
+// قلب مرسوم بلون الشريط نفسه — ممتلئ للقلوب المتبقية، مفرّغ للمفقودة
+function Heart({ filled, size = 20, color = BRAND }: { filled: boolean; size?: number; color?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ display: "block" }}>
+      <path
+        d="M12 21 C5.2 15.3 2.5 12 2.5 8.4 C2.5 5.4 4.8 3.2 7.7 3.2 C9.5 3.2 11 4.1 12 5.6 C13 4.1 14.5 3.2 16.3 3.2 C19.2 3.2 21.5 5.4 21.5 8.4 C21.5 12 18.8 15.3 12 21 Z"
+        fill={filled ? color : "none"}
+        stroke={color}
+        strokeOpacity={filled ? 1 : 0.4}
+        strokeWidth={filled ? 0 : 1.8}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
@@ -97,7 +116,8 @@ export default function GrammarLessonPage() {
     );
   }
 
-  const primary = "hsl(var(--primary))";
+  // لون التطبيق الأساسي بصيغة hex — يسمح بإضافة الشفافية (مثل `${primary}20`)
+  const primary = BRAND;
   // التمارين الفعّالة: المولّدة إن وُجدت، وإلا الثابتة
   const activeExercises = practiceExercises ?? lesson.exercises;
   const total = activeExercises.length;
@@ -212,7 +232,9 @@ export default function GrammarLessonPage() {
         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
       }}>
         <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
-          <div style={{ fontSize: 68, marginBottom: 14 }}>💙</div>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+            <Heart filled={false} size={72} />
+          </div>
           <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>نفدت قلوبك!</h1>
           <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 24, maxWidth: 300, lineHeight: 1.7 }}>
             لا بأس — التعلّم بالأخطاء. راجع الشرح وحاول مرّة أخرى، ستتقنها هذه المرّة! 💪
@@ -381,16 +403,23 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 14px", flexShrink: 0 }}>
         <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer", lineHeight: 1, padding: 0 }}>✕</button>
         <div style={{ flex: 1, height: 10, background: "hsl(var(--muted))", borderRadius: 5, overflow: "hidden" }}>
-          <motion.div animate={{ width: `${((idx) / total) * 100}%` }} transition={{ ease: "easeOut" }} style={{ height: "100%", background: primary, borderRadius: 5 }} />
+          {/* يبدأ من تقدّم السؤال الحالي، ويرتفع بسلاسة لحظة التحقّق من الإجابة */}
+          <motion.div
+            initial={{ width: `${(idx / total) * 100}%` }}
+            animate={{ width: `${((idx + (checked ? 1 : 0)) / total) * 100}%` }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            style={{ height: "100%", background: primary, borderRadius: 5 }}
+          />
         </div>
-        {/* القلوب الزرقاء */}
-        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
+        {/* القلوب — بلون الشريط نفسه */}
+        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
           {[0, 1, 2].map(i => (
             <motion.span key={i}
-              animate={i >= hearts ? { scale: [1, 0.8, 1], opacity: 0.3 } : { scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3 }}
-              style={{ fontSize: 17, lineHeight: 1, filter: i >= hearts ? "grayscale(1)" : "none" }}>
-              {i < hearts ? "💙" : "🤍"}
+              initial={false}
+              animate={i < hearts ? { scale: 1 } : { scale: [1, 1.25, 0.9, 1] }}
+              transition={{ duration: 0.4 }}
+              style={{ display: "flex" }}>
+              <Heart filled={i < hearts} size={20} color={primary} />
             </motion.span>
           ))}
         </div>
