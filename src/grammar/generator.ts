@@ -1,195 +1,283 @@
 import type { GrammarExercise } from "./types";
 
 // ════════════════════════════════════════════════════════════════
-//  مولّد الجمل — ينشئ تمارين متنوّعة بلا نهاية من قوالب + بنوك كلمات
-//  بدون AI — ذكاء برمجي: قالب واحد × عشرات الكلمات = مئات الجمل
+//  مولّد الجمل — تمارين متنوّعة بلا نهاية من بنك كلمات + قواعد توافق
+//  بدون AI: كل جملة تُبنى بقواعد صارمة فتكون صحيحة إنجليزياً وعربياً.
+//  • الترجمة العربية تراعي التذكير والتأنيث والجمع (وجمع غير العاقل)
+//  • لا يجمع ما لا يُعقل (القهوة لا تكون "معلّمة"، والجوّ لا يكون "في المطبخ")
+//  • يتذكّر الجمل التي ظهرت مؤخراً (حتى بين الجلسات) ويتجنّبها
 // ════════════════════════════════════════════════════════════════
 
-export interface SubjectWord {
-  en: string;           // الفاعل بالإنجليزي (I, She, They...)
-  ar: string;           // بالعربي
-  be: "am" | "is" | "are"; // صورة to be المناسبة
-  plural?: boolean;     // هل الفاعل جمع (they, we, the girls...)
-  gender?: "m" | "f";   // جنس الفاعل (للصفات المؤنّثة في العربي)
-}
+export type Kind = "person" | "thing" | "animal";
+export type Agree = "m" | "f" | "mp" | "fp"; // صيغة التوافق في العربي
 
-export interface AdjWord {
-  en: string;           // الصفة/الكلمة
+export interface SubjectWord {
+  en: string;
   ar: string;
-  needsArticle?: boolean; // هل تحتاج a/an قبلها (للأسماء)
+  be: "am" | "is" | "are";
+  agree: Agree;
+  kind: Kind;
+  plural?: boolean;
+  placeable?: boolean;   // شيء يمكن أن يكون "في مكان"
+  adj?: string[];        // صفات مسموحة لهذا الفاعل تحديداً (للأشياء: الجو حار/بارد فقط)
+  nouns?: string[];      // أسماء مسموحة (الأطفال: طلاب/أصدقاء — وليسوا ممرّضين)
+  places?: string[];     // أماكن مسموحة (القطة في البيت — لا في المدرسة)
 }
+export interface AdjWord { en: string; ar: [string, string, string, string]; for: Kind[] }
+export interface NounWord { en: string; enPl: string; ar: [string, string, string, string]; pluralOnly?: boolean }
+export interface PlaceWord { en: string; ar: string }
 
 export interface GeneratorBank {
   subjects: SubjectWord[];
-  adjectives: AdjWord[];  // صفات أو أسماء
+  adjectives: AdjWord[];
+  nouns: NounWord[];
+  places: PlaceWord[];
 }
 
-// خلط واختيار عشوائي
+const AGREE_IDX: Record<Agree, number> = { m: 0, f: 1, mp: 2, fp: 3 };
+
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
-
-// جمع الاسم الإنجليزي (بسيط: أضف s، أو es لبعض النهايات)
-function pluralize(noun: string): string {
-  if (/(s|sh|ch|x|z)$/.test(noun)) return noun + "es";
-  if (/[^aeiou]y$/.test(noun)) return noun.slice(0, -1) + "ies";
-  return noun + "s";
-}
-
-// يبني الجزء بعد to be بشكل نحوي صحيح (يراعي الجمع والأسماء)
-function buildPredicate(subj: SubjectWord, adj: AdjWord): { en: string; ar: string } {
-  if (adj.needsArticle) {
-    // اسم: مع الجمع → جمع بدون a، مع المفرد → a + اسم
-    if (subj.plural) {
-      return { en: pluralize(adj.en), ar: adj.ar };
-    }
-    // a أو an حسب حرف العلّة
-    const article = /^[aeiou]/i.test(adj.en) ? "an" : "a";
-    return { en: `${article} ${adj.en}`, ar: adj.ar };
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  // صفة: ثابتة، لكن نراعي التأنيث في العربي
-  const arFem = subj.gender === "f" ? feminize(adj.ar) : adj.ar;
-  return { en: adj.en, ar: arFem };
+  return a;
 }
 
-// تأنيث الصفة العربية (بسيط: أضف ة إن لم تكن منتهية بها)
-function feminize(adj: string): string {
-  if (adj.endsWith("ة") || adj.endsWith("ه")) return adj;
-  if (adj.includes(" ")) return adj; // عبارة مركّبة — اتركها
-  return adj + "ة";
+// ── جملة كاملة: فاعل + to be + خبر (صفة / اسم / مكان) ──
+interface Sentence {
+  subj: SubjectWord;
+  predEn: string;
+  predAr: string;
+  vocab?: { en: string; ar: string };
 }
 
-function pickDistinct<T>(arr: T[], n: number): T[] {
-  const copy = [...arr];
-  const out: T[] = [];
-  for (let i = 0; i < n && copy.length; i++) {
-    const idx = Math.floor(Math.random() * copy.length);
-    out.push(copy.splice(idx, 1)[0]);
+function makeSentence(bank: GeneratorBank, subj = pick(bank.subjects)): Sentence | null {
+  const r = Math.random();
+  const i = AGREE_IDX[subj.agree];
+
+  // اسم (مهنة/صديق) — للأشخاص فقط
+  if (r < 0.34 && subj.kind === "person") {
+    const nouns = bank.nouns.filter(n =>
+      (!subj.nouns || subj.nouns.includes(n.en)) && (!n.pluralOnly || subj.plural)
+      && !subj.en.toLowerCase().includes(n.en));            // "The teacher is a teacher"
+    if (!nouns.length) return null;
+    const n = pick(nouns);
+    const en = subj.plural ? n.enPl : `${/^[aeiou]/i.test(n.en) ? "an" : "a"} ${n.en}`;
+    return { subj, predEn: en, predAr: n.ar[i], vocab: { en: n.en, ar: n.ar[0] } };
   }
-  return out;
+  // مكان — للأشخاص والحيوانات والأشياء المتنقّلة
+  if (r < 0.52 && (subj.kind !== "thing" || subj.placeable)) {
+    const places = subj.places ? bank.places.filter(p => subj.places!.includes(p.en)) : bank.places;
+    const p = pick(places);
+    const last = subj.en.split(" ").pop()!.toLowerCase();
+    if (p.en.includes(last)) return null; // "The car is in the car"
+    return { subj, predEn: p.en, predAr: p.ar };
+  }
+  // صفة تناسب نوع الفاعل
+  const adjs = bank.adjectives.filter(a => subj.adj ? subj.adj.includes(a.en) : a.for.includes(subj.kind));
+  if (!adjs.length) return null;
+  const a = pick(adjs);
+  return { subj, predEn: a.en, predAr: a.ar[i], vocab: { en: a.en, ar: a.ar[0] } };
 }
 
-// ── مولّد تمرين "اختر صورة to be الصحيحة" ──
-export function genChooseBe(bank: GeneratorBank): GrammarExercise {
-  const subj = pick(bank.subjects);
-  const adj = pick(bank.adjectives);
-  const pred = buildPredicate(subj, adj);
-  const sentence = `${subj.en} ___ ${pred.en}.`;
-  const arabic = `${subj.ar} ${pred.ar}.`;
+const full = (s: Sentence, be = s.subj.be) => `${s.subj.en} ${be} ${s.predEn}.`;
+const arabicOf = (s: Sentence) => `${s.subj.ar} ${s.predAr}.`;
 
-  const options = ["am", "is", "are"];
-  const wrongBe = subj.be === "are" ? "is" : subj.be === "is" ? "are" : "is";
+// سبب اختيار am/is/are بلغة واضحة للعربي
+function whyBe(subj: SubjectWord): string {
+  if (subj.be === "am") return `"am" تأتي مع I فقط.`;
+  if (subj.en === "You") return `"You" تأخذ are دائماً — حتى لو كنت تخاطب شخصاً واحداً.`;
+  if (subj.be === "are") return `"${subj.en}" جمع، والجمع يأخذ are.`;
+  return `"${subj.en}" مفرد (هو/هي)، والمفرد يأخذ is.`;
+}
+function wrongBeFor(subj: SubjectWord): "am" | "is" | "are" {
+  return subj.be === "are" ? "is" : subj.be === "is" ? "are" : "is";
+}
 
+// ═════════ أنواع التمارين ═════════
+
+// 1) اختر am / is / are
+function genChooseBe(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
   return {
-    type: "choose",
+    type: "choose", difficulty: 1,
     question: "اختر الصورة الصحيحة من فعل to be",
-    sentence,
-    arabic,
+    sentence: `${s.subj.en} ___ ${s.predEn}.`,
+    arabic: arabicOf(s),
+    options: ["am", "is", "are"],
+    answer: s.subj.be,
+    explanation: whyBe(s.subj),
+    commonMistake: { wrong: wrongBeFor(s.subj), why: whyBe(s.subj) },
+    vocab: s.vocab,
+  };
+}
+
+// 2) اختر الفاعل المناسب للفعل (عكس الاتجاه — يثبّت القاعدة من الجهتين)
+function genChooseSubject(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
+  // خياران آخران من فاعلين بصور مختلفة ومن نفس النوع (حتى تبقى الجملة منطقية)
+  const others = (["am", "is", "are"] as const).filter(b => b !== s.subj.be).map(b =>
+    pick(bank.subjects.filter(x => x.be === b && (b === "am" || x.kind === s.subj.kind || x.kind === "person"))));
+  if (others.some(o => !o)) return null;
+  // في بداية الجملة نكتب الفاعل كما هو (I / Ahmed / The cat...)
+  const options = shuffle([s.subj.en, ...others.map(o => o.en)]);
+  if (new Set(options).size < 3) return null;
+  return {
+    type: "choose", difficulty: 2,
+    question: `اختر الفاعل المناسب لـ "${s.subj.be}"`,
+    sentence: `___ ${s.subj.be} ${s.predEn}.`,
+    arabic: arabicOf(s),
     options,
-    answer: subj.be,
-    explanation: `مع \"${subj.en}\" نستخدم \"${subj.be}\".`,
-    commonMistake: {
-      wrong: wrongBe,
-      why: subj.be === "are"
-        ? `\"${subj.en}\" جمع، فيأخذ are وليس ${wrongBe}.`
-        : subj.be === "am"
-        ? `\"am\" فقط مع I.`
-        : `\"${subj.en}\" مفرد، فيأخذ is وليس are.`,
-    },
-    vocab: { en: adj.en, ar: adj.ar },
+    answer: s.subj.en,
+    explanation: whyBe(s.subj),
+    vocab: s.vocab,
   };
 }
 
-// ── مولّد تمرين "رتّب الكلمات" ──
-export function genReorder(bank: GeneratorBank): GrammarExercise {
-  const subj = pick(bank.subjects);
-  const adj = pick(bank.adjectives);
-  const pred = buildPredicate(subj, adj);
-  const answer = `${subj.en} ${subj.be} ${pred.en}.`;
-  const words = answer.replace(".", "").split(" ");
-
+// 3) صحيحة أم خاطئة؟
+function genJudge(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
+  const isRight = Math.random() < 0.5;
+  const shown = isRight ? full(s) : full(s, wrongBeFor(s.subj));
   return {
-    type: "reorder",
-    question: "رتّب الكلمات لتكوين جملة صحيحة",
-    arabic: `${subj.ar} ${pred.ar}.`,
-    words,
-    answer,
-    explanation: `الترتيب: الفاعل (${subj.en}) + فعل to be (${subj.be}) + بقية الجملة.`,
-    vocab: { en: adj.en, ar: adj.ar },
+    type: "choose", difficulty: 2,
+    question: "هل هذه الجملة صحيحة؟",
+    sentence: shown,
+    arabic: arabicOf(s),
+    options: ["صحيحة ✓", "خاطئة ✗"],
+    answer: isRight ? "صحيحة ✓" : "خاطئة ✗",
+    explanation: isRight ? `صحيحة: ${whyBe(s.subj)}` : `خاطئة — الصحيح: ${full(s)} ${whyBe(s.subj)}`,
+    vocab: s.vocab,
   };
 }
 
-// ── مولّد تمرين "اكتب صورة to be" ──
-export function genFillBe(bank: GeneratorBank): GrammarExercise {
-  const subj = pick(bank.subjects);
-  const adj = pick(bank.adjectives);
-  const pred = buildPredicate(subj, adj);
+// 4) اكتب am / is / are
+function genFillBe(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
   return {
-    type: "fill",
+    type: "fill", difficulty: 3,
     question: "اكتب الصورة الصحيحة من to be",
-    sentence: `${subj.en} ___ ${pred.en}.`,
-    arabic: `${subj.ar} ${pred.ar}.`,
-    answer: subj.be,
-    explanation: `مع \"${subj.en}\" نستخدم \"${subj.be}\".`,
-    vocab: { en: adj.en, ar: adj.ar },
+    sentence: `${s.subj.en} ___ ${s.predEn}.`,
+    arabic: arabicOf(s),
+    answer: s.subj.be,
+    explanation: whyBe(s.subj),
+    vocab: s.vocab,
   };
 }
 
-// ── مولّد تمرين "ترجم للإنجليزية" ──
-export function genTranslate(bank: GeneratorBank): GrammarExercise {
-  const subj = pick(bank.subjects);
-  const adj = pick(bank.adjectives);
-  const pred = buildPredicate(subj, adj);
-  const answer = `${subj.en} ${subj.be} ${pred.en}.`;
+// 5) صحّح الخطأ (فعل خاطئ أو محذوف — أشهر خطأ عند العرب)
+function genCorrect(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
+  const dropVerb = Math.random() < 0.4; // "She a doctor." — نقل حرفي من العربية
+  const wrong = dropVerb ? `${s.subj.en} ${s.predEn}.` : full(s, wrongBeFor(s.subj));
+  const why = dropVerb
+    ? `الإنجليزية لا تقبل جملة بلا فعل — العربية تقول «${arabicOf(s).slice(0, -1)}» لكن الإنجليزية تحتاج ${s.subj.be}.`
+    : whyBe(s.subj);
   return {
-    type: "translate",
-    question: "ترجم للإنجليزية",
-    arabic: `${subj.ar} ${pred.ar}.`,
-    answer,
-    explanation: `${subj.en} + ${subj.be} + بقية الجملة.`,
-    vocab: { en: adj.en, ar: adj.ar },
-  };
-}
-
-// ── مولّد تمرين "صحّح الخطأ" ──
-export function genCorrect(bank: GeneratorBank): GrammarExercise {
-  const subj = pick(bank.subjects.filter(s => s.be !== "am")); // تجنّب I لوضوح الخطأ
-  const adj = pick(bank.adjectives);
-  const pred = buildPredicate(subj, adj);
-  const wrongBe = subj.be === "are" ? "is" : "are";
-  const wrong = `${subj.en} ${wrongBe} ${pred.en}.`;
-  const answer = `${subj.en} ${subj.be} ${pred.en}.`;
-  return {
-    type: "correct",
+    type: "correct", difficulty: 4,
     question: "صحّح الخطأ في هذه الجملة",
     sentence: wrong,
-    arabic: `${subj.ar} ${pred.ar}.`,
-    answer,
-    explanation: `\"${subj.en}\" يأخذ \"${subj.be}\" وليس \"${wrongBe}\".`,
-    commonMistake: {
-      wrong,
-      why: `${subj.be === "are" ? `${subj.en} جمع فيأخذ are` : `${subj.en} مفرد فيأخذ is`}.`,
-    },
-    vocab: { en: adj.en, ar: adj.ar },
+    arabic: arabicOf(s),
+    answer: full(s),
+    explanation: why,
+    commonMistake: { wrong, why },
+    vocab: s.vocab,
   };
 }
 
-// ── ولّد مجموعة تمارين متنوّعة (عدد محدّد) ──
+// 6) رتّب الكلمات
+function genReorder(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
+  const answer = full(s);
+  return {
+    type: "reorder", difficulty: 4,
+    question: "رتّب الكلمات لتكوين جملة صحيحة",
+    arabic: arabicOf(s),
+    words: answer.replace(/\.$/, "").split(" "),
+    answer,
+    explanation: `الترتيب: الفاعل (${s.subj.en}) + ${s.subj.be} + بقية الجملة.`,
+    vocab: s.vocab,
+  };
+}
+
+// 7) ترجم للإنجليزية
+function genTranslate(bank: GeneratorBank): GrammarExercise | null {
+  // نستبعد ما له أكثر من ترجمة شائعة (الجو حار = It is hot / The weather is hot)
+  const subj = pick(bank.subjects.filter(x => x.en !== "The weather"));
+  const s = makeSentence(bank, subj); if (!s) return null;
+  return {
+    type: "translate", difficulty: 5,
+    question: "ترجم للإنجليزية",
+    arabic: arabicOf(s),
+    answer: full(s),
+    explanation: `${s.subj.en} + ${s.subj.be} + ${s.predEn}. ${whyBe(s.subj)}`,
+    vocab: s.vocab,
+  };
+}
+
+// ═════════ ذاكرة ما ظهر مؤخراً (تتجنّب التكرار بين الجلسات) ═════════
+const SEEN_KEY = "owlio.seen.v1";
+const SEEN_MAX = 400;
+function loadSeen(): string[] {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); } catch { return []; }
+}
+function saveSeen(list: string[]) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(list.slice(-SEEN_MAX))); } catch { /* ignore */ }
+}
+const keyOf = (ex: GrammarExercise) => `${ex.type}|${ex.question}|${ex.sentence ?? ""}|${ex.answer}`;
+
+// ═════════ توليد مجموعة متنوّعة ═════════
+// التوزيع: أسهل في البداية وأصعب في النهاية، بأنواع متعدّدة دائماً
+const MIX: ((b: GeneratorBank) => GrammarExercise | null)[] = [
+  genChooseBe, genChooseBe, genChooseSubject, genJudge, genFillBe, genFillBe,
+  genCorrect, genReorder, genTranslate, genChooseSubject, genJudge, genCorrect,
+];
+
 export function generateExercises(bank: GeneratorBank, count: number): GrammarExercise[] {
-  const generators = [genChooseBe, genChooseBe, genFillBe, genReorder, genTranslate, genCorrect];
+  const seen = loadSeen();
+  const seenSet = new Set(seen);
+  const used = new Set<string>();
+  const usedSentences = new Set<string>();   // لا تتكرّر نفس الجملة بنوعين في الجولة نفسها
   const out: GrammarExercise[] = [];
-  const seen = new Set<string>();
+  const gens = shuffle(MIX);
 
   let attempts = 0;
-  while (out.length < count && attempts < count * 5) {
+  while (out.length < count && attempts < count * 60) {
+    const gen = gens[out.length % gens.length];
     attempts++;
-    const gen = pick(generators);
     const ex = gen(bank);
-    // تجنّب التكرار الفوري لنفس الجملة
-    const key = `${ex.type}:${ex.answer}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (!ex) continue;
+    const k = keyOf(ex);
+    const sentenceKey = ex.arabic ?? ex.sentence ?? ex.answer; // نفس الجملة الأساسية = نفس الترجمة
+    if (used.has(k) || usedSentences.has(sentenceKey)) continue;
+    // تجنّب ما رآه مؤخراً — ونتساهل فقط إن طالت المحاولات
+    if (seenSet.has(k) && attempts < count * 40) continue;
+    used.add(k); usedSentences.add(sentenceKey);
     out.push(ex);
   }
-  return out;
+  saveSeen([...seen, ...out.map(keyOf)]);
+  return sortByDifficulty(out);
+}
+
+// ترتيب تصاعدي في الصعوبة مع خلط داخل كل مستوى
+function sortByDifficulty(list: GrammarExercise[]): GrammarExercise[] {
+  const rank = (e: GrammarExercise) => e.difficulty ?? ({ choose: 1, fill: 3, correct: 4, reorder: 4, translate: 5 } as const)[e.type];
+  return shuffle(list).sort((a, b) => rank(a) - rank(b));
+}
+
+// ═════════ جولة الدرس ═════════
+// كل محاولة جديدة = تمارين مختلفة: عدد قليل من تمارين الدرس الأساسية
+// (مختارة عشوائياً) + تمارين مولّدة جديدة، مرتّبة من الأسهل للأصعب.
+export function buildLessonRun(fixed: GrammarExercise[], bank: GeneratorBank, count = 10, fixedCount = 3): GrammarExercise[] {
+  const core = shuffle(fixed).slice(0, Math.min(fixedCount, fixed.length));
+  const gen = generateExercises(bank, count - core.length);
+  // لا نكرّر جملة أساسية ظهرت بالمولّد
+  const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
+  const rest = gen.filter(g => !answers.has(g.answer + (g.sentence ?? "")));
+  return sortByDifficulty([...core, ...rest]);
 }

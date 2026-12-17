@@ -5,7 +5,7 @@ import { getLesson } from "@/grammar";
 import type { GrammarExercise } from "@/grammar/types";
 import { useSound } from "@/hooks/useSound";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
-import { generateExercises } from "@/grammar/generator";
+import { generateExercises, buildLessonRun } from "@/grammar/generator";
 import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
@@ -180,6 +180,13 @@ export default function GrammarLessonPage() {
   const activeExercises = practiceExercises ?? lesson.exercises;
   const total = activeExercises.length;
 
+  // ابدأ جولة الدرس: كل مرة تمارين مختلفة (قليل من الأساسية + مولّدة جديدة)
+  const startLessonRun = () => {
+    if (lesson.hasGenerator) setPracticeExercises(buildLessonRun(lesson.exercises, toBeBank, 10, 3));
+    setIdx(0);
+    setPhase("practice");
+  };
+
   // ابدأ تدريباً إضافياً بجمل مولّدة جديدة متنوّعة
   const startExtraPractice = () => {
     const generated = generateExercises(toBeBank, 10);
@@ -321,7 +328,7 @@ export default function GrammarLessonPage() {
 
         {/* زر البدء — ثابت تحت */}
         <div style={{ flexShrink: 0, paddingTop: 10 }}>
-          <button onClick={() => setPhase("practice")}
+          <button onClick={startLessonRun}
             style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
             ابدأ التدريب 🚀
           </button>

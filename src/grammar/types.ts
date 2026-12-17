@@ -27,6 +27,8 @@ export interface GrammarExercise {
   };
   // كلمة جديدة يكتسبها الطالب من هذا التمرين
   vocab?: { en: string; ar: string };
+  // مستوى الصعوبة 1 (أسهل) → 5 (أصعب) — لترتيب الجولة تصاعدياً
+  difficulty?: number;
 }
 
 export interface GrammarLesson {

@@ -16,6 +16,17 @@ const EXTRA: Record<string, string> = {
   i: "أنا", you: "أنت", he: "هو", she: "هي", it: "إنه/إنها",
   we: "نحن", they: "هم", a: "ـ (أداة نكرة)", an: "ـ (أداة نكرة)", the: "الـ",
   my: "ـي (ملكية)", and: "و",
+  // كلمات بنك درس to be (حتى تكون كل كلمة في كل جملة مولّدة قابلة للضغط)
+  friends: "أصدقاء", students: "طلاب", girls: "بنات", children: "أطفال",
+  room: "غرفة", bags: "حقائب", kitchen: "مطبخ", garden: "حديقة", classroom: "فصل",
+  riyadh: "الرياض", at: "في / عند", in: "في",
+  pilot: "طيّار", pilots: "طيّارون", farmer: "مزارع", farmers: "مزارعون",
+  artist: "فنان", artists: "فنانون", engineer: "مهندس", engineers: "مهندسون",
+  nurse: "ممرّض", nurses: "ممرّضون", driver: "سائق", drivers: "سائقون",
+  teachers: "معلّمون", doctors: "أطباء", friend: "صديق",
+  heavy: "ثقيل", clean: "نظيف", famous: "مشهور", funny: "مضحك", quiet: "هادئ",
+  late: "متأخر", sick: "مريض", hungry: "جائع", smart: "ذكي", strong: "قوي",
+  angry: "غاضب", tired: "متعب", sad: "حزين", ahmed: "أحمد", sara: "سارة",
 };
 
 const GREEN = "#16a34a";
