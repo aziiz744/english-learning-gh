@@ -5,12 +5,16 @@ import { getLesson } from "@/grammar";
 import type { GrammarExercise } from "@/grammar/types";
 import { useSound } from "@/hooks/useSound";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
-import { generateExercises, buildLessonRun } from "@/grammar/generator";
+import { generateExercises, buildLessonRun, generateStage } from "@/grammar/generator";
 import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
-import { XpBurst, StreakChip, XpTotal } from "@/components/reward-fx";
+import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
+import { GRAMMAR_LESSONS } from "@/grammar";
+import { PASS_PCT, starsFor } from "@/grammar/types";
+import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
+import { StageHub, StageResult } from "@/pages/grammar-stage-screens";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
@@ -80,7 +84,7 @@ function normalize(s: string): string {
   return s.toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
 }
 
-type Phase = "intro" | "practice" | "done" | "failed";
+type Phase = "hub" | "intro" | "practice" | "done" | "failed";
 
 // لون التطبيق الأساسي (= --primary: 185 80% 43%)
 const BRAND = "#16B6C6";
@@ -99,23 +103,6 @@ function Heart({ filled, size = 20, color = BRAND }: { filled: boolean; size?: n
       />
     </svg>
   );
-}
-
-// عدّاد يرتفع من 0 إلى الرقم (لشارة النقاط في شاشة النتيجة)
-function CountUp({ to, delay = 650, duration = 900 }: { to: number; delay?: number; duration?: number }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    let raf = 0;
-    const start = performance.now() + delay;
-    const step = (now: number) => {
-      const p = Math.min(1, Math.max(0, (now - start) / duration));
-      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [to, delay, duration]);
-  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{v}</span>;
 }
 
 // دخول متتابع للبطاقات: كل عنصر مباشر داخل .stagger يظهر بعد سابقه بقليل
@@ -140,7 +127,12 @@ export default function GrammarLessonPage() {
   const [, setLocation] = useLocation();
   const lesson = id ? getLesson(id) : undefined;
 
-  const [phase, setPhase] = useState<Phase>("intro");
+  // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
+  const [phase, setPhase] = useState<Phase>(() => (lesson?.stages?.length ? "hub" : "intro"));
+  const [stageId, setStageId] = useState<number | null>(null);      // المرحلة الجارية (null = تدريب حر)
+  const { progress } = useGrammarProgress();
+  // نتيجة المرحلة الأخيرة (تُحسب لحظة الانتهاء وتُحفظ مرة واحدة)
+  const [stageOutcome, setStageOutcome] = useState<{ pct: number; passed: boolean; stars: number; lessonJustCompleted: boolean } | null>(null);
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
@@ -158,8 +150,24 @@ export default function GrammarLessonPage() {
   useEffect(() => {
     if (phase !== "done" || !lesson) return;
     const tot = (practiceExercises ?? lesson.exercises).length || 1;
-    const t = window.setTimeout(() => (correctCount / tot >= 0.7 ? playVictory() : playGoodTry()), 250);
+    const pct = Math.round((correctCount / tot) * 100);
+    const t = window.setTimeout(() => (pct >= PASS_PCT ? playVictory() : playGoodTry()), 250);
+    if (stageId !== null) {
+      const wasDone = lessonCompleted(progress, lesson);
+      const passed = pct >= PASS_PCT;
+      const lastStage = stageId === (lesson.stages?.length ?? 0);
+      setStageOutcome({ pct, passed, stars: starsFor(pct), lessonJustCompleted: passed && lastStage && !wasDone });
+      recordStageResult(lesson.id, stageId, pct, xp, tot);
+    }
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // نفاد القلوب داخل مرحلة = محاولة غير ناجحة تُسجّل
+  useEffect(() => {
+    if (phase !== "failed" || !lesson || stageId === null) return;
+    const tot = (practiceExercises ?? lesson.exercises).length || 1;
+    recordStageResult(lesson.id, stageId, Math.min(PASS_PCT - 1, Math.round((correctCount / tot) * 100)), 0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -180,37 +188,71 @@ export default function GrammarLessonPage() {
   const activeExercises = practiceExercises ?? lesson.exercises;
   const total = activeExercises.length;
 
-  // ابدأ جولة الدرس: كل مرة تمارين مختلفة (قليل من الأساسية + مولّدة جديدة)
+  const resetRun = () => {
+    setIdx(0); setCorrectCount(0); setLearnedWords([]); setHearts(3);
+    setStreak(0); setBestStreak(0); setXp(0); setStageOutcome(null);
+  };
+
+  // ابدأ التمارين (من زر الشرح): المرحلة المختارة، أو جولة الدرس العادية
   const startLessonRun = () => {
-    if (lesson.hasGenerator) setPracticeExercises(buildLessonRun(lesson.exercises, toBeBank, 10, 3));
-    setIdx(0);
-    setPhase("practice");
-  };
-
-  // ابدأ تدريباً إضافياً بجمل مولّدة جديدة متنوّعة
-  const startExtraPractice = () => {
-    const generated = generateExercises(toBeBank, 10);
-    setPracticeExercises(generated);
-    setIsExtraPractice(true);
-    setIdx(0);
-    setCorrectCount(0);
-    setLearnedWords([]);
-    setHearts(3);
-    setStreak(0); setBestStreak(0); setXp(0);
-    setPhase("practice");
-  };
-
-  // أعد الدرس الأصلي (التمارين الثابتة + الشرح)
-  const restartLesson = () => {
-    setPracticeExercises(null);
+    resetRun();
+    if (stageId !== null && lesson.stages) {
+      const st = lesson.stages.find(x => x.id === stageId)!;
+      setPracticeExercises(generateStage(toBeBank, st, lesson.exercises));
+    } else if (lesson.stages?.length) {
+      // من "الشرح" في شاشة المراحل: نبدأ المرحلة الحالية
+      const cur = lesson.stages.find(x => !(progress[lesson.id]?.[x.id]?.stars)) ?? lesson.stages[0];
+      setStageId(cur.id);
+      setPracticeExercises(generateStage(toBeBank, cur, lesson.exercises));
+    } else if (lesson.hasGenerator) {
+      setPracticeExercises(buildLessonRun(lesson.exercises, toBeBank, 10, 3));
+    }
     setIsExtraPractice(false);
-    setPhase("intro");
-    setIdx(0);
-    setCorrectCount(0);
-    setLearnedWords([]);
-    setHearts(3);
-    setStreak(0); setBestStreak(0); setXp(0);
+    setPhase("practice");
   };
+
+  // ابدأ مرحلة: أول مرة في المرحلة الأولى نعرض الشرح قبلها
+  const startStage = (id: number) => {
+    const st = lesson.stages?.find(x => x.id === id);
+    if (!st) return;
+    setStageId(id);
+    resetRun();
+    const neverTried = !(progress[lesson.id]?.[1]?.attempts);
+    if (id === 1 && neverTried) { setPhase("intro"); return; }
+    setPracticeExercises(generateStage(toBeBank, st, lesson.exercises));
+    setIsExtraPractice(false);
+    setPhase("practice");
+  };
+
+  // تدريب حر بلا نهاية (لا يؤثّر على المراحل)
+  const startExtraPractice = () => {
+    setStageId(null);
+    resetRun();
+    setPracticeExercises(generateExercises(toBeBank, 10));
+    setIsExtraPractice(true);
+    setPhase("practice");
+  };
+
+  // الرجوع: داخل الدروس ذات المراحل نعود لشاشة المراحل
+  const hasStages = !!lesson.stages?.length;
+  const backToHub = () => { if (hasStages) { setStageId(null); setPhase("hub"); } else setLocation("/"); };
+
+  // راجع الشرح (ثم يبدأ نفس المرحلة/الجولة)
+  const restartLesson = () => {
+    resetRun();
+    setPhase("intro");
+  };
+
+  // ═══════════ شاشة المراحل ═══════════
+  if (phase === "hub" && hasStages) {
+    return (
+      <StageHub lesson={lesson} progress={progress} color={BRAND} dark="#0E8A96"
+        onStart={startStage}
+        onExplain={() => { setStageId(null); setPhase("intro"); }}
+        onFreePractice={startExtraPractice}
+        onBack={() => setLocation("/")} />
+    );
+  }
 
   // ═══════════ مرحلة الشرح — شاشة واحدة ثابتة بلا تمرير ═══════════
   if (phase === "intro") {
@@ -237,7 +279,7 @@ export default function GrammarLessonPage() {
       }}>
         {/* رأس — زر الرجوع فقط (العنوان صار داخل بطاقة الدرس فلا يغطي شيئاً) */}
         <div style={{ display: "flex", alignItems: "center", margin: "0 0 2px", flexShrink: 0, height: 30 }}>
-          <button onClick={() => setLocation("/")} aria-label="رجوع"
+          <button onClick={backToHub} aria-label="رجوع"
             style={{ background: "none", border: "none", fontSize: 26, lineHeight: 1, padding: "0 4px", color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
         </div>
 
@@ -358,9 +400,16 @@ export default function GrammarLessonPage() {
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
               📘 راجع وحاول مجدداً
             </button>
-            <button onClick={() => setLocation("/")}
+            {stageId !== null && (
+              <button onClick={() => startStage(stageId)}
+                style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 15, cursor: "pointer",
+                  borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "hsl(var(--border))" }}>
+                ⟲ أعد المرحلة مباشرة
+              </button>
+            )}
+            <button onClick={backToHub}
               style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-              رجوع للقواعد
+              {hasStages ? "رجوع للمراحل" : "رجوع للقواعد"}
             </button>
           </div>
         </motion.div>
@@ -369,6 +418,22 @@ export default function GrammarLessonPage() {
   }
 
   // ═══════════ مرحلة النتيجة ═══════════
+  if (phase === "done" && stageId !== null && hasStages) {
+    const pct = Math.round((correctCount / total) * 100);
+    const o = stageOutcome ?? { pct, passed: pct >= PASS_PCT, stars: starsFor(pct), lessonJustCompleted: false };
+    const li = GRAMMAR_LESSONS.findIndex(l => l.id === lesson.id);
+    const nextTitle = GRAMMAR_LESSONS[li + 1]?.title ?? "الضمائر الشخصية";
+    return (
+      <StageResult lesson={lesson} stage={stageId} pct={o.pct} correct={correctCount} total={total} xp={xp}
+        bestStreak={bestStreak} passed={o.passed} stars={o.stars}
+        lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle}
+        onNext={() => startStage(stageId + 1)}
+        onRetry={() => startStage(stageId)}
+        onHub={backToHub}
+        onExplain={restartLesson} />
+    );
+  }
+
   if (phase === "done") {
     const pct = Math.round((correctCount / total) * 100);
     return (
@@ -441,9 +506,9 @@ export default function GrammarLessonPage() {
               style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
               📘 راجع الشرح من جديد
             </button>
-            <button onClick={() => setLocation("/")}
+            <button onClick={backToHub}
               style={{ width: "100%", padding: "14px", borderRadius: 16, background: "transparent", color: "hsl(var(--muted-foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-              رجوع للقواعد
+              {hasStages ? "رجوع للمراحل" : "رجوع للقواعد"}
             </button>
           </div>
         </motion.div>
@@ -463,7 +528,7 @@ export default function GrammarLessonPage() {
       isExtra={isExtraPractice}
       hearts={hearts}
       streak={streak}
-      onBack={() => setLocation("/")}
+      onBack={backToHub}
       onWrong={() => setHearts(h => {
         const next = Math.max(0, h - 1);
         if (next === 0) setTimeout(() => setPhase("failed"), 1200); // مهلة ليشوف التصحيح

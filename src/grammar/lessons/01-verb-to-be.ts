@@ -13,6 +13,33 @@ export const verbToBe: GrammarLesson = {
   level: "beginner",
   order: 1,
   hasGenerator: true,
+  // ٤ مراحل متدرّجة — اجتيازها كلها (٨٠٪+) يفتح القاعدة التالية
+  stages: [
+    {
+      id: 1, title: "البداية", icon: "🌱",
+      subtitle: "am / is / are مع الضمائر",
+      subjects: "pronouns",
+      gens: ["chooseBe", "chooseBe", "judge", "chooseBe", "chooseSubject"],
+    },
+    {
+      id: 2, title: "الناس والأشياء", icon: "🏠",
+      subtitle: "أسماء ومهن وأماكن، والمفرد والجمع",
+      subjects: "all", fixedCount: 2,
+      gens: ["chooseBe", "chooseSubject", "judge", "fill", "chooseBe", "fill"],
+    },
+    {
+      id: 3, title: "اصطد الخطأ", icon: "🎯",
+      subtitle: "الأخطاء التي يقع فيها العرب",
+      subjects: "all",
+      gens: ["correct", "judge", "reorder", "correct", "fill", "reorder"],
+    },
+    {
+      id: 4, title: "اختبار الإتقان", icon: "🏆",
+      subtitle: "كل ما تعلّمته — بدون مساعدة",
+      subjects: "all",
+      gens: ["translate", "correct", "fill", "reorder", "chooseSubject", "translate", "judge"],
+    },
+  ],
   summary: "أساس كل جملة إنجليزية — يربط الاسم بصفته أو حالته",
   explanation: {
     rule: "فعل \"to be\" له ثلاث صور حسب الفاعل:\n• I → am\n• he / she / it → is\n• you / we / they → are",

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 // ════════════════════════════════════════════════════════════════
 // مؤثرات المكافأة — أيقونات مرسومة (بدل الإيموجي) بتدرّجات وعمق
@@ -162,3 +162,21 @@ export function XpTotal({ children }: { children: ReactNode }) {
     </motion.div>
   );
 }
+
+// عدّاد يرتفع من 0 إلى الرقم (لشارة النقاط في شاشة النتيجة)
+export function CountUp({ to, delay = 650, duration = 900 }: { to: number; delay?: number; duration?: number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now() + delay;
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
+      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, delay, duration]);
+  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{v}</span>;
+}
+

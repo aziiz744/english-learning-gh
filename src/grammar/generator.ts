@@ -1,4 +1,4 @@
-import type { GrammarExercise } from "./types";
+import type { GrammarExercise, GrammarStage, GenName } from "./types";
 
 // ════════════════════════════════════════════════════════════════
 //  مولّد الجمل — تمارين متنوّعة بلا نهاية من بنك كلمات + قواعد توافق
@@ -239,12 +239,16 @@ const MIX: ((b: GeneratorBank) => GrammarExercise | null)[] = [
 ];
 
 export function generateExercises(bank: GeneratorBank, count: number): GrammarExercise[] {
+  return generateWith(bank, count, MIX);
+}
+
+function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBank) => GrammarExercise | null)[]): GrammarExercise[] {
   const seen = loadSeen();
   const seenSet = new Set(seen);
   const used = new Set<string>();
   const usedSentences = new Set<string>();   // لا تتكرّر نفس الجملة بنوعين في الجولة نفسها
   const out: GrammarExercise[] = [];
-  const gens = shuffle(MIX);
+  const gens = shuffle(mix);
 
   let attempts = 0;
   while (out.length < count && attempts < count * 60) {
@@ -268,6 +272,26 @@ export function generateExercises(bank: GeneratorBank, count: number): GrammarEx
 function sortByDifficulty(list: GrammarExercise[]): GrammarExercise[] {
   const rank = (e: GrammarExercise) => e.difficulty ?? ({ choose: 1, fill: 3, correct: 4, reorder: 4, translate: 5 } as const)[e.type];
   return shuffle(list).sort((a, b) => rank(a) - rank(b));
+}
+
+// ═════════ توليد مرحلة ═════════
+const GENS: Record<GenName, (b: GeneratorBank) => GrammarExercise | null> = {
+  chooseBe: genChooseBe, chooseSubject: genChooseSubject, judge: genJudge,
+  fill: genFillBe, correct: genCorrect, reorder: genReorder, translate: genTranslate,
+};
+const PRONOUNS = new Set(["I", "You", "He", "She", "We", "They"]);
+
+export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: GrammarExercise[] = []): GrammarExercise[] {
+  const count = stage.count ?? 10;
+  // نطاق الفاعلين: الضمائر فقط في البداية، ثم كل شيء
+  const scoped: GeneratorBank = stage.subjects === "pronouns"
+    ? { ...bank, subjects: bank.subjects.filter(s => PRONOUNS.has(s.en)) }
+    : bank;
+  const core = shuffle(fixed).slice(0, Math.min(stage.fixedCount ?? 0, fixed.length));
+  const mix = stage.gens.map(g => GENS[g]);
+  const gen = generateWith(scoped, count - core.length, mix);
+  const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
+  return sortByDifficulty([...core, ...gen.filter(g => !answers.has(g.answer + (g.sentence ?? "")))]);
 }
 
 // ═════════ جولة الدرس ═════════

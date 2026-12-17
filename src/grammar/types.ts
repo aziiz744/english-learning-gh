@@ -31,6 +31,25 @@ export interface GrammarExercise {
   difficulty?: number;
 }
 
+// مرحلة داخل القاعدة: تركيز محدّد + أنواع تمارين محدّدة + شرط اجتياز
+export type GenName = "chooseBe" | "chooseSubject" | "judge" | "fill" | "correct" | "reorder" | "translate";
+export interface GrammarStage {
+  id: number;              // 1..4
+  title: string;           // اسم المرحلة
+  subtitle: string;        // ماذا تتعلّم فيها
+  icon: string;            // رمز المرحلة
+  gens: GenName[];         // أنواع التمارين (تتكرّر بالتناوب)
+  subjects: "pronouns" | "all"; // نطاق الفاعلين
+  fixedCount?: number;     // كم تمريناً من تمارين الدرس الأساسية يُضاف
+  count?: number;          // عدد أسئلة المرحلة (افتراضي 10)
+}
+
+// شرط اجتياز أي مرحلة ونجومها
+export const PASS_PCT = 80;
+export function starsFor(pct: number): number {
+  return pct >= 100 ? 3 : pct >= 90 ? 2 : pct >= PASS_PCT ? 1 : 0;
+}
+
 export interface GrammarLesson {
   id: string;
   title: string;           // عنوان القاعدة بالعربي
@@ -50,4 +69,5 @@ export interface GrammarLesson {
     contrast?: { wrong: string; right: string; note: string };
   };
   exercises: GrammarExercise[];
+  stages?: GrammarStage[];  // مراحل الإتقان (اجتيازها كلها يفتح القاعدة التالية)
 }

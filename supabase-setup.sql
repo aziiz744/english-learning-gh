@@ -262,3 +262,32 @@ create policy "Admin full access" on public.user_stats for all using (public.is_
 -- 7. chat_history: users can only access their own
 drop policy if exists "Users manage own chats" on public.chat_history;
 create policy "Users own chats" on public.chat_history for all using (auth.uid() = user_id);
+
+
+-- ═══ تقدّم مراحل القواعد (انظر أيضاً supabase-grammar-progress.sql) ═══
+create table if not exists public.grammar_progress (
+  user_id     uuid        not null references auth.users(id) on delete cascade,
+  lesson_id   text        not null,                 -- مثل: verb-to-be
+  stage       smallint    not null check (stage between 1 and 10),
+  stars       smallint    not null default 0 check (stars between 0 and 3),
+  best_score  smallint    not null default 0 check (best_score between 0 and 100),
+  attempts    integer     not null default 0,
+  passed_at   timestamptz,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, lesson_id, stage)
+);
+
+-- الأمان: كل مستخدم يرى ويعدّل تقدّمه هو فقط
+alter table public.grammar_progress enable row level security;
+
+drop policy if exists "grammar_progress_select_own" on public.grammar_progress;
+create policy "grammar_progress_select_own" on public.grammar_progress
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "grammar_progress_insert_own" on public.grammar_progress;
+create policy "grammar_progress_insert_own" on public.grammar_progress
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "grammar_progress_update_own" on public.grammar_progress;
+create policy "grammar_progress_update_own" on public.grammar_progress
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);

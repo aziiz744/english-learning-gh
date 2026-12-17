@@ -1,30 +1,39 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { GRAMMAR_LESSONS } from "@/grammar";
+import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
+import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
+import { useGrammarProgress, lessonCompleted, currentStage, lessonStars, stagePassed } from "@/lib/grammar-progress";
+import { triggerLoginModal } from "@/lib/modal-state";
+import { hapticError, hapticLight } from "@/lib/native";
 
 // ════════════════════════════════════════════════════════════════
-// GrammarHome — الصفحة الرئيسية: ترحيب حيّ + مسار دروس القواعد
+// GrammarHome — ترحيب حيّ + مسار القواعد
+// كل قاعدة بطاقة ثلاثية الأبعاد بهوية لونية. القاعدة لا تُفتح إلا بعد
+// اجتياز كل مراحل القاعدة التي قبلها.
 // ════════════════════════════════════════════════════════════════
 
 const BRAND = "#16B6C6";
 
-const LEVEL_LABELS: Record<string, { label: string; color: string }> = {
-  beginner: { label: "مبتدئ", color: "#16a34a" },
-  intermediate: { label: "متوسط", color: "#f59e0b" },
-  advanced: { label: "متقدّم", color: "#ef4444" },
-};
-
-// ألوان مميّزة لكل درس — تمنح كل قاعدة هوية بصرية
-const LESSON_COLORS = ["#16B6C6", "#8b5cf6", "#f59e0b", "#22c55e", "#ec4899", "#3b82f6"];
-
-// الدروس القادمة حسب ترتيب المناهج المعتمدة (تظهر مقفلة)
-const UPCOMING = [
-  { title: "الضمائر الشخصية", titleEn: "Subject pronouns", emoji: "🙋" },
-  { title: "أداة النكرة a / an", titleEn: "Articles a / an", emoji: "🅰️" },
-  { title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏱️" },
-  { title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕" },
+// ألوان مميّزة لكل قاعدة (فاتح، غامق)
+const LESSON_COLORS: [string, string][] = [
+  ["#16B6C6", "#0E8A96"], ["#8B5CF6", "#6D3FD6"], ["#F59E0B", "#C97A06"],
+  ["#22C55E", "#15994A"], ["#EC4899", "#C72C79"], ["#3B82F6", "#2563EB"],
 ];
+
+// القواعد القادمة حسب ترتيب المناهج المعتمدة (محتواها قيد الإعداد)
+const UPCOMING = [
+  { id: "pronouns", title: "الضمائر الشخصية", titleEn: "Subject pronouns", emoji: "🙋", summary: "I, you, he, she… ومتى تستخدم كل ضمير" },
+  { id: "articles", title: "أداة النكرة a / an", titleEn: "Articles a / an", emoji: "🅰️", summary: "متى نقول a ومتى نقول an" },
+  { id: "present-simple", title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏱️", summary: "العادات والحقائق اليومية" },
+  { id: "third-person-s", title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕", summary: "He plays — لماذا أضفنا s؟" },
+];
+
+type PathItem =
+  | { kind: "lesson"; lesson: GrammarLesson }
+  | { kind: "upcoming"; id: string; title: string; titleEn: string; emoji: string; summary: string };
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -35,7 +44,29 @@ function greeting(): string {
 
 export default function GrammarHome() {
   const [, setLocation] = useLocation();
-  const first = GRAMMAR_LESSONS[0];
+  const { progress, signedIn } = useGrammarProgress();
+  const [shake, setShake] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const path: PathItem[] = [
+    ...GRAMMAR_LESSONS.map(lesson => ({ kind: "lesson" as const, lesson })),
+    ...UPCOMING.map(u => ({ kind: "upcoming" as const, ...u })),
+  ];
+  const titleOf = (it: PathItem) => (it.kind === "lesson" ? it.lesson.title : it.title);
+  const doneOf = (it: PathItem) => it.kind === "lesson" && lessonCompleted(progress, it.lesson);
+  const unlockedAt = (i: number) => i === 0 || doneOf(path[i - 1]);
+
+  // القاعدة الحالية للمتعلّم (أول قاعدة مفتوحة لم تكتمل)
+  const active = GRAMMAR_LESSONS.find((l, i) => unlockedAt(i) && !lessonCompleted(progress, l)) ?? GRAMMAR_LESSONS[0];
+  const activeStage = active ? currentStage(progress, active) : null;
+
+  const onLocked = (i: number) => {
+    hapticError();
+    setShake(String(i));
+    setTimeout(() => setShake(null), 500);
+    setToast(`أكمل مراحل «${shortTitle(titleOf(path[i - 1]))}» أولاً لفتح هذه القاعدة`);
+    setTimeout(() => setToast(null), 2600);
+  };
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 4px 40px" }}>
@@ -45,27 +76,26 @@ export default function GrammarHome() {
         style={{
           position: "relative", overflow: "hidden",
           background: `linear-gradient(135deg, ${BRAND} 0%, #0e8a96 55%, #0b6f7a 100%)`,
-          borderRadius: 24, padding: "18px 18px 18px 12px", margin: "8px 0 22px",
+          borderRadius: 24, padding: "18px 18px 18px 12px", margin: "8px 0 14px",
           display: "flex", alignItems: "center", gap: 10,
           boxShadow: `0 10px 30px ${BRAND}40`,
         }}>
-        {/* زخرفة دائرية خفيفة */}
         <div style={{ position: "absolute", width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.08)", left: -40, top: -60 }} />
         <div style={{ position: "absolute", width: 90, height: 90, borderRadius: "50%", background: "rgba(255,255,255,0.06)", left: 70, bottom: -40 }} />
 
         <div style={{ flex: 1, direction: "rtl", position: "relative" }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.85)", marginBottom: 2 }}>{greeting()}</div>
           <div style={{ fontSize: 20, fontWeight: 900, color: "#fff", lineHeight: 1.35, marginBottom: 12 }}>
-            جاهز تتقن قاعدة جديدة اليوم؟
+            {activeStage && activeStage > 1 ? "جاهز تكمل من حيث توقّفت؟" : "جاهز تتقن قاعدة جديدة اليوم؟"}
           </div>
-          {first && (
-            <motion.button whileTap={{ y: 2 }} onClick={() => setLocation(`/grammar/${first.id}`)}
+          {active && (
+            <motion.button whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${active.id}`); }}
               style={{
                 background: "#fff", color: "#0b6f7a", border: "none", borderRadius: 14,
                 padding: "10px 18px", fontWeight: 900, fontSize: 14.5, cursor: "pointer",
                 boxShadow: "0 3px 0 rgba(0,0,0,0.18)",
               }}>
-              ابدأ التدريب ←
+              {activeStage && activeStage > 1 ? `تابع المرحلة ${activeStage} ←` : "ابدأ التدريب ←"}
             </motion.button>
           )}
         </div>
@@ -74,91 +104,173 @@ export default function GrammarHome() {
         </div>
       </motion.div>
 
+      {/* ── حفظ التقدّم في الحساب (للزائر) ── */}
+      {!signedIn && (
+        <motion.button whileTap={{ y: 2 }} onClick={() => triggerLoginModal()}
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 12, direction: "rtl", textAlign: "right",
+            background: "hsl(var(--card))", borderRadius: 18, padding: "11px 14px", margin: "0 0 20px", cursor: "pointer",
+            borderStyle: "solid", borderWidth: "1.5px 1.5px 3px 1.5px", borderColor: "hsl(var(--border))",
+            boxShadow: "0 4px 14px rgba(15,40,60,0.05)",
+          }}>
+          <span style={{ width: 36, height: 36, borderRadius: 12, background: `${BRAND}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={BRAND} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 7 19h10.5Z" /><path d="m9.5 14.5 2 2 3.5-4" /></svg>
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: "hsl(var(--foreground))" }}>احفظ تقدّمك في حسابك</span>
+            <span style={{ display: "block", fontSize: 12, color: "hsl(var(--muted-foreground))" }}>حتى لا يضيع إنجازك عند تغيير الجهاز</span>
+          </span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: BRAND, flexShrink: 0 }}>دخول ←</span>
+        </motion.button>
+      )}
+
       {/* ── المسار ── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "0 4px 12px", direction: "rtl" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: signedIn ? "8px 4px 12px" : "0 4px 12px", direction: "rtl" }}>
         <h2 style={{ fontSize: 18, fontWeight: 900, color: "hsl(var(--foreground))" }}>مسار القواعد</h2>
         <span style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", fontWeight: 700 }}>
-          {GRAMMAR_LESSONS.length} متاح · {UPCOMING.length} قريباً
+          {path.filter((_, i) => doneOf(path[i])).length} من {path.length} مكتملة
         </span>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {GRAMMAR_LESSONS.map((lesson, i) => {
-          const lvl = LEVEL_LABELS[lesson.level];
-          const c = LESSON_COLORS[i % LESSON_COLORS.length];
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {path.map((it, i) => {
+          const [c, cDark] = LESSON_COLORS[i % LESSON_COLORS.length];
+          const unlocked = unlockedAt(i);
+          const done = doneOf(it);
+          const emoji = it.kind === "lesson" ? it.lesson.emoji : it.emoji;
+          const title = titleOf(it);
+          const titleEn = it.kind === "lesson" ? it.lesson.titleEn : it.titleEn;
+          const summary = it.kind === "lesson" ? it.lesson.summary : it.summary;
+          const lesson = it.kind === "lesson" ? it.lesson : null;
+          const stages = lesson?.stages ?? [];
+          const passedCount = lesson ? stages.filter(s => stagePassed(progress, lesson.id, s.id)).length : 0;
+          const stars = lesson ? lessonStars(progress, lesson) : 0;
+          // التقدّم في القاعدة السابقة (يظهر على البطاقة المقفلة كمؤشّر لما بقي)
+          const prev = i > 0 && path[i - 1].kind === "lesson" ? (path[i - 1] as { lesson: GrammarLesson }).lesson : null;
+          const prevPassed = prev ? (prev.stages ?? []).filter(s => stagePassed(progress, prev.id, s.id)).length : 0;
+          const prevTotal = prev?.stages?.length ?? 0;
+          const soon = unlocked && it.kind === "upcoming";
+
           return (
-            <motion.button
-              key={lesson.id}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.06 }}
-              whileTap={{ y: 3 }}
-              onClick={() => setLocation(`/grammar/${lesson.id}`)}
-              style={{
-                display: "flex", alignItems: "center", gap: 14,
-                padding: "14px 14px", borderRadius: 20, cursor: "pointer",
-                background: "hsl(var(--card))",
-                borderStyle: "solid", borderWidth: "2px 2px 4px 2px", borderColor: `${c}55`,
-                boxShadow: "0 6px 18px rgba(15,40,60,0.06)",
-                textAlign: "right",
-              }}>
-              {/* أيقونة الدرس */}
-              <div style={{
-                position: "relative", width: 58, height: 58, borderRadius: 18, flexShrink: 0,
-                background: `linear-gradient(145deg, ${c}, ${c}bb)`,
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28,
-                boxShadow: `0 4px 0 ${c}66`,
-              }}>
-                {lesson.emoji}
-                <span style={{
-                  position: "absolute", top: -6, left: -6, width: 22, height: 22, borderRadius: "50%",
-                  background: "hsl(var(--background))", border: `2px solid ${c}`, color: c,
-                  fontSize: 11, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center",
-                }}>{i + 1}</span>
-              </div>
+            <motion.div key={it.kind === "lesson" ? it.lesson.id : it.id}
+              initial={{ opacity: 0, y: 18 }}
+              animate={shake === String(i) ? { opacity: 1, y: 0, x: [0, -9, 9, -6, 6, -3, 0] } : { opacity: 1, y: 0, x: 0 }}
+              transition={shake === String(i) ? { duration: 0.45 } : { delay: 0.12 + i * 0.07, duration: 0.35 }}>
+              <motion.div
+                role="button"
+                whileTap={{ y: 3 }}
+                onClick={() => {
+                  if (!unlocked) return onLocked(i);
+                  if (lesson) { hapticLight(); setLocation(`/grammar/${lesson.id}`); }
+                  else { setToast("هذه القاعدة قيد الإعداد — قريباً جداً ✨"); setTimeout(() => setToast(null), 2400); }
+                }}
+                style={{
+                  position: "relative", cursor: "pointer", direction: "rtl", textAlign: "right",
+                  background: unlocked ? "hsl(var(--card))" : "hsl(var(--card) / 0.75)",
+                  borderRadius: 22, padding: "14px 14px 14px",
+                  borderStyle: "solid", borderWidth: "2px 2px 5px 2px",
+                  borderColor: unlocked ? `${c}66` : "hsl(var(--border))",
+                  boxShadow: unlocked ? `0 8px 22px ${c}1f` : "0 4px 12px rgba(15,40,60,0.04)",
+                }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  {/* أيقونة القاعدة — مكعّب ثلاثي الأبعاد */}
+                  <div style={{ position: "relative", flexShrink: 0 }}>
+                    <div style={{
+                      width: 60, height: 60, borderRadius: 19,
+                      background: unlocked ? `linear-gradient(150deg, ${c} 0%, ${cDark} 100%)` : "linear-gradient(150deg, #E3EAEE 0%, #C9D4DA 100%)",
+                      boxShadow: unlocked
+                        ? `0 5px 0 ${cDark}, inset 0 2px 0 rgba(255,255,255,0.35)`
+                        : "0 5px 0 #B3C0C7, inset 0 2px 0 rgba(255,255,255,0.6)",
+                      display: "flex", alignItems: "center", justifyContent: "center", fontSize: 29,
+                      filter: unlocked ? "none" : "grayscale(1)", opacity: unlocked ? 1 : 0.75,
+                    }}>{emoji}</div>
+                    {/* رقم القاعدة أو القفل */}
+                    <span style={{
+                      position: "absolute", top: -7, left: -7, width: 26, height: 26, borderRadius: "50%",
+                      background: unlocked ? "#fff" : "linear-gradient(150deg,#64748B,#475569)",
+                      border: unlocked ? `2.5px solid ${c}` : "2.5px solid #fff",
+                      boxShadow: "0 2px 6px rgba(15,40,60,0.18)",
+                      color: c, fontSize: 12, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center",
+                    }}>
+                      {unlocked ? (done ? "✓" : i + 1) : <LockIcon size={13} color="#fff" />}
+                    </span>
+                  </div>
 
-              {/* المحتوى */}
-              <div style={{ flex: 1, direction: "rtl", minWidth: 0 }}>
-                <div style={{ fontSize: 16.5, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 2 }}>{lesson.title}</div>
-                <div style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.5, marginBottom: 7 }}>{lesson.summary}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: lvl.color, background: `${lvl.color}1c`, padding: "2px 9px", borderRadius: 10 }}>{lvl.label}</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "hsl(var(--muted-foreground))", background: "hsl(var(--muted) / 0.6)", padding: "2px 9px", borderRadius: 10 }}>{lesson.exercises.length} تمارين</span>
-                  {lesson.hasGenerator && (
-                    <span style={{ fontSize: 11, fontWeight: 700, color: c, background: `${c}1c`, padding: "2px 9px", borderRadius: 10 }}>♾️ تدريب لا ينتهي</span>
-                  )}
+                  {/* النص */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 16.5, fontWeight: 900, color: unlocked ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{title}</span>
+                      {done && (
+                        <span style={{ fontSize: 11, fontWeight: 900, color: "#92400E", background: "linear-gradient(135deg,#FDE68A,#FBBF24)", padding: "2px 8px", borderRadius: 999 }}>مكتملة</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: unlocked ? c : "hsl(var(--muted-foreground))", direction: "ltr", textAlign: "right", opacity: unlocked ? 1 : 0.8 }}>{titleEn}</div>
+                    <div style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.5, marginTop: 2 }}>{summary}</div>
+                  </div>
+
+                  {unlocked && lesson && <div style={{ fontSize: 22, color: c, flexShrink: 0, fontWeight: 900 }}>‹</div>}
                 </div>
-              </div>
 
-              <div style={{ fontSize: 22, color: c, flexShrink: 0, fontWeight: 900 }}>‹</div>
-            </motion.button>
+                {/* المراحل — للقاعدة المفتوحة */}
+                {unlocked && lesson && stages.length > 0 && (
+                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1.5px dashed hsl(var(--border))" }}>
+                    <StageTrack lesson={lesson} progress={progress} color={c} dark={cDark} compact />
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10, fontSize: 12, fontWeight: 800, color: "hsl(var(--muted-foreground))" }}>
+                      <span>{done ? "أتقنت هذه القاعدة 🎉" : `المرحلة ${Math.min(passedCount + 1, stages.length)} من ${stages.length}`}</span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, direction: "ltr" }}>
+                        <StarIcon size={15} filled={stars > 0} /> {stars}/{stages.length * 3}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* قيد الإعداد — قاعدة فُتحت لكن محتواها لم يُنشر بعد */}
+                {soon && (
+                  <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: c, background: `${c}14`, padding: "5px 11px", borderRadius: 999 }}>
+                    ✨ فُتحت لك — المحتوى قيد الإعداد
+                  </div>
+                )}
+
+                {/* مقفلة — ماذا يفتحها + كم بقي */}
+                {!unlocked && (
+                  <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10, background: "hsl(var(--muted) / 0.7)", borderRadius: 14, padding: "8px 11px" }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 9, background: "linear-gradient(150deg,#94A3B8,#64748B)", boxShadow: "0 2px 0 #475569", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <LockIcon size={14} color="#fff" />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: "hsl(var(--muted-foreground))" }}>
+                        تُفتح بعد إتقان «{shortTitle(titleOf(path[i - 1]))}»
+                      </div>
+                      {prev && prevTotal > 0 && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5 }}>
+                          <div style={{ flex: 1, height: 6, borderRadius: 3, background: "hsl(var(--border))", overflow: "hidden" }}>
+                            <div style={{ width: `${(prevPassed / prevTotal) * 100}%`, height: "100%", borderRadius: 3, background: LESSON_COLORS[(i - 1) % LESSON_COLORS.length][0] }} />
+                          </div>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: "hsl(var(--muted-foreground))", direction: "ltr" }}>{prevPassed}/{prevTotal}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
           );
         })}
-
-        {/* الدروس القادمة — مقفلة */}
-        {UPCOMING.map((u, i) => (
-          <motion.div key={u.titleEn}
-            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.16 + (GRAMMAR_LESSONS.length + i) * 0.06 }}
-            style={{
-              display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 20,
-              background: "hsl(var(--card) / 0.7)", border: "1.5px dashed hsl(var(--border))",
-              direction: "rtl", opacity: 0.75,
-            }}>
-            <div style={{
-              width: 50, height: 50, borderRadius: 16, flexShrink: 0, fontSize: 22,
-              background: "hsl(var(--muted) / 0.6)", display: "flex", alignItems: "center", justifyContent: "center",
-              filter: "grayscale(0.6)",
-            }}>{u.emoji}</div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "hsl(var(--foreground))" }}>{u.title}</div>
-              <div style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", direction: "ltr", textAlign: "right" }}>{u.titleEn}</div>
-            </div>
-            <span style={{ fontSize: 11, fontWeight: 800, color: "hsl(var(--muted-foreground))", background: "hsl(var(--muted) / 0.7)", padding: "3px 10px", borderRadius: 10, flexShrink: 0 }}>
-              🔒 قريباً
-            </span>
-          </motion.div>
-        ))}
       </div>
+
+      {/* رسالة قصيرة أسفل الشاشة */}
+      {toast && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+          style={{
+            position: "fixed", left: 16, right: 16, bottom: "calc(env(safe-area-inset-bottom, 0px) + 96px)", zIndex: 60,
+            margin: "0 auto", maxWidth: 420, direction: "rtl", textAlign: "center",
+            background: "#1C2A38", color: "#fff", borderRadius: 16, padding: "12px 16px",
+            fontSize: 13.5, fontWeight: 700, boxShadow: "0 10px 30px rgba(15,40,60,0.25)",
+          }}>
+          {toast}
+        </motion.div>
+      )}
     </div>
   );
 }
