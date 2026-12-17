@@ -354,8 +354,9 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
         </div>
       )}
 
-      {/* السؤال — يملأ المساحة المتاحة ويتمرّر داخلياً عند الحاجة فقط */}
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
+      {/* السؤال — متوسّط عمودياً، يتمرّر عند الحاجة */}
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div style={{ width: "100%" }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 16, direction: "rtl", textAlign: "center" }}>
           {ex.question}
         </div>
@@ -441,6 +442,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* ── المنطقة السفلية الثابتة: التصحيح + الأزرار ── */}
