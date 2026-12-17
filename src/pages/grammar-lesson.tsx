@@ -8,6 +8,14 @@ import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { generateExercises } from "@/grammar/generator";
 import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
+import { Owl } from "@/components/owl";
+import { Confetti } from "@/components/confetti";
+import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
+
+// عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
+const PRAISE = ["ممتاز!", "رائع!", "أحسنت!", "بالضبط!", "إجابة ذكية!", "أداء قوي!", "واصل!"];
+const ENCOURAGE = ["قريب! انتبه للقاعدة", "لا بأس، ركّز معي", "خطأ مفيد — تعلّمنا منه", "نكمل، ستتقنها"];
+const pickOne = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
 // ════════════════════════════════════════════════════════════════
 // GrammarLessonPage — صفحة الدرس: شرح ثم تمارين مع تصحيح ذكي
@@ -102,6 +110,8 @@ export default function GrammarLessonPage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
   const [hearts, setHearts] = useState(3); // القلوب (3 محاولات)
+  const [streak, setStreak] = useState(0);       // إجابات صحيحة متتالية
+  const [bestStreak, setBestStreak] = useState(0);
   // التمارين الحالية: الثابتة (أول مرّة) أو المولّدة (التدريب الإضافي)
   const [practiceExercises, setPracticeExercises] = useState<GrammarExercise[] | null>(null);
   const [isExtraPractice, setIsExtraPractice] = useState(false);
@@ -133,6 +143,7 @@ export default function GrammarLessonPage() {
     setCorrectCount(0);
     setLearnedWords([]);
     setHearts(3);
+    setStreak(0); setBestStreak(0);
     setPhase("practice");
   };
 
@@ -145,6 +156,7 @@ export default function GrammarLessonPage() {
     setCorrectCount(0);
     setLearnedWords([]);
     setHearts(3);
+    setStreak(0); setBestStreak(0);
   };
 
   // ═══════════ مرحلة الشرح — شاشة واحدة ثابتة بلا تمرير ═══════════
@@ -184,7 +196,9 @@ export default function GrammarLessonPage() {
 
           {/* العنوان */}
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: tight ? 36 : 44, lineHeight: 1, marginBottom: 6 }}>{lesson.emoji}</div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 4 }}>
+              <Owl pose="read" size={tight ? 64 : 82} float bounce />
+            </div>
             <h1 style={{ fontSize: tight ? 20 : 22, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>{lesson.title}</h1>
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.5 }}>{lesson.summary}</p>
           </div>
@@ -274,8 +288,8 @@ export default function GrammarLessonPage() {
         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
       }}>
         <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
-            <Heart filled={false} size={72} />
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
+            <Owl pose="think" size={120} float bounce />
           </div>
           <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>نفدت قلوبك!</h1>
           <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 24, maxWidth: 300, lineHeight: 1.7 }}>
@@ -306,14 +320,34 @@ export default function GrammarLessonPage() {
         display: "flex", flexDirection: "column", overflowY: "auto",
         textAlign: "center", justifyContent: "center",
       }}>
-        <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
-          <div style={{ fontSize: 72, marginBottom: 12 }}>{pct >= 70 ? "🎉" : "💪"}</div>
-          <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>
-            {pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
+        {pct >= 70 && <Confetti count={pct === 100 ? 90 : 60} />}
+        <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+            <Owl pose={pct >= 70 ? "celebrate" : "think"} size={130} float bounce />
+          </div>
+          <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
+            {pct === 100 ? "درس مثالي! 🌟" : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
-          <p style={{ fontSize: 16, color: "hsl(var(--muted-foreground))", marginBottom: 20 }}>
-            أجبت {correctCount} من {total} صحيحة ({pct}%)
+          <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 16 }}>
+            {pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
           </p>
+
+          {/* بطاقات النتيجة */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
+            {[
+              { label: "الدقّة", value: `${pct}%`, color: pct >= 70 ? "#22c55e" : "#f59e0b", icon: "🎯" },
+              { label: "صحيحة", value: `${correctCount}/${total}`, color: primary, icon: "✅" },
+              { label: "أطول سلسلة", value: `${bestStreak}`, color: "#f97316", icon: "🔥" },
+            ].map((st, i) => (
+              <motion.div key={st.label}
+                initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.1 }}
+                style={{ background: `${st.color}14`, border: `1.5px solid ${st.color}45`, borderRadius: 16, padding: "10px 6px" }}>
+                <div style={{ fontSize: 16 }}>{st.icon}</div>
+                <div style={{ fontSize: 20, fontWeight: 900, color: st.color, direction: "ltr" }}>{st.value}</div>
+                <div style={{ fontSize: 11.5, color: "hsl(var(--muted-foreground))", fontWeight: 700 }}>{st.label}</div>
+              </motion.div>
+            ))}
+          </div>
 
           {/* الكلمات المكتسبة */}
           {learnedWords.length > 0 && (
@@ -366,6 +400,7 @@ export default function GrammarLessonPage() {
       primary={primary}
       isExtra={isExtraPractice}
       hearts={hearts}
+      streak={streak}
       onBack={() => setLocation("/")}
       onWrong={() => setHearts(h => {
         const next = Math.max(0, h - 1);
@@ -374,6 +409,9 @@ export default function GrammarLessonPage() {
       })}
       onNext={(wasCorrect) => {
         if (wasCorrect) setCorrectCount(c => c + 1);
+        const nextStreak = wasCorrect ? streak + 1 : 0;
+        setStreak(nextStreak);
+        setBestStreak(b => Math.max(b, nextStreak));
         if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
         if (idx >= total - 1) setPhase("done");
         else setIdx(i => i + 1);
@@ -385,8 +423,8 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, onWrong, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; hearts: number;
+function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, onNext, onWrong, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; hearts: number; streak: number;
   onNext: (wasCorrect: boolean) => void; onWrong: () => void; onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -395,7 +433,10 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
   const [wasClose, setWasClose] = useState(false); // صحيح لكن فيه خطأ إملائي بسيط
-  const { playCorrect, playWrong } = useSound();
+  const { playCorrect, playWrong, playCombo } = useSound();
+  // عبارة الرد تُختار مرة واحدة لكل سؤال
+  const praise = useMemo(() => pickOne(PRAISE), []);
+  const encourage = useMemo(() => pickOne(ENCOURAGE), []);
   const { keyboardOpen } = useKeyboardViewport();
   const inputRef = useRef<HTMLInputElement>(null);
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
@@ -431,8 +472,13 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
     setIsCorrect(ok);
     setWasClose(result === "close");
     setChecked(true);
-    if (ok) { playCorrect(); }
-    else { playWrong(); onWrong(); } // ينقص قلب (close لا ينقص — خطأ إملائي بسيط)
+    if (ok) {
+      // ثالث إجابة صحيحة متتالية فأكثر = صوت "كومبو" احتفالي
+      if (streak + 1 >= 3) playCombo(); else playCorrect();
+      hapticSuccess();
+    } else {
+      playWrong(); hapticError(); onWrong(); // ينقص قلب (close لا ينقص — خطأ إملائي بسيط)
+    }
   };
 
   const canCheck =
@@ -503,6 +549,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
               text={ex.sentence} color={primary} extraVocab={ex.vocab}
               fontSize={keyboardOpen ? 19 : 21}
               blankValue={blankValue} blankState={blankState} correctValue={ex.answer}
+              blankAnimate={ex.type === "fill" ? "state" : "value"}
               onBlankClick={ex.type === "choose" && !checked ? () => setPicked(null) : undefined}
             />
             {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: keyboardOpen ? 8 : 12, direction: "rtl" }}>{ex.arabic}</div>}
@@ -527,16 +574,22 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
               const showCorrect = checked && opt === ex.answer;
               const showWrong = checked && sel && opt !== ex.answer;
               return (
-                <button key={opt} onClick={() => !checked && setPicked(opt)} disabled={checked}
+                <motion.button key={opt}
+                  onClick={() => { if (!checked) { setPicked(opt); hapticLight(); } }} disabled={checked}
+                  whileTap={checked ? undefined : { y: 3 }}
                   style={{
-                    padding: "15px", borderRadius: 14, fontSize: 18, fontWeight: 700, cursor: checked ? "default" : "pointer",
+                    padding: "14px", borderRadius: 16, fontSize: 18, fontWeight: 800, cursor: checked ? "default" : "pointer",
                     direction: "ltr",
-                    background: showCorrect ? "#22c55e20" : showWrong ? "#ef444420" : sel ? `${primary}20` : "hsl(var(--card))",
-                    border: showCorrect ? "2px solid #22c55e" : showWrong ? "2px solid #ef4444" : sel ? `2px solid ${primary}` : "2px solid hsl(var(--border))",
-                    color: "hsl(var(--foreground))",
+                    background: showCorrect ? "#22c55e22" : showWrong ? "#ef444422" : sel ? `${primary}22` : "hsl(var(--card))",
+                    // حافة سفلية أعمق = زر ملموس قابل للضغط
+                    borderStyle: "solid", borderWidth: "2px 2px 4px 2px",
+                    borderColor: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--border))",
+                    color: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--foreground))",
+                    opacity: checked && !showCorrect && !showWrong ? 0.55 : 1,
+                    transition: "background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s",
                   }}>
                   {opt}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -597,15 +650,29 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       {/* ── التصحيح الذكي (بعد الإجابة) ── */}
       <AnimatePresence>
         {checked && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          <motion.div initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
             style={{
-              borderRadius: 16, padding: "14px 16px", marginTop: 10, direction: "rtl",
+              borderRadius: 18, padding: "12px 14px", marginTop: 10, direction: "rtl",
               maxHeight: "34vh", overflowY: "auto",
-              background: isCorrect ? "#22c55e15" : "#ef444415",
-              border: isCorrect ? "1.5px solid #22c55e50" : "1.5px solid #ef444450",
+              background: isCorrect ? "#22c55e17" : "#ef444417",
+              border: isCorrect ? "1.5px solid #22c55e55" : "1.5px solid #ef444455",
             }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: isCorrect ? "#22c55e" : "#ef4444", marginBottom: 8 }}>
-              {wasClose ? "✓ صحيح! (انتبه للإملاء)" : isCorrect ? "✓ إجابة صحيحة!" : "✗ ليست صحيحة"}
+            {/* رأس الرد: البومة + عبارة متغيّرة + سلسلة الإجابات */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <Owl pose={isCorrect ? "celebrate" : "think"} size={44} bounce />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 17, fontWeight: 900, color: isCorrect ? "#22c55e" : "#ef4444" }}>
+                  {wasClose ? "صحيح! انتبه للإملاء" : isCorrect ? praise : encourage}
+                </div>
+                {isCorrect && !wasClose && streak + 1 >= 3 && (
+                  <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 18, delay: 0.1 }}
+                    style={{ display: "inline-block", marginTop: 3, fontSize: 12, fontWeight: 800, color: "#fff", background: "linear-gradient(135deg,#f97316,#f59e0b)", padding: "2px 10px", borderRadius: 10 }}>
+                    🔥 {streak + 1} صحيحة متتالية
+                  </motion.div>
+                )}
+              </div>
             </div>
             {/* خطأ إملائي بسيط — علّمه الكتابة الصحيحة بلطف */}
             {wasClose && (
@@ -635,7 +702,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       {/* زر التحقّق / التالي */}
       <div style={{ marginTop: keyboardOpen ? 8 : 14 }}>
         {!checked ? (
-          <button onClick={check} disabled={!canCheck}
+          <motion.button onClick={check} disabled={!canCheck} whileTap={canCheck ? { y: 3 } : undefined}
             // يمنع إغلاق الكيبورد قبل الضغط فلا تتحرّك الأزرار تحت إصبع المتعلّم
             onMouseDown={e => { if (isTyping) e.preventDefault(); }}
             style={{
@@ -646,12 +713,13 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
               boxShadow: canCheck ? `0 4px 0 ${primary}99` : "none",
             }}>
             تحقّق
-          </button>
+          </motion.button>
         ) : (
-          <button onClick={() => onNext(isCorrect)}
-            style={{ width: "100%", padding: "16px", borderRadius: 16, background: isCorrect ? "#22c55e" : primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer" }}>
+          <motion.button onClick={() => onNext(isCorrect)} whileTap={{ y: 3 }}
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+            style={{ width: "100%", padding: "16px", borderRadius: 16, background: isCorrect ? "#22c55e" : primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${isCorrect ? "#15803d" : primary + "99"}` }}>
             {idx >= total - 1 ? "إنهاء ←" : "التالي ←"}
-          </button>
+          </motion.button>
         )}
       </div>
       </div>

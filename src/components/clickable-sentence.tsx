@@ -31,7 +31,7 @@ export type BlankState = "idle" | "filled" | "correct" | "wrong";
 
 export function ClickableSentence({
   text, color, fontSize = 21, extraVocab, align = "center",
-  blankValue, blankState = "idle", correctValue, onBlankClick,
+  blankValue, blankState = "idle", correctValue, onBlankClick, blankAnimate = "value",
 }: {
   text: string;
   color: string;
@@ -42,6 +42,8 @@ export function ClickableSentence({
   blankState?: BlankState;      // حالة الفراغ
   correctValue?: string;        // يظهر بجانب الإجابة الخاطئة
   onBlankClick?: () => void;    // ضغط الخانة (لإلغاء الاختيار مثلاً)
+  // "value": حركة دخول عند تغيّر القيمة (الاختيار) — "state": فقط عند تغيّر الحالة (الكتابة حرفاً حرفاً)
+  blankAnimate?: "value" | "state";
 }) {
   const [active, setActive] = useState<number | null>(null);
 
@@ -57,34 +59,37 @@ export function ClickableSentence({
     return (
       <span key={key} style={{ display: "inline-flex", alignItems: "flex-end", gap: 6 }}>
         {prefix && <span style={{ ...BASE, fontWeight: 700, borderBottom: "2px solid transparent", color: "hsl(var(--foreground))" }}>{prefix}</span>}
-        <span
+        <motion.span
           onClick={onBlankClick}
+          // اهتزاز خفيف عند الخطأ، ونبضة عند الصواب
+          animate={blankState === "wrong" ? { x: [0, -8, 8, -6, 6, -3, 0] } : blankState === "correct" ? { scale: [1, 1.12, 1] } : { x: 0, scale: 1 }}
+          transition={{ duration: 0.45 }}
           style={{
             ...BASE,
             display: "inline-flex", justifyContent: "center",
-            minWidth: "3.4em", padding: "0 8px 3px",
+            minWidth: "3.4em", maxWidth: "100%", padding: "0 8px 3px",
+            overflowWrap: "anywhere",
             borderBottom: `2px ${hasValue ? "solid" : "dashed"} ${hasValue ? tone : "hsl(var(--muted-foreground))"}`,
             borderRadius: "8px 8px 0 0",
             background: hasValue ? `${tone}1f` : "transparent",
             transition: "background 0.25s, border-color 0.25s",
             cursor: onBlankClick && hasValue ? "pointer" : "default",
           }}>
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={blankValue ?? "__empty"}
-              initial={{ opacity: 0, y: 8, scale: 0.85 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.85 }}
-              transition={{ type: "spring", stiffness: 520, damping: 30 }}
-              style={{
-                fontWeight: 900, color: hasValue ? tone : "transparent",
-                textDecoration: blankState === "wrong" ? "line-through" : "none",
-                textDecorationThickness: 2,
-              }}>
-              {blankValue || "\u00A0"}
-            </motion.span>
-          </AnimatePresence>
-        </span>
+          {/* عنصر واحد فقط في كل لحظة (بلا خروج متداخل) — يمنع تراكب الحروف.
+              مفتاح الحركة: القيمة عند الاختيار، والحالة عند الكتابة (لا يُعاد بناؤه مع كل حرف) */}
+          <motion.span
+            key={blankAnimate === "value" ? (blankValue ?? "__empty") : (hasValue ? `s-${blankState}` : "__empty")}
+            initial={hasValue ? { opacity: 0, y: 8, scale: 0.85 } : false}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 520, damping: 30 }}
+            style={{
+              fontWeight: 900, color: hasValue ? tone : "transparent",
+              textDecoration: blankState === "wrong" ? "line-through" : "none",
+              textDecorationThickness: 2, whiteSpace: "pre-wrap",
+            }}>
+            {blankValue || "\u00A0"}
+          </motion.span>
+        </motion.span>
         {/* الإجابة الصحيحة تظهر بجانب الخاطئة */}
         <AnimatePresence>
           {blankState === "wrong" && correctValue && (
