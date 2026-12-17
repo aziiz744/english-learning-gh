@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import {
   Route, Trophy, Flame, Zap,
   Shield, LogIn, LogOut, User, X,
-  Sparkles, BookMarked, MoreHorizontal, ChevronRight, Activity, Lock, Library, TrendingUp,
+  Sparkles, BookMarked, MoreHorizontal, ChevronRight, Activity, Lock, Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetStats, type UserStats } from "@/lib/api-hooks";
@@ -14,16 +14,14 @@ import { motion, AnimatePresence } from "framer-motion";
 
 // ── Bottom nav: 5 items max ──
 const BOTTOM_NAV = [
-  { name: "الخارطة",  href: "/",          icon: Route },
-  { name: "المراجعة", href: "/review",     icon: Library },
-  { name: "المسابقات", href: "/competitions", icon: Zap },
+  { name: "القواعد",  href: "/",          icon: Route },
+  { name: "تقدّمي",   href: "/dashboard",  icon: Library },
   { name: "المزيد",    href: "__more__",    icon: MoreHorizontal },
 ];
 
 // ── Sidebar / drawer: full list ──
 const navigation = [
   { name: "خارطة التعلم",   href: "/",            icon: Route },
-  { name: "لوحة تقدّمي",     href: "/dashboard",   icon: TrendingUp },
   { name: "الإنجازات",      href: "/achievements",icon: Trophy },
   { name: "مكتبة المراجعة", href: "/review",      icon: Library },
   { name: "المسابقات",      href: "/competitions",icon: Zap },
@@ -191,7 +189,6 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
   login: () => void; logout: () => void;
 }) {
   const moreItems = [
-    { name: "لوحة تقدّمي", href: "/dashboard", icon: TrendingUp },
     { name: "الإنجازات",  href: "/achievements", icon: Trophy },
     { name: "القراءة",    href: "/reading",       icon: BookMarked },
     { name: "عضوية Pro",  href: "/pro",           icon: Sparkles },
@@ -307,11 +304,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen text-foreground" dir="rtl"
       style={{
-        position: "relative",
+        background: `
+          radial-gradient(ellipse 90% 45% at 50% -5%, hsl(185 80% 43% / 0.22), transparent 55%),
+          radial-gradient(ellipse 70% 40% at 95% 8%, hsl(160 70% 45% / 0.12), transparent 50%),
+          radial-gradient(ellipse 80% 50% at 5% 95%, hsl(200 75% 42% / 0.10), transparent 55%),
+          hsl(var(--background))
+        `,
+        backgroundAttachment: "fixed",
       }}>
-
-      {/* غلاف المحتوى */}
-      <div style={{ position: "relative", zIndex: 1 }}>
 
       {/* Desktop sidebar */}
       <div className="hidden md:flex w-64 border-l border-sidebar-border bg-sidebar flex-col fixed inset-y-0 right-0 z-40">
@@ -509,7 +509,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)}
         location={location} user={user} stats={stats}
         login={login} logout={logout} />
-      </div>
     </div>
   );
 }

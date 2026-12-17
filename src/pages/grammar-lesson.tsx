@@ -1,0 +1,373 @@
+import { useState, useMemo } from "react";
+import { useParams, useLocation } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
+import { getLesson } from "@/grammar";
+import type { GrammarExercise } from "@/grammar/types";
+
+// ════════════════════════════════════════════════════════════════
+// GrammarLessonPage — صفحة الدرس: شرح ثم تمارين مع تصحيح ذكي
+// المراحل: intro (الشرح) → practice (التمارين) → done (النتيجة)
+// ════════════════════════════════════════════════════════════════
+
+function speak(text: string) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US"; u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+function normalize(s: string): string {
+  return s.toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
+}
+
+type Phase = "intro" | "practice" | "done";
+
+export default function GrammarLessonPage() {
+  const { id } = useParams<{ id: string }>();
+  const [, setLocation] = useLocation();
+  const lesson = id ? getLesson(id) : undefined;
+
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [idx, setIdx] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
+
+  if (!lesson) {
+    return (
+      <div style={{ textAlign: "center", padding: 40 }}>
+        <p style={{ color: "hsl(var(--muted-foreground))" }}>الدرس غير موجود</p>
+        <button onClick={() => setLocation("/")} style={{ marginTop: 16, color: "hsl(var(--primary))" }}>
+          رجوع
+        </button>
+      </div>
+    );
+  }
+
+  const primary = "hsl(var(--primary))";
+  const total = lesson.exercises.length;
+
+  // ═══════════ مرحلة الشرح ═══════════
+  if (phase === "intro") {
+    return (
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 40px" }}>
+        {/* رأس */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "8px 0 20px" }}>
+          <button onClick={() => setLocation("/")} style={{ background: "none", border: "none", fontSize: 24, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
+          <span style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{lesson.titleEn}</span>
+          <div style={{ width: 24 }} />
+        </div>
+
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          {/* العنوان */}
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <div style={{ fontSize: 56, marginBottom: 10 }}>{lesson.emoji}</div>
+            <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))" }}>{lesson.title}</h1>
+          </div>
+
+          {/* القاعدة */}
+          <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}30`, borderRadius: 18, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: primary, marginBottom: 10, direction: "rtl" }}>📘 القاعدة</div>
+            <div style={{ fontSize: 15.5, fontWeight: 600, color: "hsl(var(--foreground))", lineHeight: 1.8, whiteSpace: "pre-line", direction: "rtl" }}>
+              {lesson.explanation.rule}
+            </div>
+          </div>
+
+          {/* الأمثلة */}
+          <div style={{ background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "20px", marginBottom: 16 }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: primary, marginBottom: 12, direction: "rtl" }}>💡 أمثلة</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {lesson.explanation.examples.map((ex, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <button onClick={() => speak(ex.en)} style={{ background: `${primary}15`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 14, flexShrink: 0 }}>🔊</button>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))", direction: "ltr" }}>{ex.en}</div>
+                    <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", direction: "rtl" }}>{ex.ar}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* نصيحة */}
+          {lesson.explanation.tip && (
+            <div style={{ background: "#22c55e12", border: "1.5px solid #22c55e40", borderRadius: 16, padding: "16px 18px", marginBottom: 16, direction: "rtl" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#22c55e", marginBottom: 6 }}>✨ نصيحة ذهبية</div>
+              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>{lesson.explanation.tip}</div>
+            </div>
+          )}
+
+          {/* فخّ العرب */}
+          {lesson.explanation.arabPitfall && (
+            <div style={{ background: "#ef444412", border: "1.5px solid #ef444440", borderRadius: 16, padding: "16px 18px", marginBottom: 24, direction: "rtl" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#ef4444", marginBottom: 6 }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>{lesson.explanation.arabPitfall}</div>
+            </div>
+          )}
+
+          {/* زر البدء */}
+          <button onClick={() => setPhase("practice")}
+            style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
+            ابدأ التدريب 🚀
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ═══════════ مرحلة النتيجة ═══════════
+  if (phase === "done") {
+    const pct = Math.round((correctCount / total) * 100);
+    return (
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center" }}>
+        <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
+          <div style={{ fontSize: 72, marginBottom: 12 }}>{pct >= 70 ? "🎉" : "💪"}</div>
+          <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>
+            {pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
+          </h1>
+          <p style={{ fontSize: 16, color: "hsl(var(--muted-foreground))", marginBottom: 20 }}>
+            أجبت {correctCount} من {total} صحيحة ({pct}%)
+          </p>
+
+          {/* الكلمات المكتسبة */}
+          {learnedWords.length > 0 && (
+            <div style={{ background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "18px", marginBottom: 20, textAlign: "right" }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: primary, marginBottom: 12, direction: "rtl" }}>
+                🔤 كلمات اكتسبتها ({learnedWords.length})
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, direction: "rtl" }}>
+                {learnedWords.map((w, i) => (
+                  <div key={i} style={{ background: "hsl(var(--muted) / 0.5)", borderRadius: 12, padding: "6px 12px", fontSize: 13 }}>
+                    <span style={{ fontWeight: 700, color: "hsl(var(--foreground))", direction: "ltr", display: "inline-block" }}>{w.en}</span>
+                    <span style={{ color: "hsl(var(--muted-foreground))" }}> — {w.ar}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <button onClick={() => { setPhase("intro"); setIdx(0); setCorrectCount(0); setLearnedWords([]); }}
+              style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
+              أعد الدرس 🔄
+            </button>
+            <button onClick={() => setLocation("/")}
+              style={{ width: "100%", padding: "15px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+              رجوع للقواعد
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ═══════════ مرحلة التمارين ═══════════
+  const ex = lesson.exercises[idx];
+  return (
+    <ExercisePractice
+      key={idx}
+      ex={ex}
+      idx={idx}
+      total={total}
+      primary={primary}
+      onBack={() => setLocation("/")}
+      onNext={(wasCorrect) => {
+        if (wasCorrect) setCorrectCount(c => c + 1);
+        if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
+        if (idx >= total - 1) setPhase("done");
+        else setIdx(i => i + 1);
+      }}
+    />
+  );
+}
+
+// ════════════════════════════════════════════════════════════════
+// مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
+// ════════════════════════════════════════════════════════════════
+function ExercisePractice({ ex, idx, total, primary, onNext, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string;
+  onNext: (wasCorrect: boolean) => void; onBack: () => void;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [reordered, setReordered] = useState<string[]>([]);
+  const [checked, setChecked] = useState(false);
+  const [isCorrect, setIsCorrect] = useState(false);
+
+  const shuffledWords = useMemo(
+    () => ex.words ? [...ex.words].sort(() => Math.random() - 0.5) : [],
+    [ex]
+  );
+
+  const check = () => {
+    if (checked) return;
+    let userAnswer = "";
+    if (ex.type === "choose") userAnswer = picked ?? "";
+    else if (ex.type === "fill" || ex.type === "correct" || ex.type === "translate") userAnswer = typed;
+    else if (ex.type === "reorder") userAnswer = reordered.join(" ");
+
+    const ok = normalize(userAnswer) === normalize(ex.answer);
+    setIsCorrect(ok);
+    setChecked(true);
+  };
+
+  const canCheck =
+    (ex.type === "choose" && picked) ||
+    ((ex.type === "fill" || ex.type === "correct" || ex.type === "translate") && typed.trim()) ||
+    (ex.type === "reorder" && reordered.length === (ex.words?.length ?? 0));
+
+  // هل اختار الخطأ الشائع المتوقّع؟
+  const hitCommonMistake = checked && !isCorrect && ex.commonMistake &&
+    normalize(picked ?? typed) === normalize(ex.commonMistake.wrong);
+
+  return (
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 40px", minHeight: "80vh", display: "flex", flexDirection: "column" }}>
+      {/* شريط التقدّم */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "8px 0 24px" }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>✕</button>
+        <div style={{ flex: 1, height: 8, background: "hsl(var(--muted))", borderRadius: 4, overflow: "hidden" }}>
+          <motion.div animate={{ width: `${((idx) / total) * 100}%` }} style={{ height: "100%", background: primary, borderRadius: 4 }} />
+        </div>
+        <span style={{ fontSize: 13, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{idx + 1}/{total}</span>
+      </div>
+
+      {/* السؤال */}
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 16, direction: "rtl", textAlign: "center" }}>
+          {ex.question}
+        </div>
+
+        {/* الجملة */}
+        {ex.sentence && (
+          <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}25`, borderRadius: 16, padding: "20px", marginBottom: 12, textAlign: "center" }}>
+            <div style={{ fontSize: 21, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr" }}>{ex.sentence}</div>
+            {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: 8, direction: "rtl" }}>{ex.arabic}</div>}
+          </div>
+        )}
+        {!ex.sentence && ex.arabic && (
+          <div style={{ background: `${primary}10`, border: `2px solid ${primary}30`, borderRadius: 16, padding: "20px", marginBottom: 20, textAlign: "center", direction: "rtl" }}>
+            <div style={{ fontSize: 21, fontWeight: 800, color: "hsl(var(--foreground))" }}>{ex.arabic}</div>
+          </div>
+        )}
+
+        {/* ── واجهة الإدخال حسب النوع ── */}
+        {ex.type === "choose" && ex.options && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
+            {ex.options.map(opt => {
+              const sel = picked === opt;
+              const showCorrect = checked && opt === ex.answer;
+              const showWrong = checked && sel && opt !== ex.answer;
+              return (
+                <button key={opt} onClick={() => !checked && setPicked(opt)} disabled={checked}
+                  style={{
+                    padding: "15px", borderRadius: 14, fontSize: 18, fontWeight: 700, cursor: checked ? "default" : "pointer",
+                    direction: "ltr",
+                    background: showCorrect ? "#22c55e20" : showWrong ? "#ef444420" : sel ? `${primary}20` : "hsl(var(--card))",
+                    border: showCorrect ? "2px solid #22c55e" : showWrong ? "2px solid #ef4444" : sel ? `2px solid ${primary}` : "2px solid hsl(var(--border))",
+                    color: "hsl(var(--foreground))",
+                  }}>
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {(ex.type === "fill" || ex.type === "correct" || ex.type === "translate") && (
+          <input
+            type="text" value={typed} onChange={e => setTyped(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && canCheck && !checked) check(); }}
+            disabled={checked} autoFocus dir="ltr"
+            placeholder={ex.type === "correct" ? "اكتب الجملة الصحيحة..." : "اكتب بالإنجليزية..."}
+            style={{
+              width: "100%", padding: "16px", fontSize: 18, fontWeight: 600, marginTop: 16,
+              background: "hsl(var(--card))", borderRadius: 14, color: "hsl(var(--foreground))", outline: "none", textAlign: "left",
+              border: checked ? (isCorrect ? "2px solid #22c55e" : "2px solid #ef4444") : `2px solid ${primary}40`,
+            }}
+          />
+        )}
+
+        {ex.type === "reorder" && (
+          <div style={{ marginTop: 16 }}>
+            {/* منطقة الترتيب */}
+            <div style={{ minHeight: 56, background: "hsl(var(--card))", border: `2px dashed ${primary}40`, borderRadius: 14, padding: "12px", marginBottom: 14, display: "flex", flexWrap: "wrap", gap: 8, direction: "ltr" }}>
+              {reordered.map((w, i) => (
+                <button key={i} onClick={() => !checked && setReordered(r => r.filter((_, j) => j !== i))}
+                  style={{ padding: "8px 14px", borderRadius: 10, background: primary, color: "#fff", border: "none", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+                  {w}
+                </button>
+              ))}
+            </div>
+            {/* بنك الكلمات */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, direction: "ltr" }}>
+              {shuffledWords.map((w, i) => {
+                const used = reordered.filter(x => x === w).length >= shuffledWords.filter(x => x === w).length;
+                const usedCount = reordered.filter(x => x === w).length;
+                const availCount = shuffledWords.filter(x => x === w).length;
+                return (
+                  <button key={i} onClick={() => !checked && usedCount < availCount && setReordered(r => [...r, w])}
+                    disabled={checked || usedCount >= availCount}
+                    style={{ padding: "10px 16px", borderRadius: 12, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "1.5px solid hsl(var(--border))", fontSize: 16, fontWeight: 700, cursor: "pointer", opacity: usedCount >= availCount ? 0.3 : 1 }}>
+                    {w}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── التصحيح الذكي (بعد الإجابة) ── */}
+      <AnimatePresence>
+        {checked && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            style={{
+              borderRadius: 16, padding: "16px 18px", marginTop: 16, direction: "rtl",
+              background: isCorrect ? "#22c55e15" : "#ef444415",
+              border: isCorrect ? "1.5px solid #22c55e50" : "1.5px solid #ef444450",
+            }}>
+            <div style={{ fontSize: 15, fontWeight: 800, color: isCorrect ? "#22c55e" : "#ef4444", marginBottom: 8 }}>
+              {isCorrect ? "✓ إجابة صحيحة!" : "✗ ليست صحيحة"}
+            </div>
+            {!isCorrect && (
+              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left" }}>
+                الإجابة الصحيحة: <span style={{ fontWeight: 800, color: "#22c55e" }}>{ex.answer}</span>
+              </div>
+            )}
+            {/* شرح الخطأ الشائع (إن وقع فيه) */}
+            {hitCommonMistake && ex.commonMistake && (
+              <div style={{ fontSize: 13.5, color: "hsl(var(--foreground))", lineHeight: 1.7, background: "hsl(var(--card) / 0.5)", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
+                💡 {ex.commonMistake.why}
+              </div>
+            )}
+            {/* الشرح العام */}
+            <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>
+              {ex.explanation}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* زر التحقّق / التالي */}
+      <div style={{ marginTop: 16 }}>
+        {!checked ? (
+          <button onClick={check} disabled={!canCheck}
+            style={{
+              width: "100%", padding: "16px", borderRadius: 16, border: "none", fontWeight: 800, fontSize: 17,
+              background: canCheck ? primary : "hsl(var(--muted))",
+              color: canCheck ? "#fff" : "hsl(var(--muted-foreground))",
+              cursor: canCheck ? "pointer" : "default",
+              boxShadow: canCheck ? `0 4px 0 ${primary}99` : "none",
+            }}>
+            تحقّق
+          </button>
+        ) : (
+          <button onClick={() => onNext(isCorrect)}
+            style={{ width: "100%", padding: "16px", borderRadius: 16, background: isCorrect ? "#22c55e" : primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer" }}>
+            {idx >= total - 1 ? "إنهاء ←" : "التالي ←"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

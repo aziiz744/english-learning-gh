@@ -6,9 +6,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/lib/supabase";
 import { getUnitGuidePhrases } from "@/lib/lesson-exercises";
 import { getDailyProgress, setDailyGoal, GOAL_OPTIONS } from "@/lib/daily-goal";
-import { GoalPicker } from "@/components/goal-picker";
-import { hasGoal, getGoal, isUnitRecommended } from "@/lib/goals";
-import { DailyChallengeCard } from "@/components/daily-challenge-card";
 
 interface UnitLesson {
   id: string;
@@ -746,7 +743,7 @@ function CrownIcon({ color, locked }: { color: string; locked: boolean }) {
   const gId = `crown-${color.replace("#","")}-${locked?"l":"u"}`;
 
   return (
-    <div style={{ position: "relative", width: SIZE + pad*2, height: SIZE + depth + 6 + pad, marginTop: -pad }}>
+    <div style={{ position: "relative", width: SIZE + pad*2, height: SIZE + depth + 6 + pad, marginLeft: -pad, marginTop: -pad }}>
       {!locked && (
         <div style={{
           position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)",
@@ -906,7 +903,7 @@ function StationCircle({ type, progress, color, isCurrent, isFirstOfSection, isJ
   const gId = `sg-${SIZE}-${color.replace("#","")}-${isGold?"g":isActive?"a":"i"}`;
 
   return (
-    <div style={{ position: "relative", width: SIZE + pad*2, height: SIZE + depth + 6 + pad, marginTop: -pad }}>
+    <div style={{ position: "relative", width: SIZE + pad*2, height: SIZE + depth + 6 + pad, marginLeft: -pad, marginTop: -pad }}>
 
       {/* Soft colored glow beneath */}
       <div style={{
@@ -917,8 +914,16 @@ function StationCircle({ type, progress, color, isCurrent, isFirstOfSection, isJ
         filter: "blur(11px)", zIndex: 0,
       }}/>
 
-      {/* Pulse ring مرسومة داخل SVG لتتمحور تماماً على الدائرة 3D — أُضيفت أسفل */}
-
+      {/* Pulse ring for current */}
+      {isCurrent && (
+        <motion.div style={{
+          position: "absolute", top: pad, left: pad, width: SIZE, height: SIZE,
+          borderRadius: "50%", border: `2.5px solid ${color}`, zIndex: 2,
+        }}
+          animate={{ scale: [1, 1.5, 1], opacity: [0.6, 0, 0.6] }}
+          transition={{ repeat: Infinity, duration: 2.2 }}
+        />
+      )}
 
       <svg width={SIZE + pad*2} height={SIZE + depth + pad} style={{ position: "absolute", top: 0, left: 0, zIndex: 3, overflow:"visible" }}>
         <defs>
@@ -974,20 +979,6 @@ function StationCircle({ type, progress, color, isCurrent, isFirstOfSection, isJ
 
         {/* ── الوجه العلوي ── */}
         <circle cx={r + pad} cy={r + pad} r={r - 2} fill={`url(#${gId})`}/>
-
-        {/* ── حلقة النبض — متمحورة تماماً على الوجه العلوي للدائرة 3D ── */}
-        {isCurrent && (
-          <motion.circle
-            cx={r + pad} cy={r + pad}
-            r={r - 1}
-            fill="none"
-            stroke={color}
-            strokeWidth={2.5}
-            style={{ transformOrigin: `${r + pad}px ${r + pad}px` }}
-            animate={{ scale: [1, 1.32, 1], opacity: [0.7, 0.15, 0.7] }}
-            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-          />
-        )}
 
         {/* لمعة علوية ناعمة */}
         <ellipse cx={(r + pad) - r*0.36} cy={(r + pad) - r*0.5} rx={r * 0.4} ry={r * 0.26}
@@ -1478,9 +1469,6 @@ export default function Roadmap() {
   const [activeSectionIdx, setActiveSectionIdx] = useState(0);
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  // شاشة اختيار الهدف — تظهر أول مرّة فقط
-  const [showGoalPicker, setShowGoalPicker] = useState(() => !hasGoal());
-  const [currentGoal, setCurrentGoal] = useState(() => getGoal());
 
   // ── القسم المعروض (يجب تعريفه قبل allLessons لأنه يعتمد على chapter) ──
   const [sectionUnlocked, setSectionUnlocked] = useState(1); // 1 = القسم الأول فقط، 2 = فُتح الثاني
@@ -1604,11 +1592,6 @@ export default function Roadmap() {
 
   return (
     <>
-      {/* ── شاشة اختيار الهدف (أول مرّة) ── */}
-      {showGoalPicker && (
-        <GoalPicker onDone={() => { setShowGoalPicker(false); setCurrentGoal(getGoal()); }} />
-      )}
-
       {/* ── رسالة مزامنة التقدّم (للمتعلّم المتقدّم) ── */}
       <AnimatePresence>
         {showSyncMsg && (
@@ -1787,9 +1770,6 @@ export default function Roadmap() {
         {/* بطاقة الهدف اليومي */}
         <DailyGoalCard color="#16B6C6" />
 
-        {/* كرت التحدّي اليومي */}
-        <DailyChallengeCard color="#16B6C6" />
-
         {/* Page title */}
         <div className="text-center my-6">
           <h1 className="text-3xl font-bold">خارطة التعلم</h1>
@@ -1862,15 +1842,20 @@ export default function Roadmap() {
                   <div ref={el => { sectionRefs.current[unit.id] = el; }}>
                     <motion.div
                       initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                      style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, margin: "16px 8px 32px" }}
+                      style={{ position: "relative", display: "flex", alignItems: "center", margin: "16px 8px 32px" }}
                     >
-                      {/* خط يسار */}
+                      {/* Full line behind */}
                       <div style={{
-                        flex: 1, height: 1.5,
-                        background: `linear-gradient(to right, transparent, ${unit.color}80)`,
+                        position: "absolute", left: 0, right: 0, top: "50%",
+                        height: 1.5, background: `linear-gradient(to right, transparent, ${unit.color}80, transparent)`,
+                        transform: "translateY(-50%)",
                       }}/>
-                      {/* العنوان — بدون مستطيل خلفية */}
+                      {/* Text with background so it sits ON TOP of line */}
+                      <div style={{ flex: 1 }}/>
                       <span style={{
+                        position: "relative",
+                        background: "hsl(var(--background))",
+                        padding: "0 12px",
                         color: unit.color, fontSize: 14, fontWeight: 900,
                         whiteSpace: "nowrap",
                         textShadow: `0 0 20px ${unit.color}80`,
@@ -1878,33 +1863,8 @@ export default function Roadmap() {
                       }}>
                         {unit.sectionTitle}
                       </span>
-                      {/* خط يمين */}
-                      <div style={{
-                        flex: 1, height: 1.5,
-                        background: `linear-gradient(to left, transparent, ${unit.color}80)`,
-                      }}/>
+                      <div style={{ flex: 1 }}/>
                     </motion.div>
-                    {/* شارة "موصى لك" حسب هدف المتعلّم */}
-                    {currentGoal && isUnitRecommended(unit.sectionTitle) && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                        style={{
-                          display: "flex", justifyContent: "center", marginTop: -18, marginBottom: 24,
-                        }}>
-                        <div style={{
-                          display: "inline-flex", alignItems: "center", gap: 5,
-                          background: `${currentGoal.color}18`,
-                          border: `1.5px solid ${currentGoal.color}50`,
-                          color: currentGoal.color,
-                          fontSize: 11, fontWeight: 800,
-                          padding: "4px 13px", borderRadius: 14,
-                          boxShadow: `0 2px 8px ${currentGoal.color}25`,
-                        }}>
-                          <span>{currentGoal.emoji}</span>
-                          <span>موصى لهدفك</span>
-                        </div>
-                      </motion.div>
-                    )}
                   </div>
                 )}
 
@@ -2024,11 +1984,10 @@ export default function Roadmap() {
 
                         {/* Jump tooltip above jump station */}
                         {isJumpStation && lessonProgress < 4 && !isPopupOpen && (
-                          <div style={{ position: "absolute", top: -52, left: "50%", transform: "translateX(-50%)", pointerEvents: "none", zIndex: 10 }}>
                           <motion.div
                             animate={{ y: [0, -5, 0] }}
                             transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
-                            style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                            style={{ position: "absolute", top: -52, display: "flex", flexDirection: "column", alignItems: "center", pointerEvents: "none", zIndex: 10 }}>
                             <div style={{
                               background: "hsl(var(--card))",
                               border: `1.5px solid ${unit.color}60`,
@@ -2042,16 +2001,14 @@ export default function Roadmap() {
                             </div>
                             <div style={{ width:0, height:0, borderLeft:"6px solid transparent", borderRight:"6px solid transparent", borderTop:`7px solid hsl(var(--border))` }}/>
                           </motion.div>
-                          </div>
                         )}
 
-                        {/* "ابدأ" badge — متمركز فوق الدائرة */}
+                        {/* "ابدأ" badge */}
                         {isCurrent && !isPopupOpen && !isJumpStation && (
-                          <div style={{ position: "absolute", top: -46, left: "50%", transform: "translateX(-50%)", pointerEvents: "none" }}>
                           <motion.div
                             animate={{ y: [0, -6, 0] }}
                             transition={{ repeat: Infinity, duration: 1.3, ease: "easeInOut" }}
-                            style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                            style={{ position: "absolute", top: -46, display: "flex", flexDirection: "column", alignItems: "center", pointerEvents: "none" }}>
                             <div style={{
                               background: unit.color, color: "#fff",
                               fontSize: 13, fontWeight: 800,
@@ -2066,7 +2023,6 @@ export default function Roadmap() {
                               borderTop: `7px solid ${unit.color}`,
                             }}/>
                           </motion.div>
-                          </div>
                         )}
 
                         {/* Station */}

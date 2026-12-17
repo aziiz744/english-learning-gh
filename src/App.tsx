@@ -32,6 +32,8 @@ const Pro = lazy(() => import("@/pages/pro"));
 const ResetPassword = lazy(() => import("@/pages/reset-password"));
 const AdminStats = lazy(() => import("@/pages/admin-stats"));
 const Privacy = lazy(() => import("@/pages/privacy"));
+const GrammarHome = lazy(() => import("@/pages/grammar-home"));
+const GrammarLessonPage = lazy(() => import("@/pages/grammar-lesson"));
 
 const queryClient = new QueryClient();
 
@@ -68,9 +70,11 @@ function Router() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Switch>
-        <Route path="/" component={Roadmap} />
+        <Route path="/" component={GrammarHome} />
+        <Route path="/grammar/:id" component={GrammarLessonPage} />
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/roadmap" component={Roadmap} />
+        <Route path="/old-home" component={Roadmap} />
         <Route path="/chapter/:level" component={Chapter} />
         <Route path="/lessons" component={Lessons} />
         <Route path="/lessons/:id" component={LessonDetail} />
