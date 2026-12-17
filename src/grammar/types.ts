@@ -36,6 +36,7 @@ export interface GrammarLesson {
   emoji: string;
   level: "beginner" | "intermediate" | "advanced";
   order: number;           // ترتيب الدرس في المسار
+  hasGenerator?: boolean;  // هل يدعم توليد تمارين متنوّعة (للتدريب الإضافي)
   // الشرح المبسّط (يُعرض قبل التمارين)
   summary: string;         // جملة ملخّصة
   explanation: {

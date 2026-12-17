@@ -12,6 +12,7 @@ export const verbToBe: GrammarLesson = {
   emoji: "🧩",
   level: "beginner",
   order: 1,
+  hasGenerator: true,
   summary: "أساس كل جملة إنجليزية — يربط الاسم بصفته أو حالته",
   explanation: {
     rule: "فعل \"to be\" له ثلاث صور حسب الفاعل:\n• I → am\n• he / she / it → is\n• you / we / they → are",

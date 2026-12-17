@@ -3,6 +3,9 @@ import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { getLesson } from "@/grammar";
 import type { GrammarExercise } from "@/grammar/types";
+import { useSound } from "@/hooks/useSound";
+import { generateExercises } from "@/grammar/generator";
+import { toBeBank } from "@/grammar/banks/to-be-bank";
 
 // ════════════════════════════════════════════════════════════════
 // GrammarLessonPage — صفحة الدرس: شرح ثم تمارين مع تصحيح ذكي
@@ -32,6 +35,9 @@ export default function GrammarLessonPage() {
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
+  // التمارين الحالية: الثابتة (أول مرّة) أو المولّدة (التدريب الإضافي)
+  const [practiceExercises, setPracticeExercises] = useState<GrammarExercise[] | null>(null);
+  const [isExtraPractice, setIsExtraPractice] = useState(false);
 
   if (!lesson) {
     return (
@@ -45,7 +51,30 @@ export default function GrammarLessonPage() {
   }
 
   const primary = "hsl(var(--primary))";
-  const total = lesson.exercises.length;
+  // التمارين الفعّالة: المولّدة إن وُجدت، وإلا الثابتة
+  const activeExercises = practiceExercises ?? lesson.exercises;
+  const total = activeExercises.length;
+
+  // ابدأ تدريباً إضافياً بجمل مولّدة جديدة متنوّعة
+  const startExtraPractice = () => {
+    const generated = generateExercises(toBeBank, 10);
+    setPracticeExercises(generated);
+    setIsExtraPractice(true);
+    setIdx(0);
+    setCorrectCount(0);
+    setLearnedWords([]);
+    setPhase("practice");
+  };
+
+  // أعد الدرس الأصلي (التمارين الثابتة + الشرح)
+  const restartLesson = () => {
+    setPracticeExercises(null);
+    setIsExtraPractice(false);
+    setPhase("intro");
+    setIdx(0);
+    setCorrectCount(0);
+    setLearnedWords([]);
+  };
 
   // ═══════════ مرحلة الشرح ═══════════
   if (phase === "intro") {
@@ -147,12 +176,20 @@ export default function GrammarLessonPage() {
           )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <button onClick={() => { setPhase("intro"); setIdx(0); setCorrectCount(0); setLearnedWords([]); }}
-              style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
-              أعد الدرس 🔄
+            {/* تدريب إضافي بجمل جديدة متنوّعة */}
+            <button onClick={startExtraPractice}
+              style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
+              💪 تدريب إضافي — جمل جديدة
+            </button>
+            <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", marginTop: -2, marginBottom: 4 }}>
+              جمل مختلفة في كل مرّة لتقوية إتقانك
+            </p>
+            <button onClick={restartLesson}
+              style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
+              📘 راجع الشرح من جديد
             </button>
             <button onClick={() => setLocation("/")}
-              style={{ width: "100%", padding: "15px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+              style={{ width: "100%", padding: "14px", borderRadius: 16, background: "transparent", color: "hsl(var(--muted-foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
               رجوع للقواعد
             </button>
           </div>
@@ -162,7 +199,7 @@ export default function GrammarLessonPage() {
   }
 
   // ═══════════ مرحلة التمارين ═══════════
-  const ex = lesson.exercises[idx];
+  const ex = activeExercises[idx];
   return (
     <ExercisePractice
       key={idx}
@@ -170,6 +207,7 @@ export default function GrammarLessonPage() {
       idx={idx}
       total={total}
       primary={primary}
+      isExtra={isExtraPractice}
       onBack={() => setLocation("/")}
       onNext={(wasCorrect) => {
         if (wasCorrect) setCorrectCount(c => c + 1);
@@ -184,8 +222,8 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, onNext, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string;
+function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean;
   onNext: (wasCorrect: boolean) => void; onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -193,6 +231,7 @@ function ExercisePractice({ ex, idx, total, primary, onNext, onBack }: {
   const [reordered, setReordered] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const { playCorrect, playWrong } = useSound();
 
   const shuffledWords = useMemo(
     () => ex.words ? [...ex.words].sort(() => Math.random() - 0.5) : [],
@@ -209,6 +248,8 @@ function ExercisePractice({ ex, idx, total, primary, onNext, onBack }: {
     const ok = normalize(userAnswer) === normalize(ex.answer);
     setIsCorrect(ok);
     setChecked(true);
+    // الصوت حسب النتيجة
+    if (ok) playCorrect(); else playWrong();
   };
 
   const canCheck =
@@ -230,6 +271,13 @@ function ExercisePractice({ ex, idx, total, primary, onNext, onBack }: {
         </div>
         <span style={{ fontSize: 13, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{idx + 1}/{total}</span>
       </div>
+      {isExtra && (
+        <div style={{ textAlign: "center", marginTop: -14, marginBottom: 14 }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: primary, background: `${primary}15`, padding: "3px 12px", borderRadius: 12 }}>
+            💪 تدريب إضافي — جمل جديدة
+          </span>
+        </div>
+      )}
 
       {/* السؤال */}
       <div style={{ flex: 1 }}>
