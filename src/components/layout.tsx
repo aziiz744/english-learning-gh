@@ -407,7 +407,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Main content */}
       <div className={cn("md:mr-64 flex flex-col md:pb-0", isImmersive ? "overflow-hidden" : "min-h-screen pb-28 content-top-safe")}
-        style={isImmersive ? { height: "100dvh" } : undefined}>
+        style={isImmersive ? {
+          height: "100dvh",
+          paddingTop: "max(env(safe-area-inset-top, 0px), 8px)",
+          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
+          boxSizing: "border-box",
+        } : undefined}>
         <main className={cn("safe-x", isImmersive ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 px-3 py-4 md:p-8")} style={{ overflow: "hidden" }}>
           <motion.div
             key={location}
