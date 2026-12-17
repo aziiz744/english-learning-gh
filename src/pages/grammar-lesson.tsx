@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, type CSSProperties } from "react";
 import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { getLesson } from "@/grammar";
@@ -100,6 +100,40 @@ function Heart({ filled, size = 20, color = BRAND }: { filled: boolean; size?: n
   );
 }
 
+// عدّاد يرتفع من 0 إلى الرقم (لشارة النقاط في شاشة النتيجة)
+function CountUp({ to, delay = 650, duration = 900 }: { to: number; delay?: number; duration?: number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now() + delay;
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
+      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, delay, duration]);
+  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{v}</span>;
+}
+
+// دخول متتابع للبطاقات: كل عنصر مباشر داخل .stagger يظهر بعد سابقه بقليل
+const STAGGER_CSS = `
+@keyframes st-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.stagger>*{animation:st-in .42s cubic-bezier(.2,.8,.3,1) both}
+.stagger>*:nth-child(1){animation-delay:calc(var(--st, 0s) + 0.04s)}
+.stagger>*:nth-child(2){animation-delay:calc(var(--st, 0s) + 0.12s)}
+.stagger>*:nth-child(3){animation-delay:calc(var(--st, 0s) + 0.20s)}
+.stagger>*:nth-child(4){animation-delay:calc(var(--st, 0s) + 0.28s)}
+.stagger>*:nth-child(5){animation-delay:calc(var(--st, 0s) + 0.36s)}
+.stagger>*:nth-child(6){animation-delay:calc(var(--st, 0s) + 0.44s)}
+.stagger>*:nth-child(7){animation-delay:calc(var(--st, 0s) + 0.52s)}
+@media (prefers-reduced-motion: reduce){.stagger>*{animation:none}}
+`;
+
+// نقاط الإجابة الصحيحة: 10، وتصبح 15 حين تكون ضمن سلسلة 3+ صحيحة
+const xpFor = (streakAfter: number) => (streakAfter >= 3 ? 15 : 10);
+
 export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
@@ -112,10 +146,21 @@ export default function GrammarLessonPage() {
   const [hearts, setHearts] = useState(3); // القلوب (3 محاولات)
   const [streak, setStreak] = useState(0);       // إجابات صحيحة متتالية
   const [bestStreak, setBestStreak] = useState(0);
+  const [xp, setXp] = useState(0);               // نقاط الجولة: 10 لكل صحيحة، 15 ضمن سلسلة
+  const { playVictory, playGoodTry } = useSound();
   // التمارين الحالية: الثابتة (أول مرّة) أو المولّدة (التدريب الإضافي)
   const [practiceExercises, setPracticeExercises] = useState<GrammarExercise[] | null>(null);
   const [isExtraPractice, setIsExtraPractice] = useState(false);
   const viewport = useKeyboardViewport();
+
+  // نغمة النهاية لحظة ظهور شاشة النتيجة: فوز (70%+) أو تشجيع
+  useEffect(() => {
+    if (phase !== "done" || !lesson) return;
+    const tot = (practiceExercises ?? lesson.exercises).length || 1;
+    const t = window.setTimeout(() => (correctCount / tot >= 0.7 ? playVictory() : playGoodTry()), 250);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   if (!lesson) {
     return (
@@ -143,7 +188,7 @@ export default function GrammarLessonPage() {
     setCorrectCount(0);
     setLearnedWords([]);
     setHearts(3);
-    setStreak(0); setBestStreak(0);
+    setStreak(0); setBestStreak(0); setXp(0);
     setPhase("practice");
   };
 
@@ -156,7 +201,7 @@ export default function GrammarLessonPage() {
     setCorrectCount(0);
     setLearnedWords([]);
     setHearts(3);
-    setStreak(0); setBestStreak(0);
+    setStreak(0); setBestStreak(0); setXp(0);
   };
 
   // ═══════════ مرحلة الشرح — شاشة واحدة ثابتة بلا تمرير ═══════════
@@ -191,7 +236,8 @@ export default function GrammarLessonPage() {
         {/* المحتوى — يتوسّط حين توجد مساحة، ويبدأ من الأعلى ويتمرّر حين لا توجد
             (الهوامش التلقائية لا تدفع المحتوى فوق الحافة كما يفعل justify-content:center) */}
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
+        <style>{STAGGER_CSS}</style>
+        <div className="stagger"
           style={{ margin: "auto 0", display: "flex", flexDirection: "column", gap: tight ? 10 : 14, paddingBottom: 2 }}>
 
           {/* العنوان: البومة بجانب العنوان لتوفير المساحة */}
@@ -269,7 +315,7 @@ export default function GrammarLessonPage() {
               <div style={{ fontSize: 13, color: "hsl(var(--foreground))", lineHeight: 1.6, direction: "rtl" }}>{lesson.explanation.arabPitfall}</div>
             </div>
           ) : null}
-        </motion.div>
+        </div>
         </div>
 
         {/* زر البدء — ثابت تحت */}
@@ -332,9 +378,18 @@ export default function GrammarLessonPage() {
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
             {pct === 100 ? "درس مثالي! 🌟" : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
-          <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 16 }}>
+          <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
             {pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
           </p>
+          {xp > 0 && (
+            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 14, delay: 0.55 }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 16, padding: "6px 16px", borderRadius: 999,
+                background: "linear-gradient(135deg,#FDE68A,#FBBF24)", color: "#7C4A03", fontWeight: 900, fontSize: 16,
+                boxShadow: "0 4px 14px rgba(251,191,36,0.35)", direction: "rtl" }}>
+              ✨ <CountUp to={xp} /> نقطة
+            </motion.div>
+          )}
 
           {/* بطاقات النتيجة */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
@@ -370,7 +425,8 @@ export default function GrammarLessonPage() {
             </div>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <style>{STAGGER_CSS}</style>
+          <div className="stagger" style={{ display: "flex", flexDirection: "column", gap: 10, ["--st" as string]: "0.6s" } as CSSProperties}>
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
@@ -414,6 +470,7 @@ export default function GrammarLessonPage() {
       onNext={(wasCorrect) => {
         if (wasCorrect) setCorrectCount(c => c + 1);
         const nextStreak = wasCorrect ? streak + 1 : 0;
+        if (wasCorrect) setXp(x => x + xpFor(nextStreak));
         setStreak(nextStreak);
         setBestStreak(b => Math.max(b, nextStreak));
         if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
@@ -515,8 +572,19 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
             initial={{ width: `${(idx / total) * 100}%` }}
             animate={{ width: `${((idx + (checked ? 1 : 0)) / total) * 100}%` }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            style={{ height: "100%", background: primary, borderRadius: 5 }}
-          />
+            style={{ position: "relative", height: "100%", background: primary, borderRadius: 5, overflow: "hidden" }}
+          >
+            {/* لمعة تمرّ على الجزء المكتمل لحظة التقدّم */}
+            {checked && (
+              <motion.div key="shine"
+                initial={{ x: "-110%" }} animate={{ x: "260%" }}
+                transition={{ duration: 0.9, delay: 0.25, ease: "easeInOut" }}
+                style={{ position: "absolute", top: 0, bottom: 0, width: "40%",
+                  background: "linear-gradient(100deg, transparent, rgba(255,255,255,0.75), transparent)" }} />
+            )}
+            {/* لمعة علوية ثابتة تعطي الشريط عمقاً */}
+            <div style={{ position: "absolute", left: 4, right: 4, top: 2, height: 3, borderRadius: 3, background: "rgba(255,255,255,0.35)" }} />
+          </motion.div>
         </div>
         {/* القلوب — بلون الشريط نفسه */}
         <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
@@ -540,7 +608,22 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
       )}
 
       {/* السؤال — متوسّط عمودياً، يتمرّر عند الحاجة */}
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: keyboardOpen ? "flex-start" : "center" }}>
+      <div style={{ position: "relative", flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: keyboardOpen ? "flex-start" : "center" }}>
+        {/* +نقاط تطير للأعلى لحظة الإجابة الصحيحة */}
+        <AnimatePresence>
+          {checked && isCorrect && (
+            <motion.div key="xp"
+              initial={{ opacity: 0, y: 30, scale: 0.5 }}
+              animate={{ opacity: [0, 1, 1, 0], y: [30, -6, -40, -80], scale: [0.5, 1.25, 1.1, 1] }}
+              transition={{ duration: 1.35, times: [0, 0.22, 0.65, 1], ease: "easeOut" }}
+              style={{ position: "absolute", top: "18%", left: 0, right: 0, margin: "0 auto", width: "fit-content",
+                zIndex: 5, pointerEvents: "none", fontSize: 26, fontWeight: 900, direction: "ltr",
+                color: streak + 1 >= 3 ? "#EA580C" : "#D97706",
+                textShadow: "0 2px 0 #fff, 0 4px 14px rgba(217,119,6,0.35)" }}>
+              +{xpFor(streak + 1)} {streak + 1 >= 3 ? "🔥" : "✨"}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div style={{ width: "100%", paddingTop: 10 }}>
         <div style={{ fontSize: keyboardOpen ? 14 : 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: keyboardOpen ? 8 : 16, direction: "rtl", textAlign: "center" }}>
           {ex.question}
@@ -573,12 +656,15 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
         {/* ── واجهة الإدخال حسب النوع ── */}
         {ex.type === "choose" && ex.options && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
-            {ex.options.map(opt => {
+            {ex.options.map((opt, oi) => {
               const sel = picked === opt;
               const showCorrect = checked && opt === ex.answer;
               const showWrong = checked && sel && opt !== ex.answer;
               return (
                 <motion.button key={opt}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: checked && !showCorrect && !showWrong ? 0.55 : 1, y: 0 }}
+                  transition={{ delay: checked ? 0 : 0.08 + oi * 0.07, duration: 0.3, ease: "easeOut" }}
                   onClick={() => { if (!checked) { setPicked(opt); hapticLight(); } }} disabled={checked}
                   whileTap={checked ? undefined : { y: 3 }}
                   style={{
@@ -589,8 +675,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
                     borderStyle: "solid", borderWidth: "2px 2px 4px 2px",
                     borderColor: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--border))",
                     color: showCorrect ? "#16a34a" : showWrong ? "#dc2626" : sel ? "#0e8f9c" : "hsl(var(--foreground))",
-                    opacity: checked && !showCorrect && !showWrong ? 0.55 : 1,
-                    transition: "background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s",
+                    transition: "background 0.2s, border-color 0.2s, color 0.2s",
                   }}>
                   {opt}
                 </motion.button>

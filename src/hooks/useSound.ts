@@ -46,6 +46,41 @@ export function unlockAudio() {
   } catch { /* ignore */ }
 }
 
+// ── مخرج رئيسي مشترك: فلتر يزيل الحدّة + صدى قصير ناعم يعطي "دفء الغرفة" ──
+let _master: AudioNode | null = null;
+function out(ac: AudioContext): AudioNode {
+  if (_master) return _master;
+  const input = ac.createGain();
+  input.gain.value = 0.9;
+  const warm = ac.createBiquadFilter();
+  warm.type = "lowpass";
+  warm.frequency.value = 4200;  // يقصّ اللمعان الحادّ
+  warm.Q.value = 0.5;
+  input.connect(warm);
+  warm.connect(ac.destination);
+  // صدى خفيف جداً (نسخة متأخرة 90ms بمستوى منخفض)
+  const delay = ac.createDelay(0.5);
+  delay.delayTime.value = 0.09;
+  const fb = ac.createGain();
+  fb.gain.value = 0.18;
+  const wet = ac.createGain();
+  wet.gain.value = 0.16;
+  warm.connect(delay);
+  delay.connect(fb); fb.connect(delay);
+  delay.connect(wet); wet.connect(ac.destination);
+  _master = input;
+  return _master;
+}
+
+// اختيار عشوائي بدون تكرار نفس العنصر مرتين متتاليتين
+const _last: Record<string, number> = {};
+function pickVariant(key: string, n: number) {
+  let i = Math.floor(Math.random() * n);
+  if (n > 1 && i === _last[key]) i = (i + 1) % n;
+  _last[key] = i;
+  return i;
+}
+
 /**
  * Bell/chime tone — sounds like a soft glockenspiel or marimba bar.
  * Uses exponential decay (natural bell physics) + harmonics layering.
@@ -61,11 +96,11 @@ function bell(
   const osc = ac.createOscillator();
   const gain = ac.createGain();
   osc.connect(gain);
-  gain.connect(ac.destination);
+  gain.connect(out(ac));
   osc.type = "sine";
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(vol, start + 0.004);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.006);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + decay);
   osc.start(start);
   osc.stop(start + decay + 0.01);
@@ -74,7 +109,7 @@ function bell(
   const osc2 = ac.createOscillator();
   const gain2 = ac.createGain();
   osc2.connect(gain2);
-  gain2.connect(ac.destination);
+  gain2.connect(out(ac));
   osc2.type = "sine";
   osc2.frequency.value = freq * 2.756; // slightly inharmonic like real bells
   gain2.gain.setValueAtTime(0, start);
@@ -97,7 +132,7 @@ function pad(
   const osc = ac.createOscillator();
   const gain = ac.createGain();
   osc.connect(gain);
-  gain.connect(ac.destination);
+  gain.connect(out(ac));
   osc.type = "sine";
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0, start);
@@ -123,50 +158,91 @@ export function useSound() {
   };
 
   /**
-   * ✅ CORRECT — three soft ascending glockenspiel bells (C5→E5→G5)
-   * backed by a warm major-chord pad. Feels like a gentle reward chime.
+   * ✅ CORRECT — ثلاث تنويعات لطيفة (تتبدّل عشوائياً فلا يملّ السمع)،
+   * كلها من سلّم دو الكبير فتبقى منسجمة مع بقية أصوات التطبيق.
    */
   const playCorrect = useCallback(() => {
     withCtx((ac, t) => {
-      // Three rising bell notes (C5, E5, G5) — like a wind chime
-      bell(ac, 523.25, t,        0.10, 0.60); // C5
-      bell(ac, 659.25, t + 0.11, 0.09, 0.55); // E5
-      bell(ac, 783.99, t + 0.22, 0.10, 0.65); // G5
-      // Warm pad underneath — major chord (C4 + E4 + G4)
-      pad(ac, 261.63, t, 0.55, 0.045); // C4
-      pad(ac, 329.63, t, 0.55, 0.035); // E4
-      pad(ac, 392.00, t, 0.55, 0.030); // G4
+      const v = pickVariant("correct", 3);
+      if (v === 0) {        // صعود ناعم: مي ← صول
+        bell(ac, 659.25, t, 0.085, 0.5);
+        bell(ac, 783.99, t + 0.1, 0.09, 0.7);
+        pad(ac, 261.63, t, 0.5, 0.035); pad(ac, 392.0, t, 0.5, 0.025);
+      } else if (v === 1) { // قفزة مرحة: صول ← دو
+        bell(ac, 783.99, t, 0.08, 0.45);
+        bell(ac, 1046.5, t + 0.09, 0.085, 0.7);
+        pad(ac, 329.63, t, 0.5, 0.03); pad(ac, 523.25, t, 0.5, 0.02);
+      } else {              // ثلاثية سريعة: دو مي صول
+        bell(ac, 523.25, t, 0.075, 0.4);
+        bell(ac, 659.25, t + 0.075, 0.08, 0.45);
+        bell(ac, 783.99, t + 0.15, 0.085, 0.65);
+        pad(ac, 261.63, t, 0.5, 0.03);
+      }
     });
   }, []);
 
   /**
-   * ❌ WRONG — two soft descending muted bells (G4→E4), very gentle.
-   * No harshness — empathetic, like a forgiving "hmm, not quite".
+   * ❌ WRONG — تنويعتان منخفضتان هادئتان: "ليس تماماً" بلطف، بلا أي حدّة.
    */
   const playWrong = useCallback(() => {
     withCtx((ac, t) => {
-      // Two descending soft bells — quiet and forgiving
-      bell(ac, 392.00, t,        0.08, 0.45); // G4
-      bell(ac, 329.63, t + 0.12, 0.07, 0.40); // E4
-      // Very soft low pad to fill space
-      pad(ac, 196.00, t, 0.45, 0.035); // G3
+      const v = pickVariant("wrong", 2);
+      if (v === 0) {
+        bell(ac, 392.0, t, 0.065, 0.4);
+        bell(ac, 329.63, t + 0.13, 0.06, 0.45);
+      } else {
+        bell(ac, 349.23, t, 0.065, 0.4);
+        bell(ac, 293.66, t + 0.13, 0.06, 0.45);
+      }
+      pad(ac, 196.0, t, 0.45, 0.03);
     });
   }, []);
 
   /**
-   * 🔥 COMBO — bright upward cascade of four bells, energetic but not harsh.
-   * Like coins falling in an arcade game.
+   * 🔥 COMBO — سلسلة صحيحة: شلّال نغمات صاعد يتغيّر مفتاحه قليلاً كل مرة.
    */
   const playCombo = useCallback(() => {
     withCtx((ac, t) => {
-      // Rapid ascending bells — C5 E5 G5 C6
-      bell(ac, 523.25, t,        0.11, 0.40); // C5
-      bell(ac, 659.25, t + 0.07, 0.11, 0.38); // E5
-      bell(ac, 783.99, t + 0.14, 0.12, 0.38); // G5
-      bell(ac, 1046.5, t + 0.21, 0.13, 0.50); // C6
-      // Warm pad punch on beat
-      pad(ac, 261.63, t, 0.30, 0.05);
-      pad(ac, 392.00, t, 0.30, 0.04);
+      const v = pickVariant("combo", 2);
+      const notes = v === 0 ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 739.99, 880.0, 1174.66];
+      notes.forEach((f, i) => bell(ac, f, t + i * 0.065, 0.085 + i * 0.008, i === 3 ? 0.6 : 0.35));
+      pad(ac, notes[0] / 2, t, 0.35, 0.04);
+      pad(ac, notes[2] / 2, t, 0.35, 0.03);
+    });
+  }, []);
+
+  /**
+   * 🏆 VICTORY — نغمة فوز عند إنهاء الدرس بنجاح:
+   * أربيجيو صاعد سريع ← "تا-دااا" بوتر كامل ← لمعة ختامية.
+   */
+  const playVictory = useCallback(() => {
+    withCtx((ac, t) => {
+      const run: [number, number][] = [[392.0, 0], [523.25, 0.09], [659.25, 0.18], [783.99, 0.27]];
+      run.forEach(([f, o]) => bell(ac, f, t + o, 0.08, 0.4));
+      // "تا"
+      bell(ac, 1046.5, t + 0.42, 0.09, 0.3);
+      // "دااا" — وتر دو الكبير كاملاً
+      [1046.5, 1318.51, 1567.98].forEach((f, i) => bell(ac, f, t + 0.62 + i * 0.012, 0.085, 1.4));
+      pad(ac, 261.63, t + 0.6, 1.2, 0.05);
+      pad(ac, 329.63, t + 0.6, 1.2, 0.04);
+      pad(ac, 392.0, t + 0.6, 1.2, 0.035);
+      pad(ac, 523.25, t + 0.6, 1.2, 0.03);
+      // لمعة ختامية خفيفة
+      bell(ac, 2093.0, t + 1.05, 0.04, 0.6);
+      bell(ac, 2637.0, t + 1.13, 0.035, 0.6);
+    });
+  }, []);
+
+  /**
+   * 🌱 GOOD TRY — نهاية درس بنتيجة أقل: نغمة مشجّعة دافئة (ليست حزينة).
+   */
+  const playGoodTry = useCallback(() => {
+    withCtx((ac, t) => {
+      bell(ac, 523.25, t, 0.07, 0.5);
+      bell(ac, 587.33, t + 0.14, 0.07, 0.5);
+      bell(ac, 783.99, t + 0.28, 0.075, 0.9);
+      pad(ac, 261.63, t + 0.28, 0.8, 0.04);
+      pad(ac, 392.0, t + 0.28, 0.8, 0.03);
     });
   }, []);
 
@@ -207,5 +283,5 @@ export function useSound() {
     });
   }, []);
 
-  return { playCorrect, playWrong, playCombo, playComplete, playStreak };
+  return { playCorrect, playWrong, playCombo, playComplete, playStreak, playVictory, playGoodTry };
 }
