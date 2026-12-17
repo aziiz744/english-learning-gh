@@ -319,9 +319,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
     normalize(picked ?? typed) === normalize(ex.commonMistake.wrong);
 
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 40px", minHeight: "80vh", display: "flex", flexDirection: "column" }}>
+    <div style={{
+      maxWidth: 560, margin: "0 auto", padding: "8px 16px 12px",
+      height: "100%", flex: 1, minHeight: 0,
+      display: "flex", flexDirection: "column", overflow: "hidden",
+      width: "100%",
+    }}>
       {/* شريط التقدّم */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "8px 0 24px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 16px", flexShrink: 0 }}>
         <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>✕</button>
         <div style={{ flex: 1, height: 8, background: "hsl(var(--muted))", borderRadius: 4, overflow: "hidden" }}>
           <motion.div animate={{ width: `${((idx) / total) * 100}%` }} style={{ height: "100%", background: primary, borderRadius: 4 }} />
@@ -336,8 +341,8 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
         </div>
       )}
 
-      {/* السؤال */}
-      <div style={{ flex: 1 }}>
+      {/* السؤال — يملأ المساحة المتاحة ويتمرّر داخلياً عند الحاجة فقط */}
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 16, direction: "rtl", textAlign: "center" }}>
           {ex.question}
         </div>
@@ -425,12 +430,15 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
         )}
       </div>
 
+      {/* ── المنطقة السفلية الثابتة: التصحيح + الأزرار ── */}
+      <div style={{ flexShrink: 0 }}>
       {/* ── التصحيح الذكي (بعد الإجابة) ── */}
       <AnimatePresence>
         {checked && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
             style={{
-              borderRadius: 16, padding: "16px 18px", marginTop: 16, direction: "rtl",
+              borderRadius: 16, padding: "14px 16px", marginTop: 12, direction: "rtl",
+              maxHeight: "32vh", overflowY: "auto",
               background: isCorrect ? "#22c55e15" : "#ef444415",
               border: isCorrect ? "1.5px solid #22c55e50" : "1.5px solid #ef444450",
             }}>
@@ -481,6 +489,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
             {idx >= total - 1 ? "إنهاء ←" : "التالي ←"}
           </button>
         )}
+      </div>
       </div>
     </div>
   );

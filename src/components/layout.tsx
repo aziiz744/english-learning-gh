@@ -298,7 +298,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const headerGems = stats ? Math.floor((stats.totalXp ?? 0) / 10) : 0;
 
   // صفحات "غامرة" تخفي الهيدر والشريط السفلي (التمارين، الاختبارات)
-  const isImmersive = /^\/(u|jump|level-test|section-test)\//.test(location) ||
+  const isImmersive = /^\/(u|jump|level-test|section-test|grammar)\//.test(location) ||
     location === "/section-test" || location === "/reset-password";
 
   return (
