@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { GRAMMAR_LESSONS } from "@/grammar";
-import { OwlBadge } from "@/components/owl-badge";
+import { Owl } from "@/components/owl";
 
 // ════════════════════════════════════════════════════════════════
 // GrammarHome — الصفحة الرئيسية: ترحيب حيّ + مسار دروس القواعد
@@ -69,10 +69,9 @@ export default function GrammarHome() {
             </motion.button>
           )}
         </div>
-        <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 16, delay: 0.1 }} style={{ position: "relative" }}>
-          <OwlBadge size={100} style={{ boxShadow: "0 0 0 4px rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.18)" }} />
-        </motion.div>
+        <div style={{ position: "relative" }}>
+          <Owl mood="wave" size={104} bounce />
+        </div>
       </motion.div>
 
       {/* ── المسار ── */}

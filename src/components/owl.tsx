@@ -10,10 +10,12 @@ import standImg from "@/assets/owl/owl-read.png";       // واقف
 import { cropStyle, MOOD_POSE, OWL_ANIM_CSS, SPARKS, type OwlMood, type OwlPose } from "./owl-anim";
 import { hapticLight } from "@/lib/native";
 // مقاطع حركة حقيقية (فيديو مولّد ومفرّغ الخلفية) — تُستخدم بدل الصورة متى توفّرت
+import waveClip from "@/assets/owl/anim/owl-wave.webp";   // تلويح
 import clapClip from "@/assets/owl/anim/owl-clap.webp";   // تصفيق
 import cheerClip from "@/assets/owl/anim/owl-cheer.webp"; // احتفال: قفز وأجنحة وتصفيق
 
 const CLIPS: Partial<Record<OwlMood, string>> = {
+  wave: waveClip,
   clap: clapClip,
   cheer: cheerClip,
 };
