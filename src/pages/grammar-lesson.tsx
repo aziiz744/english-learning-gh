@@ -6,6 +6,7 @@ import type { GrammarExercise } from "@/grammar/types";
 import { useSound } from "@/hooks/useSound";
 import { generateExercises } from "@/grammar/generator";
 import { toBeBank } from "@/grammar/banks/to-be-bank";
+import { ClickableSentence } from "@/components/clickable-sentence";
 
 // ════════════════════════════════════════════════════════════════
 // GrammarLessonPage — صفحة الدرس: شرح ثم تمارين مع تصحيح ذكي
@@ -18,6 +19,51 @@ function speak(text: string) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US"; u.rate = 0.85;
   window.speechSynthesis.speak(u);
+}
+
+// مسافة التشابه بين كلمتين (عدد التعديلات اللازمة)
+function editDistance(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+// مقارنة متسامحة: تقبل أخطاء إملائية بسيطة جداً (حرف أو حرفين) في الكلمات الطويلة
+// ترجع: "exact" (مطابق) | "close" (قريب — نمشيها ونعلّم) | "wrong" (خطأ)
+// الكلمات الأساسية القصيرة التي لا نتساهل في إملائها (أدوات، ضمائر، to be)
+const CORE_WORDS = new Set([
+  "the", "a", "an", "is", "am", "are", "i", "you", "he", "she", "it",
+  "we", "they", "my", "and", "to", "in", "on", "at", "of", "this", "that",
+  "do", "does", "not", "no", "yes", "be", "was", "were", "has", "have",
+]);
+
+function fuzzyCompare(user: string, correct: string): "exact" | "close" | "wrong" {
+  const u = normalize(user), c = normalize(correct);
+  if (u === c) return "exact";
+  const uw = u.split(" "), cw = c.split(" ");
+  // لازم نفس عدد الكلمات (ترتيب القاعدة صحيح)
+  if (uw.length !== cw.length) return "wrong";
+  let totalTypos = 0;
+  for (let i = 0; i < cw.length; i++) {
+    if (uw[i] === cw[i]) continue;
+    const target = cw[i];
+    // الكلمات الأساسية أو القصيرة (أقل من 5 أحرف): لا تسامح إطلاقاً
+    if (CORE_WORDS.has(target) || target.length < 5) return "wrong";
+    // كلمة جديدة طويلة فقط: نتساهل في حرف أو حرفين
+    const dist = editDistance(uw[i], target);
+    if (dist <= 2) { totalTypos += dist; }
+    else return "wrong";
+  }
+  // التسامح فقط حتى حرفين في الكلمات الجديدة
+  return totalTypos > 0 && totalTypos <= 2 ? "close" : "wrong";
 }
 
 function normalize(s: string): string {
@@ -110,8 +156,10 @@ export default function GrammarLessonPage() {
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <button onClick={() => speak(ex.en)} style={{ background: `${primary}15`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 14, flexShrink: 0 }}>🔊</button>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))", direction: "ltr" }}>{ex.en}</div>
-                    <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", direction: "rtl" }}>{ex.ar}</div>
+                    <div style={{ textAlign: "left" }}>
+                      <ClickableSentence text={ex.en} color={primary} fontSize={16} />
+                    </div>
+                    <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", direction: "rtl", marginTop: 2 }}>{ex.ar}</div>
                   </div>
                 </div>
               ))}
@@ -231,6 +279,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
   const [reordered, setReordered] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [wasClose, setWasClose] = useState(false); // صحيح لكن فيه خطأ إملائي بسيط
   const { playCorrect, playWrong } = useSound();
 
   const shuffledWords = useMemo(
@@ -245,10 +294,18 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
     else if (ex.type === "fill" || ex.type === "correct" || ex.type === "translate") userAnswer = typed;
     else if (ex.type === "reorder") userAnswer = reordered.join(" ");
 
-    const ok = normalize(userAnswer) === normalize(ex.answer);
+    // اختيار من متعدّد: مطابقة تامة. الكتابة: مقارنة متسامحة
+    let result: "exact" | "close" | "wrong";
+    if (ex.type === "choose") {
+      result = normalize(userAnswer) === normalize(ex.answer) ? "exact" : "wrong";
+    } else {
+      result = fuzzyCompare(userAnswer, ex.answer);
+    }
+
+    const ok = result === "exact" || result === "close";
     setIsCorrect(ok);
+    setWasClose(result === "close");
     setChecked(true);
-    // الصوت حسب النتيجة
     if (ok) playCorrect(); else playWrong();
   };
 
@@ -285,11 +342,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
           {ex.question}
         </div>
 
-        {/* الجملة */}
+        {/* الجملة — كلمات قابلة للضغط لمعرفة المعنى */}
         {ex.sentence && (
           <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}25`, borderRadius: 16, padding: "20px", marginBottom: 12, textAlign: "center" }}>
-            <div style={{ fontSize: 21, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr" }}>{ex.sentence}</div>
-            {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: 8, direction: "rtl" }}>{ex.arabic}</div>}
+            <ClickableSentence text={ex.sentence} color={primary} extraVocab={ex.vocab} />
+            {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: 10, direction: "rtl" }}>{ex.arabic}</div>}
+            <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 6, direction: "rtl", opacity: 0.7 }}>
+              💡 اضغط على أي كلمة لمعرفة معناها
+            </div>
           </div>
         )}
         {!ex.sentence && ex.arabic && (
@@ -375,8 +435,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
               border: isCorrect ? "1.5px solid #22c55e50" : "1.5px solid #ef444450",
             }}>
             <div style={{ fontSize: 15, fontWeight: 800, color: isCorrect ? "#22c55e" : "#ef4444", marginBottom: 8 }}>
-              {isCorrect ? "✓ إجابة صحيحة!" : "✗ ليست صحيحة"}
+              {wasClose ? "✓ صحيح! (انتبه للإملاء)" : isCorrect ? "✓ إجابة صحيحة!" : "✗ ليست صحيحة"}
             </div>
+            {/* خطأ إملائي بسيط — علّمه الكتابة الصحيحة بلطف */}
+            {wasClose && (
+              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left", background: "#f59e0b15", borderRadius: 10, padding: "10px 12px" }}>
+                القاعدة صحيحة! الكتابة الصحيحة: <span style={{ fontWeight: 800, color: "#22c55e" }}>{ex.answer}</span>
+              </div>
+            )}
             {!isCorrect && (
               <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left" }}>
                 الإجابة الصحيحة: <span style={{ fontWeight: 800, color: "#22c55e" }}>{ex.answer}</span>
