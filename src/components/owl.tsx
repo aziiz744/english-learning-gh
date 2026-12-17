@@ -9,6 +9,12 @@ import ideaImg from "@/assets/owl/owl-celebrate.png";   // فكرة (مصباح)
 import standImg from "@/assets/owl/owl-read.png";       // واقف
 import { cropStyle, MOOD_POSE, OWL_ANIM_CSS, SPARKS, type OwlMood, type OwlPose } from "./owl-anim";
 import { hapticLight } from "@/lib/native";
+// مقاطع حركة حقيقية (فيديو مولّد ومفرّغ الخلفية) — تُستخدم بدل الصورة متى توفّرت
+import waveClip from "@/assets/owl/anim/owl-wave.webp";
+
+const CLIPS: Partial<Record<OwlMood, string>> = {
+  wave: waveClip,
+};
 
 // ════════════════════════════════════════════════════════════════
 // Owl — شخصية البومة الأصلية بحركة حيّة
@@ -60,6 +66,7 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
   };
 
   const showSparks = mood === "clap" || mood === "cheer";
+  const clip = CLIPS[mood];
 
   return (
     <motion.div
@@ -68,7 +75,7 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
       transition={{ type: "spring", stiffness: 360, damping: 15 }}
       onClick={onTap}
       aria-hidden="true"
-      className={`owlp m-${mood}${tapped ? " tapped" : ""}`}
+      className={`owlp m-${mood}${clip ? " clip" : ""}${tapped ? " tapped" : ""}`}
       style={{
         width: size, height: size, flexShrink: 0,
         cursor: interactive ? "pointer" : undefined,
@@ -79,6 +86,18 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
       <div className="owlp-shadow" />
       {/* key = الوضعية: عند تبدّل المزاج تظهر الوضعية الجديدة بقفزة ناعمة */}
       <div className="owlp-body" key={tapped ? `t${tapped}` : "b"}>
+        {clip ? (
+          <motion.img
+            key={`clip-${mood}`}
+            src={clip}
+            alt=""
+            draggable={false}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25 }}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        ) : (
         <motion.img
           key={pose}
           src={IMG[pose]}
@@ -89,6 +108,7 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
           transition={{ type: "spring", stiffness: 420, damping: 18 }}
           style={crop}
         />
+        )}
       </div>
       {showSparks && SPARKS.map((s, i) => (
         <svg key={i} className={`owlp-spark s${i + 1}`} viewBox="0 0 24 24"

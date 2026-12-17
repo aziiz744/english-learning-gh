@@ -76,6 +76,7 @@ export const OWL_ANIM_CSS = `
 .owlp .owlp-spark.s2{animation-delay:.33s}
 .owlp .owlp-spark.s3{animation-delay:.66s}
 .owlp .owlp-spark.s4{animation-delay:.99s}
+.owlp.clip:not(.tapped) .owlp-body{animation:none}
 .owlp.tapped .owlp-body{animation:owlp-tap .55s cubic-bezier(.3,.7,.4,1) 1}
 
 @media (prefers-reduced-motion: reduce){.owlp *{animation:none!important}}
