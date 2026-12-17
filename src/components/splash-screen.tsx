@@ -1,8 +1,34 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Owl } from "@/components/owl";
+import { OwlBadge } from "@/components/owl-badge";
 
-// شاشة ترحيب احترافية متحركة تظهر عند فتح التطبيق ثم تتلاشى بسلاسة
+// ════════════════════════════════════════════════════════════════
+// شاشة البداية — مصمّمة لتكون ناعمة تماماً على الجوال:
+//  • البومة فيديو MP4 يفكّه معالج الجوال (سلس جداً وخفيف 380KB)
+//    داخل شارة دائرية لونها = لون خلفية الفيديو، فلا حواف ظاهرة.
+//  • الإطار الأول (صورة 30KB) يظهر فوراً حتى يبدأ الفيديو.
+//  • كل الحركات الأخرى CSS على transform/opacity فقط (تعمل على
+//    معالج الرسوميات ولا تزاحم تشغيل التطبيق).
+// ════════════════════════════════════════════════════════════════
+
+const CSS = `
+@keyframes sp-in{0%{opacity:0;transform:scale(.6) translateY(18px)}60%{opacity:1;transform:scale(1.04) translateY(0)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes sp-ring{0%{transform:scale(.85);opacity:.5}100%{transform:scale(2.2);opacity:0}}
+@keyframes sp-glow{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.08);opacity:1}}
+@keyframes sp-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sp-line{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
+@keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(190%)}}
+.sp-badge{animation:sp-in .7s cubic-bezier(.2,.8,.3,1.1) .05s both;will-change:transform,opacity}
+.sp-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);animation:sp-ring 3s ease-out infinite;will-change:transform,opacity}
+.sp-glow{position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(34,211,219,.28) 0%,rgba(34,211,219,0) 62%);animation:sp-glow 2.4s ease-in-out infinite;will-change:transform,opacity}
+.sp-up{animation:sp-up .55s ease-out both}
+.sp-line{animation:sp-line .5s ease-out .7s both}
+.sp-bar{animation:sp-bar 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.sp-ring,.sp-glow,.sp-bar{animation:none}}
+`;
+
+const BADGE = 172;
+
 export function SplashScreen({ onDone }: { onDone: () => void }) {
   const [show, setShow] = useState(true);
 
@@ -17,7 +43,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
           style={{
             position: "fixed", inset: 0, zIndex: 9999,
             display: "flex", flexDirection: "column",
@@ -31,94 +57,53 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
             overflow: "hidden",
           }}
         >
-          {/* وهج إشعاعي ناعm خلف Owlie */}
-          <motion.div
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1.1, opacity: 1 }}
-            transition={{ duration: 1.2, ease: "easeOut" }}
-            style={{
-              position: "absolute", width: 480, height: 480, borderRadius: "50%",
-              background: "radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 62%)",
-              top: "30%", transform: "translateY(-50%)",
-            }}
-          />
+          <style>{CSS}</style>
 
-          {/* حلقات متموّجة تنتشر بهدوء */}
-          {[0, 1, 2].map((i) => (
-            <motion.div
-              key={i}
-              initial={{ scale: 0.4, opacity: 0.4 }}
-              animate={{ scale: 2.4, opacity: 0 }}
-              transition={{ duration: 3.2, repeat: Infinity, delay: i * 1.05, ease: "easeOut" }}
-              style={{
-                position: "absolute", top: "30%", width: 220, height: 220, borderRadius: "50%",
-                border: "1.5px solid rgba(255,255,255,0.22)", transform: "translateY(-50%)",
-              }}
-            />
-          ))}
-
-          {/* Owlie — كبير وبارز بدون إطار، يدخل بحركة احترافية */}
-          <motion.div
-            initial={{ scale: 0.4, opacity: 0, y: 30 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 160, damping: 14, delay: 0.1 }}
-            style={{ filter: "drop-shadow(0 14px 30px rgba(0,0,0,0.3))", marginBottom: 10 }}
-          >
-            <Owl mood="wave" size={190} interactive={false} />
-          </motion.div>
+          {/* الشارة: وهج + حلقات + فيديو البومة — كلها متمركزة على نفس النقطة */}
+          <div style={{ position: "relative", width: BADGE, height: BADGE, marginBottom: 22 }}>
+            <div className="sp-glow" />
+            {[0, 1, 2].map(i => (
+              <div key={i} className="sp-ring" style={{ animationDelay: `${i}s` }} />
+            ))}
+            <OwlBadge size={BADGE} className="sp-badge" style={{
+              position: "absolute", inset: 0,
+              boxShadow: "0 0 0 4px rgba(255,255,255,0.10), 0 18px 40px rgba(0,0,0,0.35)",
+            }} />
+          </div>
 
           {/* اسم التطبيق */}
-          <motion.h1
-            initial={{ opacity: 0, y: 16, letterSpacing: 10 }}
-            animate={{ opacity: 1, y: 0, letterSpacing: 2 }}
-            transition={{ delay: 0.5, duration: 0.65, ease: "easeOut" }}
-            style={{
-              fontSize: 46, fontWeight: 900, color: "#22D3DB",
-              fontFamily: "'Outfit', sans-serif",
-              textShadow: "0 0 30px rgba(34,211,219,0.5), 0 4px 16px rgba(0,0,0,0.4)",
-            }}
-          >
+          <h1 className="sp-up" style={{
+            animationDelay: ".35s",
+            fontSize: 46, fontWeight: 900, color: "#22D3DB", letterSpacing: 2, margin: 0,
+            fontFamily: "'Outfit', sans-serif",
+            textShadow: "0 0 30px rgba(34,211,219,0.5), 0 4px 16px rgba(0,0,0,0.4)",
+          }}>
             Owlio
-          </motion.h1>
+          </h1>
 
-          {/* خط فاصل أنيق */}
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 60, opacity: 1 }}
-            transition={{ delay: 0.75, duration: 0.5 }}
-            style={{ height: 2.5, background: "linear-gradient(90deg, transparent, #22D3DB, transparent)", borderRadius: 2, marginTop: 14 }}
-          />
+          {/* خط فاصل */}
+          <div className="sp-line" style={{
+            width: 60, height: 2.5, marginTop: 14, borderRadius: 2,
+            background: "linear-gradient(90deg, transparent, #22D3DB, transparent)",
+          }} />
 
           {/* شعار فرعي */}
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9, duration: 0.5 }}
-            style={{
-              marginTop: 16, fontSize: 16, fontWeight: 600,
-              color: "rgba(255,255,255,0.9)", direction: "rtl", letterSpacing: 0.5,
-            }}
-          >
+          <p className="sp-up" style={{
+            animationDelay: ".8s",
+            marginTop: 16, fontSize: 16, fontWeight: 600,
+            color: "rgba(255,255,255,0.9)", direction: "rtl", letterSpacing: 0.5,
+          }}>
             رحلتك لإتقان الإنجليزية
-          </motion.p>
+          </p>
 
-          {/* مؤشّر تحميل أنيق */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.15 }}
-            style={{
-              position: "absolute", bottom: 66, width: 140, height: 3,
-              background: "rgba(255,255,255,0.22)", borderRadius: 3, overflow: "hidden",
-            }}
-          >
-            <motion.div
-              initial={{ x: "-100%" }}
-              animate={{ x: "100%" }}
-              transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
-              style={{ width: "55%", height: "100%", background: "#22D3DB", borderRadius: 3, boxShadow: "0 0 12px rgba(34,211,219,0.6)" }}
-            />
-          </motion.div>
+          {/* مؤشّر تحميل */}
+          <div className="sp-up" style={{
+            animationDelay: "1s",
+            position: "absolute", bottom: 66, width: 140, height: 3,
+            background: "rgba(255,255,255,0.22)", borderRadius: 3, overflow: "hidden",
+          }}>
+            <div className="sp-bar" style={{ width: "55%", height: "100%", background: "#22D3DB", borderRadius: 3 }} />
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

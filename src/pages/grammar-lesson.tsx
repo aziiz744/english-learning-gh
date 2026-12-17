@@ -182,25 +182,28 @@ export default function GrammarLessonPage() {
         height: "100%", flex: 1, minHeight: 0,
         display: "flex", flexDirection: "column", overflow: "hidden",
       }}>
-        {/* رأس */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2px 0 6px", flexShrink: 0 }}>
+        {/* رأس — زر الرجوع فقط (العنوان صار داخل بطاقة الدرس فلا يغطي شيئاً) */}
+        <div style={{ display: "flex", alignItems: "center", margin: "0 0 2px", flexShrink: 0, height: 30 }}>
           <button onClick={() => setLocation("/")} aria-label="رجوع"
             style={{ background: "none", border: "none", fontSize: 26, lineHeight: 1, padding: "0 4px", color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
-          <span style={{ fontSize: 13, fontWeight: 700, color: "hsl(var(--muted-foreground))", direction: "ltr" }}>{lesson.titleEn}</span>
-          <div style={{ width: 26 }} />
         </div>
 
-        {/* المحتوى — مصمّم ليكفي الشاشة؛ التمرير احتياط للشاشات الصغيرة جداً فقط */}
+        {/* المحتوى — يتوسّط حين توجد مساحة، ويبدأ من الأعلى ويتمرّر حين لا توجد
+            (الهوامش التلقائية لا تدفع المحتوى فوق الحافة كما يفعل justify-content:center) */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
-          style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column", justifyContent: "center", gap: tight ? 10 : 14 }}>
+          style={{ margin: "auto 0", display: "flex", flexDirection: "column", gap: tight ? 10 : 14, paddingBottom: 2 }}>
 
-          {/* العنوان */}
-          <div style={{ textAlign: "center" }}>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 4 }}>
-              <Owl mood="idle" size={tight ? 68 : 88} bounce />
+          {/* العنوان: البومة بجانب العنوان لتوفير المساحة */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, direction: "rtl" }}>
+            <Owl mood="idle" size={tight ? 62 : 74} bounce />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 3 }}>
+                <h1 style={{ fontSize: tight ? 20 : 22, fontWeight: 900, color: "hsl(var(--foreground))", margin: 0, lineHeight: 1.25 }}>{lesson.title}</h1>
+                <span style={{ fontSize: 12, fontWeight: 800, color: primary, background: `${primary}1a`, borderRadius: 999, padding: "2px 9px", direction: "ltr", whiteSpace: "nowrap" }}>{lesson.titleEn}</span>
+              </div>
+              <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.5, margin: 0 }}>{lesson.summary}</p>
             </div>
-            <h1 style={{ fontSize: tight ? 20 : 22, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>{lesson.title}</h1>
-            <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.5 }}>{lesson.summary}</p>
           </div>
 
           {/* القاعدة — جدول بصري */}
@@ -267,6 +270,7 @@ export default function GrammarLessonPage() {
             </div>
           ) : null}
         </motion.div>
+        </div>
 
         {/* زر البدء — ثابت تحت */}
         <div style={{ flexShrink: 0, paddingTop: 10 }}>
