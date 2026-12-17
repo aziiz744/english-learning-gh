@@ -11,43 +11,83 @@ export const isNative = Capacitor.isNativePlatform();
 export const platform = Capacitor.getPlatform(); // 'ios' | 'android' | 'web'
 
 // ─── الاهتزاز (Haptics) ───────────────────────────────────────────
-// اهتزاز خفيف عند الإجابة الصحيحة / النقر
+//  • التطبيق الأصلي (App Store / Play): محرّك الاهتزاز الحقيقي للجهاز.
+//  • متصفّح أندرويد: navigator.vibrate بأنماط مختلفة.
+//  • متصفّح آيفون: لا يدعم vibrate إطلاقاً — نستخدم "نقرة" النظام التي
+//    يصدرها Safari (iOS 18+) عند تبديل مفتاح switch، ونكرّرها لصنع نمط.
+//  الصحيح = خفيف ومزدوج • الخطأ = أقوى وأطول ومختلف بوضوح.
+
+const isIOSWeb = !isNative && typeof navigator !== "undefined"
+  && /iPhone|iPad|iPod/.test(navigator.userAgent)
+  && !("vibrate" in navigator);
+
+let iosSwitchLabel: HTMLLabelElement | null = null;
+function iosTick() {
+  try {
+    if (!iosSwitchLabel) {
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("switch", "");
+      input.id = "owlio-haptic-switch";
+      const label = document.createElement("label");
+      label.htmlFor = input.id;
+      for (const el of [input, label]) {
+        el.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+        el.setAttribute("aria-hidden", "true");
+        el.tabIndex = -1;
+      }
+      document.body.append(input, label);
+      iosSwitchLabel = label;
+    }
+    iosSwitchLabel.click();
+  } catch { /* ignore */ }
+}
+// نمط نقرات على آيفون: كل رقم = تأخير النقرة بالملّي ثانية
+function iosPattern(delays: number[]) {
+  delays.forEach(d => (d === 0 ? iosTick() : window.setTimeout(iosTick, d)));
+}
+
+async function impact(style: "Light" | "Medium" | "Heavy") {
+  const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
+  await Haptics.impact({ style: ImpactStyle[style] });
+}
+
+// نقرة خفيفة (اختيار خيار / لمس البومة)
 export async function hapticLight() {
+  if (isIOSWeb) { iosTick(); return; }
   if (!isNative) { webVibrate(10); return; }
-  try {
-    const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
-    await Haptics.impact({ style: ImpactStyle.Light });
-  } catch { /* ignore */ }
+  try { await impact("Light"); } catch { /* ignore */ }
 }
 
-// اهتزاز متوسط عند فتح الكنز / إنجاز
+// اهتزاز متوسط (إنجاز)
 export async function hapticMedium() {
-  if (!isNative) { webVibrate(20); return; }
-  try {
-    const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
-    await Haptics.impact({ style: ImpactStyle.Medium });
-  } catch { /* ignore */ }
+  if (isIOSWeb) { iosPattern([0, 90]); return; }
+  if (!isNative) { webVibrate(25); return; }
+  try { await impact("Medium"); } catch { /* ignore */ }
 }
 
-// اهتزاز نجاح (عند اجتياز درس)
+// ✓ إجابة صحيحة: نبضتان خفيفتان سريعتان — إحساس "تك-تك" لطيف
 export async function hapticSuccess() {
-  if (!isNative) { webVibrate([15, 40, 15]); return; }
+  if (isIOSWeb) { iosPattern([0, 110]); return; }
+  if (!isNative) { webVibrate([18, 70, 18]); return; }
   try {
     const { Haptics, NotificationType } = await import('@capacitor/haptics');
     await Haptics.notification({ type: NotificationType.Success });
   } catch { /* ignore */ }
 }
 
-// اهتزاز خطأ (عند إجابة خاطئة)
+// ✗ إجابة خاطئة: أقوى وأطول ومختلفة — إشعار خطأ النظام ثم ضربة ثقيلة
 export async function hapticError() {
-  if (!isNative) { webVibrate([30, 30, 30]); return; }
+  if (isIOSWeb) { iosPattern([0, 80, 160, 300]); return; }
+  if (!isNative) { webVibrate([80, 60, 80, 60, 140]); return; }
   try {
     const { Haptics, NotificationType } = await import('@capacitor/haptics');
     await Haptics.notification({ type: NotificationType.Error });
+    window.setTimeout(() => { impact("Heavy").catch(() => {}); }, 260);
   } catch { /* ignore */ }
 }
 
-// اهتزاز عبر المتصفّح (يعمل على أندرويد؛ الآيفون لا يدعمه فيُتجاهل بهدوء)
+// اهتزاز عبر المتصفّح (أندرويد)
 function webVibrate(pattern: number | number[]) {
   try {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
