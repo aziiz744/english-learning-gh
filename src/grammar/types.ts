@@ -44,6 +44,8 @@ export interface GrammarLesson {
     examples: { en: string; ar: string }[]; // أمثلة توضيحية
     tip?: string;          // نصيحة ذهبية
     arabPitfall?: string;  // الفخّ اللي يقع فيه العرب
+    // مقارنة مختصرة تُعرض في صفحة الشرح (بدل الفقرات الطويلة)
+    contrast?: { wrong: string; right: string; note: string };
   };
   exercises: GrammarExercise[];
 }

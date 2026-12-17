@@ -24,6 +24,11 @@ export const verbToBe: GrammarLesson = {
     ],
     tip: "في العربية نقول \"أنا طالب\" بدون فعل، لكن الإنجليزية تُلزمك بـ \"am\". لا تنسَها أبداً!",
     arabPitfall: "الخطأ الأشهر عند العرب: حذف فعل \"to be\". يقولون \"I student\" بدل \"I am a student\" — لأن العربية لا تحتاج الفعل. في الإنجليزية هذا خطأ.",
+    contrast: {
+      wrong: "I a student.",
+      right: "I am a student.",
+      note: "العربية تقول «أنا طالب» بلا فعل، لكن الإنجليزية تُلزمك بـ am / is / are.",
+    },
   },
   exercises: [
     {

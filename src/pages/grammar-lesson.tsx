@@ -1,12 +1,13 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { getLesson } from "@/grammar";
 import type { GrammarExercise } from "@/grammar/types";
 import { useSound } from "@/hooks/useSound";
+import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { generateExercises } from "@/grammar/generator";
 import { toBeBank } from "@/grammar/banks/to-be-bank";
-import { ClickableSentence } from "@/components/clickable-sentence";
+import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 
 // ════════════════════════════════════════════════════════════════
 // GrammarLessonPage — صفحة الدرس: شرح ثم تمارين مع تصحيح ذكي
@@ -104,6 +105,7 @@ export default function GrammarLessonPage() {
   // التمارين الحالية: الثابتة (أول مرّة) أو المولّدة (التدريب الإضافي)
   const [practiceExercises, setPracticeExercises] = useState<GrammarExercise[] | null>(null);
   const [isExtraPractice, setIsExtraPractice] = useState(false);
+  const viewport = useKeyboardViewport();
 
   if (!lesson) {
     return (
@@ -145,77 +147,117 @@ export default function GrammarLessonPage() {
     setHearts(3);
   };
 
-  // ═══════════ مرحلة الشرح ═══════════
+  // ═══════════ مرحلة الشرح — شاشة واحدة ثابتة بلا تمرير ═══════════
   if (phase === "intro") {
+    const ruleLines = lesson.explanation.rule.split("\n").map(l => l.trim()).filter(Boolean);
+    const caption = ruleLines.find(l => !l.startsWith("•")) ?? "";
+    const rows = ruleLines
+      .filter(l => l.startsWith("•") && l.includes("→"))
+      .map(l => {
+        const [left, right] = l.replace(/^•\s*/, "").split("→").map(x => x.trim());
+        return { left, right };
+      });
+    // الشاشات القصيرة (مثل iPhone SE) تعرض مثالين بدل ثلاثة لتبقى الصفحة كاملة
+    const tight = viewport.height > 0 && viewport.height < 760;
+    const examples = lesson.explanation.examples.slice(0, tight ? 2 : 3);
+    const contrast = lesson.explanation.contrast;
+    const card = { background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: tight ? "12px 14px" : "14px 16px" } as const;
+    const label = { fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8, direction: "rtl" } as const;
+
     return (
       <div style={{
-        maxWidth: 560, margin: "0 auto", padding: "8px 16px 12px", width: "100%",
+        maxWidth: 560, margin: "0 auto", padding: "6px 16px 10px", width: "100%",
         height: "100%", flex: 1, minHeight: 0,
         display: "flex", flexDirection: "column", overflow: "hidden",
       }}>
-        {/* رأس — ثابت فوق */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "4px 0 16px", flexShrink: 0 }}>
-          <button onClick={() => setLocation("/")} style={{ background: "none", border: "none", fontSize: 24, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
-          <span style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{lesson.titleEn}</span>
-          <div style={{ width: 24 }} />
+        {/* رأس */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "2px 0 6px", flexShrink: 0 }}>
+          <button onClick={() => setLocation("/")} aria-label="رجوع"
+            style={{ background: "none", border: "none", fontSize: 26, lineHeight: 1, padding: "0 4px", color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
+          <span style={{ fontSize: 13, fontWeight: 700, color: "hsl(var(--muted-foreground))", direction: "ltr" }}>{lesson.titleEn}</span>
+          <div style={{ width: 26 }} />
         </div>
 
-        {/* المحتوى — يتمرّر داخلياً */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, paddingBottom: 8 }}>
+        {/* المحتوى — مصمّم ليكفي الشاشة؛ التمرير احتياط للشاشات الصغيرة جداً فقط */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
+          style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column", justifyContent: "center", gap: tight ? 10 : 14 }}>
+
           {/* العنوان */}
-          <div style={{ textAlign: "center", marginBottom: 24 }}>
-            <div style={{ fontSize: 56, marginBottom: 10 }}>{lesson.emoji}</div>
-            <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))" }}>{lesson.title}</h1>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontSize: tight ? 36 : 44, lineHeight: 1, marginBottom: 6 }}>{lesson.emoji}</div>
+            <h1 style={{ fontSize: tight ? 20 : 22, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>{lesson.title}</h1>
+            <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.5 }}>{lesson.summary}</p>
           </div>
 
-          {/* القاعدة */}
-          <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}30`, borderRadius: 18, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: primary, marginBottom: 10, direction: "rtl" }}>📘 القاعدة</div>
-            <div style={{ fontSize: 15.5, fontWeight: 600, color: "hsl(var(--foreground))", lineHeight: 1.8, whiteSpace: "pre-line", direction: "rtl" }}>
-              {lesson.explanation.rule}
-            </div>
+          {/* القاعدة — جدول بصري */}
+          <div style={{ ...card, border: `2px solid ${primary}35` }}>
+            <div style={label}>📘 القاعدة</div>
+            {rows.length > 0 ? (
+              <>
+                {caption && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginBottom: 8, direction: "rtl" }}>{caption}</div>}
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {rows.map((r, i) => (
+                    <div key={i} style={{
+                      display: "grid", gridTemplateColumns: "1fr auto 64px", alignItems: "center", gap: 10,
+                      direction: "ltr", background: "hsl(var(--muted) / 0.35)", borderRadius: 12, padding: tight ? "7px 12px" : "9px 12px",
+                    }}>
+                      <span style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))" }}>{r.left}</span>
+                      <span style={{ fontSize: 14, color: "hsl(var(--muted-foreground))" }}>→</span>
+                      <span style={{ textAlign: "center", fontSize: 16, fontWeight: 900, color: "#fff", background: primary, borderRadius: 9, padding: "3px 0" }}>{r.right}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 15, fontWeight: 600, color: "hsl(var(--foreground))", lineHeight: 1.7, whiteSpace: "pre-line", direction: "rtl" }}>
+                {lesson.explanation.rule}
+              </div>
+            )}
           </div>
 
           {/* الأمثلة */}
-          <div style={{ background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "20px", marginBottom: 16 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: primary, marginBottom: 12, direction: "rtl" }}>💡 أمثلة</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {lesson.explanation.examples.map((ex, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <button onClick={() => speak(ex.en)} style={{ background: `${primary}15`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 14, flexShrink: 0 }}>🔊</button>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ textAlign: "left" }}>
-                      <ClickableSentence text={ex.en} color={primary} fontSize={16} />
-                    </div>
-                    <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", direction: "rtl", marginTop: 2 }}>{ex.ar}</div>
+          <div style={card}>
+            <div style={label}>💡 أمثلة</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: tight ? 8 : 10 }}>
+              {examples.map((e, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, direction: "ltr" }}>
+                  <button onClick={() => speak(e.en)} aria-label="استمع"
+                    style={{ background: `${primary}1f`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 14, flexShrink: 0 }}>🔊</button>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <ClickableSentence text={e.en} color={primary} fontSize={15.5} align="start" />
                   </div>
+                  <span style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", direction: "rtl", flexShrink: 0 }}>{e.ar}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* نصيحة */}
-          {lesson.explanation.tip && (
-            <div style={{ background: "#22c55e12", border: "1.5px solid #22c55e40", borderRadius: 16, padding: "16px 18px", marginBottom: 16, direction: "rtl" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#22c55e", marginBottom: 6 }}>✨ نصيحة ذهبية</div>
-              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>{lesson.explanation.tip}</div>
+          {/* الخطأ الشائع — مقارنة مختصرة */}
+          {contrast ? (
+            <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
+              <div style={{ ...label, color: "#ef4444" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, direction: "ltr", marginBottom: 8 }}>
+                <div style={{ background: "#ef444418", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
+                  ✗ <span style={{ textDecoration: "line-through" }}>{contrast.wrong}</span>
+                </div>
+                <div style={{ background: "#22c55e18", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#22c55e", textAlign: "center" }}>
+                  ✓ {contrast.right}
+                </div>
+              </div>
+              <div style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.6, direction: "rtl" }}>{contrast.note}</div>
             </div>
-          )}
-
-          {/* فخّ العرب */}
-          {lesson.explanation.arabPitfall && (
-            <div style={{ background: "#ef444412", border: "1.5px solid #ef444440", borderRadius: 16, padding: "16px 18px", marginBottom: 8, direction: "rtl" }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#ef4444", marginBottom: 6 }}>⚠️ احذر — خطأ شائع عند العرب</div>
-              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>{lesson.explanation.arabPitfall}</div>
+          ) : lesson.explanation.arabPitfall ? (
+            <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
+              <div style={{ ...label, color: "#ef4444" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ fontSize: 13, color: "hsl(var(--foreground))", lineHeight: 1.6, direction: "rtl" }}>{lesson.explanation.arabPitfall}</div>
             </div>
-          )}
+          ) : null}
         </motion.div>
 
-        {/* زر البدء — ثابت تحت (دائماً ظاهر) */}
+        {/* زر البدء — ثابت تحت */}
         <div style={{ flexShrink: 0, paddingTop: 10 }}>
           <button onClick={() => setPhase("practice")}
-            style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
+            style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
             ابدأ التدريب 🚀
           </button>
         </div>
@@ -354,6 +396,16 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
   const [isCorrect, setIsCorrect] = useState(false);
   const [wasClose, setWasClose] = useState(false); // صحيح لكن فيه خطأ إملائي بسيط
   const { playCorrect, playWrong } = useSound();
+  const { keyboardOpen } = useKeyboardViewport();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
+
+  // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
+  useEffect(() => {
+    if (!isTyping) return;
+    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
+    return () => clearTimeout(t);
+  }, [isTyping]);
 
   const shuffledWords = useMemo(
     () => ex.words ? [...ex.words].sort(() => Math.random() - 0.5) : [],
@@ -392,6 +444,11 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
   const hitCommonMistake = checked && !isCorrect && ex.commonMistake &&
     normalize(picked ?? typed) === normalize(ex.commonMistake.wrong);
 
+  // ما يظهر داخل الفراغ في الجملة: اختيار المتعلّم أو ما يكتبه، ثم يتلوّن عند التحقّق
+  const userBlank = ex.type === "choose" ? picked : ex.type === "fill" ? (typed.trim() || null) : null;
+  const blankValue = checked && isCorrect ? ex.answer : userBlank;
+  const blankState: BlankState = checked ? (isCorrect ? "correct" : "wrong") : (userBlank ? "filled" : "idle");
+
   return (
     <div style={{
       maxWidth: 560, margin: "0 auto", padding: "8px 16px 12px",
@@ -400,7 +457,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       width: "100%",
     }}>
       {/* الشريط العلوي: إلغاء + شريط التقدّم + القلوب */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 14px", flexShrink: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: keyboardOpen ? "2px 0 8px" : "4px 0 14px", flexShrink: 0 }}>
         <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer", lineHeight: 1, padding: 0 }}>✕</button>
         <div style={{ flex: 1, height: 10, background: "hsl(var(--muted))", borderRadius: 5, overflow: "hidden" }}>
           {/* يبدأ من تقدّم السؤال الحالي، ويرتفع بسلاسة لحظة التحقّق من الإجابة */}
@@ -433,25 +490,32 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       )}
 
       {/* السؤال — متوسّط عمودياً، يتمرّر عند الحاجة */}
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <div style={{ width: "100%" }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: 16, direction: "rtl", textAlign: "center" }}>
+      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: keyboardOpen ? "flex-start" : "center" }}>
+        <div style={{ width: "100%", paddingTop: 10 }}>
+        <div style={{ fontSize: keyboardOpen ? 14 : 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: keyboardOpen ? 8 : 16, direction: "rtl", textAlign: "center" }}>
           {ex.question}
         </div>
 
         {/* الجملة — كلمات قابلة للضغط لمعرفة المعنى */}
         {ex.sentence && (
-          <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}25`, borderRadius: 16, padding: "20px", marginBottom: 12, textAlign: "center" }}>
-            <ClickableSentence text={ex.sentence} color={primary} extraVocab={ex.vocab} />
-            {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: 10, direction: "rtl" }}>{ex.arabic}</div>}
-            <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 6, direction: "rtl", opacity: 0.7 }}>
-              💡 اضغط على أي كلمة لمعرفة معناها
-            </div>
+          <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}25`, borderRadius: 16, padding: keyboardOpen ? "14px 14px 12px" : "22px 16px 16px", marginBottom: keyboardOpen ? 8 : 12, textAlign: "center" }}>
+            <ClickableSentence
+              text={ex.sentence} color={primary} extraVocab={ex.vocab}
+              fontSize={keyboardOpen ? 19 : 21}
+              blankValue={blankValue} blankState={blankState} correctValue={ex.answer}
+              onBlankClick={ex.type === "choose" && !checked ? () => setPicked(null) : undefined}
+            />
+            {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: keyboardOpen ? 8 : 12, direction: "rtl" }}>{ex.arabic}</div>}
+            {!keyboardOpen && (
+              <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 6, direction: "rtl", opacity: 0.7 }}>
+                💡 اضغط على أي كلمة لمعرفة معناها
+              </div>
+            )}
           </div>
         )}
         {!ex.sentence && ex.arabic && (
-          <div style={{ background: `${primary}10`, border: `2px solid ${primary}30`, borderRadius: 16, padding: "20px", marginBottom: 20, textAlign: "center", direction: "rtl" }}>
-            <div style={{ fontSize: 21, fontWeight: 800, color: "hsl(var(--foreground))" }}>{ex.arabic}</div>
+          <div style={{ background: `${primary}10`, border: `2px solid ${primary}30`, borderRadius: 16, padding: keyboardOpen ? "12px 14px" : "20px", marginBottom: keyboardOpen ? 8 : 20, textAlign: "center", direction: "rtl" }}>
+            <div style={{ fontSize: keyboardOpen ? 19 : 21, fontWeight: 800, color: "hsl(var(--foreground))" }}>{ex.arabic}</div>
           </div>
         )}
 
@@ -480,12 +544,17 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
 
         {(ex.type === "fill" || ex.type === "correct" || ex.type === "translate") && (
           <input
+            ref={inputRef}
             type="text" value={typed} onChange={e => setTyped(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter" && canCheck && !checked) check(); }}
-            disabled={checked} autoFocus dir="ltr"
-            placeholder={ex.type === "correct" ? "اكتب الجملة الصحيحة..." : "اكتب بالإنجليزية..."}
+            onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (canCheck && !checked) check(); } }}
+            disabled={checked} dir="ltr" lang="en"
+            // لا تصحيح تلقائي ولا اقتراحات — حتى لا يصحّح الجهاز إجابة المتعلّم بدلاً منه
+            autoComplete="off" autoCorrect="off" spellCheck={false}
+            autoCapitalize={ex.type === "fill" ? "none" : "sentences"}
+            enterKeyHint="done" inputMode="text"
+            placeholder={ex.type === "correct" ? "اكتب الجملة الصحيحة..." : ex.type === "fill" ? "اكتب الكلمة الناقصة..." : "اكتب بالإنجليزية..."}
             style={{
-              width: "100%", padding: "16px", fontSize: 18, fontWeight: 600, marginTop: 16,
+              width: "100%", padding: keyboardOpen ? "13px 14px" : "16px", fontSize: 18, fontWeight: 600, marginTop: keyboardOpen ? 4 : 16,
               background: "hsl(var(--card))", borderRadius: 14, color: "hsl(var(--foreground))", outline: "none", textAlign: "left",
               border: checked ? (isCorrect ? "2px solid #22c55e" : "2px solid #ef4444") : `2px solid ${primary}40`,
             }}
@@ -530,8 +599,8 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
         {checked && (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
             style={{
-              borderRadius: 16, padding: "14px 16px", marginTop: 12, direction: "rtl",
-              maxHeight: "32vh", overflowY: "auto",
+              borderRadius: 16, padding: "14px 16px", marginTop: 10, direction: "rtl",
+              maxHeight: "34vh", overflowY: "auto",
               background: isCorrect ? "#22c55e15" : "#ef444415",
               border: isCorrect ? "1.5px solid #22c55e50" : "1.5px solid #ef444450",
             }}>
@@ -564,11 +633,13 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, on
       </AnimatePresence>
 
       {/* زر التحقّق / التالي */}
-      <div style={{ marginTop: 16 }}>
+      <div style={{ marginTop: keyboardOpen ? 8 : 14 }}>
         {!checked ? (
           <button onClick={check} disabled={!canCheck}
+            // يمنع إغلاق الكيبورد قبل الضغط فلا تتحرّك الأزرار تحت إصبع المتعلّم
+            onMouseDown={e => { if (isTyping) e.preventDefault(); }}
             style={{
-              width: "100%", padding: "16px", borderRadius: 16, border: "none", fontWeight: 800, fontSize: 17,
+              width: "100%", padding: keyboardOpen ? "13px" : "16px", borderRadius: 16, border: "none", fontWeight: 800, fontSize: 17,
               background: canCheck ? primary : "hsl(var(--muted))",
               color: canCheck ? "#fff" : "hsl(var(--muted-foreground))",
               cursor: canCheck ? "pointer" : "default",

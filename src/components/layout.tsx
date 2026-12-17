@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot";
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 
 // ── Bottom nav: 5 items max ──
 const BOTTOM_NAV = [
@@ -291,6 +292,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { user, isLoading: authLoading, login, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // المساحة المرئية الفعلية (تتقلّص مع لوحة المفاتيح) — للشاشات الغامرة
+  const viewport = useKeyboardViewport();
 
   const sharedProps = { location, stats, user, authLoading, login, logout };
 
@@ -408,10 +411,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className={cn("md:mr-64 flex flex-col md:pb-0", isImmersive ? "overflow-hidden" : "min-h-screen pb-28 content-top-safe")}
         style={isImmersive ? {
-          height: "100dvh",
+          // الشاشة الغامرة تطابق الجزء المرئي فعلياً (فوق لوحة المفاتيح) لا ارتفاع الجهاز
+          position: "fixed", left: 0, right: 0,
+          top: viewport.offsetTop,
+          height: viewport.height || "100dvh",
           paddingTop: "max(env(safe-area-inset-top, 0px), 8px)",
-          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
+          // الكيبورد يغطّي منطقة مؤشّر الهوم — لا حاجة لهامشها وهو ظاهر
+          paddingBottom: viewport.keyboardOpen ? 6 : "max(env(safe-area-inset-bottom, 0px), 8px)",
           boxSizing: "border-box",
+          zIndex: 1,
         } : undefined}>
         <main className={cn("safe-x", isImmersive ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 px-3 py-4 md:p-8")} style={{ overflow: "hidden" }}>
           <motion.div
