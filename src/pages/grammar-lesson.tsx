@@ -10,6 +10,7 @@ import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
+import { XpBurst, StreakChip, XpTotal } from "@/components/reward-fx";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
@@ -382,13 +383,7 @@ export default function GrammarLessonPage() {
             {pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
           </p>
           {xp > 0 && (
-            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 320, damping: 14, delay: 0.55 }}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 16, padding: "6px 16px", borderRadius: 999,
-                background: "linear-gradient(135deg,#FDE68A,#FBBF24)", color: "#7C4A03", fontWeight: 900, fontSize: 16,
-                boxShadow: "0 4px 14px rgba(251,191,36,0.35)", direction: "rtl" }}>
-              ✨ <CountUp to={xp} /> نقطة
-            </motion.div>
+            <div><XpTotal>+<CountUp to={xp} /></XpTotal></div>
           )}
 
           {/* بطاقات النتيجة */}
@@ -494,7 +489,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
   const [checked, setChecked] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
   const [wasClose, setWasClose] = useState(false); // صحيح لكن فيه خطأ إملائي بسيط
-  const { playCorrect, playWrong, playCombo } = useSound();
+  const { playCorrect, playWrong } = useSound();
   // عبارة الرد تُختار مرة واحدة لكل سؤال
   const praise = useMemo(() => pickOne(PRAISE), []);
   const encourage = useMemo(() => pickOne(ENCOURAGE), []);
@@ -534,8 +529,8 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
     setWasClose(result === "close");
     setChecked(true);
     if (ok) {
-      // ثالث إجابة صحيحة متتالية فأكثر = صوت "كومبو" احتفالي
-      if (streak + 1 >= 3) playCombo(); else playCorrect();
+      // نغمة متصاعدة: درجة لكل إجابة صحيحة متتالية (١→٥) ثم تثبت على الخامسة
+      playCorrect(streak + 1);
       hapticSuccess();
     } else {
       playWrong(); hapticError(); onWrong(); // ينقص قلب (close لا ينقص — خطأ إملائي بسيط)
@@ -612,16 +607,9 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
         {/* +نقاط تطير للأعلى لحظة الإجابة الصحيحة */}
         <AnimatePresence>
           {checked && isCorrect && (
-            <motion.div key="xp"
-              initial={{ opacity: 0, y: 30, scale: 0.5 }}
-              animate={{ opacity: [0, 1, 1, 0], y: [30, -6, -40, -80], scale: [0.5, 1.25, 1.1, 1] }}
-              transition={{ duration: 1.35, times: [0, 0.22, 0.65, 1], ease: "easeOut" }}
-              style={{ position: "absolute", top: "18%", left: 0, right: 0, margin: "0 auto", width: "fit-content",
-                zIndex: 5, pointerEvents: "none", fontSize: 26, fontWeight: 900, direction: "ltr",
-                color: streak + 1 >= 3 ? "#EA580C" : "#D97706",
-                textShadow: "0 2px 0 #fff, 0 4px 14px rgba(217,119,6,0.35)" }}>
-              +{xpFor(streak + 1)} {streak + 1 >= 3 ? "🔥" : "✨"}
-            </motion.div>
+            <div key="xp" style={{ position: "absolute", top: "12%", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 5, pointerEvents: "none" }}>
+              <XpBurst amount={xpFor(streak + 1)} combo={streak + 1 >= 3} />
+            </div>
           )}
         </AnimatePresence>
         <div style={{ width: "100%", paddingTop: 10 }}>
@@ -755,11 +743,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
                   {wasClose ? "صحيح! انتبه للإملاء" : isCorrect ? praise : encourage}
                 </div>
                 {isCorrect && !wasClose && streak + 1 >= 3 && (
-                  <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 18, delay: 0.1 }}
-                    style={{ display: "inline-block", marginTop: 3, fontSize: 12, fontWeight: 800, color: "#fff", background: "linear-gradient(135deg,#f97316,#f59e0b)", padding: "2px 10px", borderRadius: 10 }}>
-                    🔥 {streak + 1} صحيحة متتالية
-                  </motion.div>
+                  <StreakChip count={streak + 1} />
                 )}
               </div>
             </div>
