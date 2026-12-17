@@ -10,7 +10,7 @@ import { Owl } from "@/components/owl";
 const BRAND = "#16B6C6";
 
 const LEVEL_LABELS: Record<string, { label: string; color: string }> = {
-  beginner: { label: "مبتدئ", color: "#22c55e" },
+  beginner: { label: "مبتدئ", color: "#16a34a" },
   intermediate: { label: "متوسط", color: "#f59e0b" },
   advanced: { label: "متقدّم", color: "#ef4444" },
 };
@@ -98,6 +98,7 @@ export default function GrammarHome() {
                 padding: "14px 14px", borderRadius: 20, cursor: "pointer",
                 background: "hsl(var(--card))",
                 borderStyle: "solid", borderWidth: "2px 2px 4px 2px", borderColor: `${c}55`,
+                boxShadow: "0 6px 18px rgba(15,40,60,0.06)",
                 textAlign: "right",
               }}>
               {/* أيقونة الدرس */}
@@ -140,7 +141,7 @@ export default function GrammarHome() {
             transition={{ delay: 0.16 + (GRAMMAR_LESSONS.length + i) * 0.06 }}
             style={{
               display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 20,
-              background: "hsl(var(--card) / 0.45)", border: "1.5px dashed hsl(var(--border))",
+              background: "hsl(var(--card) / 0.7)", border: "1.5px dashed hsl(var(--border))",
               direction: "rtl", opacity: 0.75,
             }}>
             <div style={{

@@ -19,8 +19,8 @@ const CSS = `
 @keyframes sp-line{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:scaleX(1)}}
 @keyframes sp-bar{0%{transform:translateX(-100%)}100%{transform:translateX(190%)}}
 .sp-badge{animation:sp-in .7s cubic-bezier(.2,.8,.3,1.1) .05s both;will-change:transform,opacity}
-.sp-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);animation:sp-ring 3s ease-out infinite;will-change:transform,opacity}
-.sp-glow{position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(34,211,219,.28) 0%,rgba(34,211,219,0) 62%);animation:sp-glow 2.4s ease-in-out infinite;will-change:transform,opacity}
+.sp-ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(22,182,198,.28);animation:sp-ring 3s ease-out infinite;will-change:transform,opacity}
+.sp-glow{position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(22,182,198,.20) 0%,rgba(22,182,198,0) 62%);animation:sp-glow 2.4s ease-in-out infinite;will-change:transform,opacity}
 .sp-up{animation:sp-up .55s ease-out both}
 .sp-line{animation:sp-line .5s ease-out .7s both}
 .sp-bar{animation:sp-bar 1.3s ease-in-out infinite}
@@ -49,10 +49,10 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
             display: "flex", flexDirection: "column",
             alignItems: "center", justifyContent: "center",
             background: `
-              radial-gradient(ellipse 90% 50% at 50% 0%, hsl(185 80% 43% / 0.28), transparent 60%),
-              radial-gradient(ellipse 70% 45% at 90% 100%, hsl(160 70% 45% / 0.16), transparent 55%),
-              radial-gradient(ellipse 80% 50% at 10% 90%, hsl(200 75% 42% / 0.14), transparent 55%),
-              hsl(222 22% 9%)
+              radial-gradient(ellipse 90% 55% at 50% 0%, hsl(185 80% 43% / 0.16), transparent 60%),
+              radial-gradient(ellipse 70% 45% at 90% 100%, hsl(160 70% 45% / 0.12), transparent 55%),
+              radial-gradient(ellipse 80% 50% at 10% 90%, hsl(200 80% 55% / 0.10), transparent 55%),
+              #F3F9FA
             `,
             overflow: "hidden",
           }}
@@ -67,16 +67,16 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
             ))}
             <OwlBadge size={BADGE} className="sp-badge" style={{
               position: "absolute", inset: 0,
-              boxShadow: "0 0 0 4px rgba(255,255,255,0.10), 0 18px 40px rgba(0,0,0,0.35)",
+              boxShadow: "0 0 0 5px #fff, 0 16px 36px rgba(15,60,80,0.16)",
             }} />
           </div>
 
           {/* اسم التطبيق */}
           <h1 className="sp-up" style={{
             animationDelay: ".35s",
-            fontSize: 46, fontWeight: 900, color: "#22D3DB", letterSpacing: 2, margin: 0,
+            fontSize: 46, fontWeight: 900, color: "#0E9AA8", letterSpacing: 2, margin: 0,
             fontFamily: "'Outfit', sans-serif",
-            textShadow: "0 0 30px rgba(34,211,219,0.5), 0 4px 16px rgba(0,0,0,0.4)",
+            textShadow: "0 4px 18px rgba(22,182,198,0.25)",
           }}>
             Owlio
           </h1>
@@ -84,14 +84,14 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
           {/* خط فاصل */}
           <div className="sp-line" style={{
             width: 60, height: 2.5, marginTop: 14, borderRadius: 2,
-            background: "linear-gradient(90deg, transparent, #22D3DB, transparent)",
+            background: "linear-gradient(90deg, transparent, #16B6C6, transparent)",
           }} />
 
           {/* شعار فرعي */}
           <p className="sp-up" style={{
             animationDelay: ".8s",
             marginTop: 16, fontSize: 16, fontWeight: 600,
-            color: "rgba(255,255,255,0.9)", direction: "rtl", letterSpacing: 0.5,
+            color: "#3C5566", direction: "rtl", letterSpacing: 0.5,
           }}>
             رحلتك لإتقان الإنجليزية
           </p>
@@ -100,9 +100,9 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
           <div className="sp-up" style={{
             animationDelay: "1s",
             position: "absolute", bottom: 66, width: 140, height: 3,
-            background: "rgba(255,255,255,0.22)", borderRadius: 3, overflow: "hidden",
+            background: "rgba(22,182,198,0.16)", borderRadius: 3, overflow: "hidden",
           }}>
-            <div className="sp-bar" style={{ width: "55%", height: "100%", background: "#22D3DB", borderRadius: 3 }} />
+            <div className="sp-bar" style={{ width: "55%", height: "100%", background: "#16B6C6", borderRadius: 3 }} />
           </div>
         </motion.div>
       )}

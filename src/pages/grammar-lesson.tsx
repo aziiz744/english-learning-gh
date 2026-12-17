@@ -173,7 +173,7 @@ export default function GrammarLessonPage() {
     const tight = viewport.height > 0 && viewport.height < 760;
     const examples = lesson.explanation.examples.slice(0, tight ? 2 : 3);
     const contrast = lesson.explanation.contrast;
-    const card = { background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: tight ? "12px 14px" : "14px 16px" } as const;
+    const card = { background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: tight ? "12px 14px" : "14px 16px", boxShadow: "0 4px 14px rgba(15,40,60,0.05)" } as const;
     const label = { fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8, direction: "rtl" } as const;
 
     return (
@@ -252,12 +252,12 @@ export default function GrammarLessonPage() {
           {/* الخطأ الشائع — مقارنة مختصرة */}
           {contrast ? (
             <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
-              <div style={{ ...label, color: "#ef4444" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ ...label, color: "#dc2626" }}>⚠️ احذر — خطأ شائع عند العرب</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, direction: "ltr", marginBottom: 8 }}>
-                <div style={{ background: "#ef444418", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
+                <div style={{ background: "#ef444418", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#dc2626", textAlign: "center" }}>
                   ✗ <span style={{ textDecoration: "line-through" }}>{contrast.wrong}</span>
                 </div>
-                <div style={{ background: "#22c55e18", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#22c55e", textAlign: "center" }}>
+                <div style={{ background: "#22c55e18", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#16a34a", textAlign: "center" }}>
                   ✓ {contrast.right}
                 </div>
               </div>
@@ -265,7 +265,7 @@ export default function GrammarLessonPage() {
             </div>
           ) : lesson.explanation.arabPitfall ? (
             <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
-              <div style={{ ...label, color: "#ef4444" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ ...label, color: "#dc2626" }}>⚠️ احذر — خطأ شائع عند العرب</div>
               <div style={{ fontSize: 13, color: "hsl(var(--foreground))", lineHeight: 1.6, direction: "rtl" }}>{lesson.explanation.arabPitfall}</div>
             </div>
           ) : null}
@@ -339,7 +339,7 @@ export default function GrammarLessonPage() {
           {/* بطاقات النتيجة */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
             {[
-              { label: "الدقّة", value: `${pct}%`, color: pct >= 70 ? "#22c55e" : "#f59e0b", icon: "🎯" },
+              { label: "الدقّة", value: `${pct}%`, color: pct >= 70 ? "#16a34a" : "#d97706", icon: "🎯" },
               { label: "صحيحة", value: `${correctCount}/${total}`, color: primary, icon: "✅" },
               { label: "أطول سلسلة", value: `${bestStreak}`, color: "#f97316", icon: "🔥" },
             ].map((st, i) => (
@@ -588,7 +588,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
                     // حافة سفلية أعمق = زر ملموس قابل للضغط
                     borderStyle: "solid", borderWidth: "2px 2px 4px 2px",
                     borderColor: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--border))",
-                    color: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--foreground))",
+                    color: showCorrect ? "#16a34a" : showWrong ? "#dc2626" : sel ? "#0e8f9c" : "hsl(var(--foreground))",
                     opacity: checked && !showCorrect && !showWrong ? 0.55 : 1,
                     transition: "background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s",
                   }}>
@@ -666,7 +666,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
               <Owl mood={isCorrect ? (streak + 1 >= 3 ? "cheer" : "clap") : "think"} size={58} bounce />
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 17, fontWeight: 900, color: isCorrect ? "#22c55e" : "#ef4444" }}>
+                <div style={{ fontSize: 17, fontWeight: 900, color: isCorrect ? "#16a34a" : "#dc2626" }}>
                   {wasClose ? "صحيح! انتبه للإملاء" : isCorrect ? praise : encourage}
                 </div>
                 {isCorrect && !wasClose && streak + 1 >= 3 && (
@@ -681,12 +681,12 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
             {/* خطأ إملائي بسيط — علّمه الكتابة الصحيحة بلطف */}
             {wasClose && (
               <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left", background: "#f59e0b15", borderRadius: 10, padding: "10px 12px" }}>
-                القاعدة صحيحة! الكتابة الصحيحة: <span style={{ fontWeight: 800, color: "#22c55e" }}>{ex.answer}</span>
+                القاعدة صحيحة! الكتابة الصحيحة: <span style={{ fontWeight: 800, color: "#16a34a" }}>{ex.answer}</span>
               </div>
             )}
             {!isCorrect && (
               <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left" }}>
-                الإجابة الصحيحة: <span style={{ fontWeight: 800, color: "#22c55e" }}>{ex.answer}</span>
+                الإجابة الصحيحة: <span style={{ fontWeight: 800, color: "#16a34a" }}>{ex.answer}</span>
               </div>
             )}
             {/* شرح الخطأ الشائع (إن وقع فيه) */}

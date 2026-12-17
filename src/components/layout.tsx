@@ -214,7 +214,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
               WebkitBackdropFilter: "blur(28px) saturate(180%)",
               borderTopLeftRadius: 28, borderTopRightRadius: 28,
               borderTop: "1px solid hsl(var(--sidebar-border) / 0.5)",
-              boxShadow: "0 -12px 40px rgba(0,0,0,0.3)",
+              boxShadow: "0 -12px 40px rgba(15,40,60,0.12)",
             }}>
 
             {/* Handle */}
@@ -337,7 +337,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             border: "1px solid hsl(var(--sidebar-border) / 0.5)",
             borderRadius: 22,
             padding: "7px 14px",
-            boxShadow: "0 6px 24px rgba(0,0,0,0.18), 0 1px 0 rgba(255,255,255,0.05) inset",
+            boxShadow: "0 6px 24px rgba(15,40,60,0.08)",
             height: 48,
           }}>
           {/* اللوقو + الاسم */}
@@ -447,7 +447,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             border: "1px solid hsl(var(--sidebar-border) / 0.5)",
             borderRadius: 28,
             padding: "8px 10px",
-            boxShadow: "0 10px 36px rgba(0,0,0,0.22), 0 1px 0 rgba(255,255,255,0.05) inset",
+            boxShadow: "0 10px 30px rgba(15,40,60,0.10)",
             gap: 4,
           }}>
           {BOTTOM_NAV.map(item => {

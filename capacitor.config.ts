@@ -11,20 +11,20 @@ const config: CapacitorConfig = {
   // إعدادات إضافية
   ios: {
     // خلفية بيضاء أثناء التحميل
-    backgroundColor: '#ffffff',
+    backgroundColor: '#F3F9FA',
     // السماح بالتمرير المرن (bounce) — إحساس أصلي
     scrollEnabled: true,
     // منع التكبير بالإصبعين (يبقى التطبيق ثابت المقاس)
     contentInset: 'always',
   },
   android: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#F3F9FA',
   },
   plugins: {
     // شاشة البداية (Splash)
     SplashScreen: {
       launchShowDuration: 1500,
-      backgroundColor: '#7c3aed',
+      backgroundColor: '#F3F9FA',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
       splashFullScreen: true,
@@ -32,13 +32,13 @@ const config: CapacitorConfig = {
     },
     // شريط الحالة العلوي
     StatusBar: {
-      style: 'LIGHT',
-      backgroundColor: '#7c3aed',
+      style: 'LIGHT',            // نص داكن فوق خلفية فاتحة
+      backgroundColor: '#F3F9FA',
     },
     // الإشعارات المحلية (تذكير الدراسة اليومي)
     LocalNotifications: {
       smallIcon: 'ic_stat_icon',
-      iconColor: '#7c3aed',
+      iconColor: '#16B6C6',
     },
   },
 };

@@ -18,8 +18,8 @@ const EXTRA: Record<string, string> = {
   my: "ـي (ملكية)", and: "و",
 };
 
-const GREEN = "#22c55e";
-const RED = "#ef4444";
+const GREEN = "#16a34a";
+const RED = "#dc2626";
 
 function lookup(word: string): string | null {
   const clean = word.toLowerCase().replace(/[.,!?;:'"]/g, "").trim();

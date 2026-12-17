@@ -67,8 +67,89 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* DARK MODE — Default */
+/* ═══ LIGHT MODE — الافتراضي: خلفية فاتحة دافئة بلمسة فيروزية، بطاقات بيضاء، ظلال ناعمة ═══ */
 :root {
+  color-scheme: light;
+  --button-outline: rgba(15,40,60, .10);
+  --badge-outline: rgba(15,40,60, .06);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(15,40,60, .03);
+  --elevate-2: rgba(15,40,60, .07);
+
+  --background: 192 38% 97%;      /* #F3F9FA */
+  --foreground: 212 32% 16%;      /* #1C2A38 */
+
+  --border: 200 24% 89%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 212 32% 16%;
+  --card-border: 200 24% 89%;
+
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 212 20% 30%;
+  --sidebar-border: 200 24% 88%;
+  --sidebar-primary: 185 80% 40%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 192 40% 94%;
+  --sidebar-accent-foreground: 212 32% 16%;
+  --sidebar-ring: 185 80% 40%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 212 32% 16%;
+  --popover-border: 200 24% 88%;
+
+  --primary: 185 80% 43%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 170 80% 36%;
+  --secondary-foreground: 0 0% 100%;
+
+  --muted: 195 30% 94%;
+  --muted-foreground: 212 14% 45%;
+
+  --accent: 192 40% 94%;
+  --accent-foreground: 212 32% 16%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --input: 200 22% 86%;
+  --ring: 185 80% 43%;
+
+  --chart-1: 185 80% 43%;
+  --chart-2: 170 80% 36%;
+  --chart-3: 38 95% 50%;
+  --chart-4: 340 82% 55%;
+  --chart-5: 262 70% 58%;
+
+  --app-font-sans: 'Cairo', 'Outfit', sans-serif;
+  --app-font-serif: Georgia, serif;
+  --app-font-mono: Menlo, monospace;
+  --radius: 0.75rem;
+
+  --shadow-2xs: 0px 1px 0px 0px rgba(15,40,60,0.06);
+  --shadow-xs: 0px 1px 3px 0px rgba(15,40,60,0.07);
+  --shadow-sm: 0px 2px 6px 0px rgba(15,40,60,0.07), 0px 1px 2px -1px rgba(15,40,60,0.06);
+  --shadow: 0px 4px 12px 0px rgba(15,40,60,0.08), 0px 2px 4px -1px rgba(15,40,60,0.05);
+  --shadow-md: 0px 8px 20px 0px rgba(15,40,60,0.09), 0px 2px 4px -1px rgba(15,40,60,0.05);
+  --shadow-lg: 0px 12px 28px 0px rgba(15,40,60,0.10), 0px 4px 8px -2px rgba(15,40,60,0.05);
+  --shadow-xl: 0px 20px 36px 0px rgba(15,40,60,0.12), 0px 8px 12px -4px rgba(15,40,60,0.06);
+  --shadow-2xl: 0px 25px 50px 0px rgba(15,40,60,0.16);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+
+  --sidebar-primary-border: hsl(185 80% 40%);
+  --sidebar-accent-border: hsl(200 24% 86%);
+  --primary-border: hsl(186 83% 36%);
+  --secondary-border: hsl(170 80% 30%);
+  --muted-border: hsl(200 24% 88%);
+  --accent-border: hsl(200 24% 86%);
+  --destructive-border: hsl(0 72% 45%);
+}
+
+/* ═══ DARK MODE — محفوظ لخيار "الوضع الداكن" لاحقاً (يُفعّل بإضافة class="dark" على html) ═══ */
+.dark {
+  color-scheme: dark;
   --button-outline: rgba(255,255,255, .10);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 9;
