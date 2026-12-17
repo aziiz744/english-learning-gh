@@ -125,15 +125,21 @@ export default function GrammarLessonPage() {
   // ═══════════ مرحلة الشرح ═══════════
   if (phase === "intro") {
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 40px" }}>
-        {/* رأس */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "8px 0 20px" }}>
+      <div style={{
+        maxWidth: 560, margin: "0 auto", padding: "8px 16px 12px", width: "100%",
+        height: "100%", flex: 1, minHeight: 0,
+        display: "flex", flexDirection: "column", overflow: "hidden",
+      }}>
+        {/* رأس — ثابت فوق */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "4px 0 16px", flexShrink: 0 }}>
           <button onClick={() => setLocation("/")} style={{ background: "none", border: "none", fontSize: 24, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>›</button>
           <span style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{lesson.titleEn}</span>
           <div style={{ width: 24 }} />
         </div>
 
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+        {/* المحتوى — يتمرّر داخلياً */}
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+          style={{ flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, paddingBottom: 8 }}>
           {/* العنوان */}
           <div style={{ textAlign: "center", marginBottom: 24 }}>
             <div style={{ fontSize: 56, marginBottom: 10 }}>{lesson.emoji}</div>
@@ -176,18 +182,20 @@ export default function GrammarLessonPage() {
 
           {/* فخّ العرب */}
           {lesson.explanation.arabPitfall && (
-            <div style={{ background: "#ef444412", border: "1.5px solid #ef444440", borderRadius: 16, padding: "16px 18px", marginBottom: 24, direction: "rtl" }}>
+            <div style={{ background: "#ef444412", border: "1.5px solid #ef444440", borderRadius: 16, padding: "16px 18px", marginBottom: 8, direction: "rtl" }}>
               <div style={{ fontSize: 13, fontWeight: 800, color: "#ef4444", marginBottom: 6 }}>⚠️ احذر — خطأ شائع عند العرب</div>
               <div style={{ fontSize: 14, color: "hsl(var(--foreground))", lineHeight: 1.7 }}>{lesson.explanation.arabPitfall}</div>
             </div>
           )}
+        </motion.div>
 
-          {/* زر البدء */}
+        {/* زر البدء — ثابت تحت (دائماً ظاهر) */}
+        <div style={{ flexShrink: 0, paddingTop: 10 }}>
           <button onClick={() => setPhase("practice")}
             style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
             ابدأ التدريب 🚀
           </button>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -196,7 +204,12 @@ export default function GrammarLessonPage() {
   if (phase === "done") {
     const pct = Math.round((correctCount / total) * 100);
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center" }}>
+      <div style={{
+        maxWidth: 560, margin: "0 auto", padding: "16px 16px 12px", width: "100%",
+        height: "100%", flex: 1, minHeight: 0,
+        display: "flex", flexDirection: "column", overflowY: "auto",
+        textAlign: "center", justifyContent: "center",
+      }}>
         <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
           <div style={{ fontSize: 72, marginBottom: 12 }}>{pct >= 70 ? "🎉" : "💪"}</div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>
