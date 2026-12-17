@@ -70,7 +70,7 @@ export default function GrammarHome() {
           )}
         </div>
         <div style={{ position: "relative" }}>
-          <Owl pose="wave" size={104} float bounce />
+          <Owl mood="wave" size={104} bounce />
         </div>
       </motion.div>
 

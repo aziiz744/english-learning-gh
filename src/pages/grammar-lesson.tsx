@@ -197,7 +197,7 @@ export default function GrammarLessonPage() {
           {/* العنوان */}
           <div style={{ textAlign: "center" }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 4 }}>
-              <Owl pose="read" size={tight ? 64 : 82} float bounce />
+              <Owl mood="idle" size={tight ? 68 : 88} bounce />
             </div>
             <h1 style={{ fontSize: tight ? 20 : 22, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>{lesson.title}</h1>
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.5 }}>{lesson.summary}</p>
@@ -289,7 +289,7 @@ export default function GrammarLessonPage() {
       }}>
         <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
-            <Owl pose="think" size={120} float bounce />
+            <Owl mood="sad" size={120} bounce />
           </div>
           <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>نفدت قلوبك!</h1>
           <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 24, maxWidth: 300, lineHeight: 1.7 }}>
@@ -323,7 +323,7 @@ export default function GrammarLessonPage() {
         {pct >= 70 && <Confetti count={pct === 100 ? 90 : 60} />}
         <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-            <Owl pose={pct >= 70 ? "celebrate" : "think"} size={130} float bounce />
+            <Owl mood={pct >= 70 ? "cheer" : "think"} size={130} bounce />
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
             {pct === 100 ? "درس مثالي! 🌟" : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
@@ -660,7 +660,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
             }}>
             {/* رأس الرد: البومة + عبارة متغيّرة + سلسلة الإجابات */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <Owl pose={isCorrect ? "celebrate" : "think"} size={44} bounce />
+              <Owl mood={isCorrect ? (streak + 1 >= 3 ? "cheer" : "clap") : "think"} size={52} bounce />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 17, fontWeight: 900, color: isCorrect ? "#22c55e" : "#ef4444" }}>
                   {wasClose ? "صحيح! انتبه للإملاء" : isCorrect ? praise : encourage}

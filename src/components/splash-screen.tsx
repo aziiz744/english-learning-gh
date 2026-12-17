@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import owlWave from "@/assets/owl/owl-wave.png";
+import { Owl } from "@/components/owl";
 
 // شاشة ترحيب احترافية متحركة تظهر عند فتح التطبيق ثم تتلاشى بسلاسة
 export function SplashScreen({ onDone }: { onDone: () => void }) {
@@ -58,27 +58,14 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
           ))}
 
           {/* Owlie — كبير وبارز بدون إطار، يدخل بحركة احترافية */}
-          <motion.img
-            src={owlWave}
-            alt="Owlio"
-            width={200}
-            height={200}
-            draggable={false}
+          <motion.div
             initial={{ scale: 0.4, opacity: 0, y: 30 }}
-            animate={{
-              scale: 1, opacity: 1, y: [0, -12, 0],
-            }}
-            transition={{
-              scale: { type: "spring", stiffness: 160, damping: 14, delay: 0.1 },
-              opacity: { duration: 0.5, delay: 0.1 },
-              y: { duration: 2.8, repeat: Infinity, ease: "easeInOut", delay: 0.7 },
-            }}
-            style={{
-              width: 200, height: 200, objectFit: "contain",
-              filter: "drop-shadow(0 14px 30px rgba(0,0,0,0.3))",
-              marginBottom: 10,
-            }}
-          />
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 160, damping: 14, delay: 0.1 }}
+            style={{ filter: "drop-shadow(0 14px 30px rgba(0,0,0,0.3))", marginBottom: 10 }}
+          >
+            <Owl mood="wave" size={190} interactive={false} />
+          </motion.div>
 
           {/* اسم التطبيق */}
           <motion.h1

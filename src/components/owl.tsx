@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 // ملاحظة: أسماء الملفات لا تطابق الوضعيات الفعلية — الربط هنا حسب ما تُظهره الصورة
 import waveImg from "@/assets/owl/owl-idle.png";        // يلوّح بجناحه
@@ -6,50 +7,95 @@ import celebrateImg from "@/assets/owl/owl-think.png";  // يحتفل بسعاد
 import thinkImg from "@/assets/owl/owl-wave.png";       // يفكّر (علامة استفهام)
 import ideaImg from "@/assets/owl/owl-celebrate.png";   // فكرة (مصباح)
 import standImg from "@/assets/owl/owl-read.png";       // واقف
+import { cropStyle, MOOD_POSE, OWL_ANIM_CSS, SPARKS, type OwlMood, type OwlPose } from "./owl-anim";
+import { hapticLight } from "@/lib/native";
 
 // ════════════════════════════════════════════════════════════════
-// Owl — شخصية البومة بوضعيات مختلفة، مقصوصة بدقة حول الرسمة
-// (الصور الأصلية 380×380 وفيها فراغ شفاف كبير)
+// Owl — شخصية البومة الأصلية بحركة حيّة
+//   idle  : تتنفّس وتتمايل        wave  : تتأرجح وهي تلوّح
+//   clap  : تقفز فرحاً + نجوم      cheer : قفزة احتفال كبيرة + نجوم
+//   think : تميل برأسها تفكّر     sad   : منكمشة حزينة بلطف
+// لمسها يجعلها تقفز قفزة مرحة.
 // ════════════════════════════════════════════════════════════════
 
-export type OwlPose = "wave" | "read" | "celebrate" | "think" | "idea" | "stand";
+export type { OwlMood };
 
-// [x1, y1, x2, y2] حدود الرسمة الفعلية داخل الصورة
-const POSES: Record<OwlPose, { src: string; box: [number, number, number, number] }> = {
-  wave: { src: waveImg, box: [104, 54, 302, 248] },
-  read: { src: readImg, box: [82, 89, 286, 275] },
-  celebrate: { src: celebrateImg, box: [98, 53, 291, 235] },
-  think: { src: thinkImg, box: [119, 58, 271, 244] },
-  idea: { src: ideaImg, box: [119, 35, 287, 243] },
-  stand: { src: standImg, box: [104, 46, 266, 254] },
+const IMG: Record<OwlPose, string> = {
+  wave: waveImg, read: readImg, celebrate: celebrateImg,
+  think: thinkImg, idea: ideaImg, stand: standImg,
 };
 
-const SRC = 380;
+let cssInjected = false;
+function injectCss() {
+  if (cssInjected || typeof document === "undefined") return;
+  cssInjected = true;
+  const el = document.createElement("style");
+  el.id = "owlio-css";
+  el.textContent = OWL_ANIM_CSS;
+  document.head.appendChild(el);
+}
 
-export function Owl({ pose, size = 64, float = false, bounce = false }: {
-  pose: OwlPose;
+const STAR = "M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z";
+
+export function Owl({ mood = "idle", size = 64, bounce = false, interactive = true }: {
+  mood?: OwlMood;
   size?: number;
-  float?: boolean;   // طفو هادئ مستمر
-  bounce?: boolean;  // قفزة دخول
+  bounce?: boolean;       // قفزة دخول
+  interactive?: boolean;  // اللمس يجعلها تقفز
 }) {
-  const { src, box: [x1, y1, x2, y2] } = POSES[pose];
-  const bw = x2 - x1, bh = y2 - y1;
-  const scale = size / Math.max(bw, bh);
-  const imgSize = SRC * scale;
-  const left = -x1 * scale + (size - bw * scale) / 2;
-  const top = -y1 * scale + (size - bh * scale) / 2;
+  injectCss();
+  const pose = MOOD_POSE[mood];
+  const crop = cropStyle(pose, size);
+  const [tapped, setTapped] = useState(0);
+  const timer = useRef<number>(0);
+
+  useEffect(() => () => window.clearTimeout(timer.current ?? 0), []);
+
+  const onTap = () => {
+    if (!interactive) return;
+    hapticLight();
+    setTapped(t => t + 1);
+    window.clearTimeout(timer.current ?? 0);
+    timer.current = window.setTimeout(() => setTapped(0), 560);
+  };
+
+  const showSparks = mood === "clap" || mood === "cheer";
 
   return (
     <motion.div
-      initial={bounce ? { scale: 0.4, opacity: 0, y: 10 } : false}
-      animate={float ? { y: [0, -5, 0], scale: 1, opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
-      transition={float
-        ? { y: { repeat: Infinity, duration: 2.6, ease: "easeInOut" }, scale: { type: "spring", stiffness: 380, damping: 16 } }
-        : { type: "spring", stiffness: 380, damping: 16 }}
-      style={{ position: "relative", width: size, height: size, flexShrink: 0, pointerEvents: "none" }}
-      aria-hidden="true">
-      <img src={src} alt="" draggable={false}
-        style={{ position: "absolute", width: imgSize, height: imgSize, left, top, maxWidth: "none", userSelect: "none" }} />
+      initial={bounce ? { scale: 0.3, opacity: 0, y: 14 } : false}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 360, damping: 15 }}
+      onClick={onTap}
+      aria-hidden="true"
+      className={`owlp m-${mood}${tapped ? " tapped" : ""}`}
+      style={{
+        width: size, height: size, flexShrink: 0,
+        cursor: interactive ? "pointer" : undefined,
+        pointerEvents: interactive ? "auto" : "none",
+        WebkitTapHighlightColor: "transparent",
+      }}
+    >
+      <div className="owlp-shadow" />
+      {/* key = الوضعية: عند تبدّل المزاج تظهر الوضعية الجديدة بقفزة ناعمة */}
+      <div className="owlp-body" key={tapped ? `t${tapped}` : "b"}>
+        <motion.img
+          key={pose}
+          src={IMG[pose]}
+          alt=""
+          draggable={false}
+          initial={{ scale: 0.85, opacity: 0.4 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 18 }}
+          style={crop}
+        />
+      </div>
+      {showSparks && SPARKS.map((s, i) => (
+        <svg key={i} className={`owlp-spark s${i + 1}`} viewBox="0 0 24 24"
+          style={{ left: s.left, top: s.top }}>
+          <path d={STAR} fill={s.color} />
+        </svg>
+      ))}
     </motion.div>
   );
 }
