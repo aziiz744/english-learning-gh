@@ -660,7 +660,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
             }}>
             {/* رأس الرد: البومة + عبارة متغيّرة + سلسلة الإجابات */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-              <Owl mood={isCorrect ? (streak + 1 >= 3 ? "cheer" : "clap") : "think"} size={52} bounce />
+              <Owl mood={isCorrect ? (streak + 1 >= 3 ? "cheer" : "clap") : "think"} size={58} bounce />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 17, fontWeight: 900, color: isCorrect ? "#22c55e" : "#ef4444" }}>
                   {wasClose ? "صحيح! انتبه للإملاء" : isCorrect ? praise : encourage}
