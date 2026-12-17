@@ -14,7 +14,7 @@ import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { GRAMMAR_LESSONS } from "@/grammar";
 import { PASS_PCT, starsFor } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
-import { StageHub, StageResult } from "@/pages/grammar-stage-screens";
+import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
@@ -84,7 +84,7 @@ function normalize(s: string): string {
   return s.toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
 }
 
-type Phase = "hub" | "intro" | "practice" | "done" | "failed";
+type Phase = "hub" | "intro" | "practice" | "review" | "done" | "failed";
 
 // لون التطبيق الأساسي (= --primary: 185 80% 43%)
 const BRAND = "#16B6C6";
@@ -132,6 +132,10 @@ export default function GrammarLessonPage() {
   const [stageId, setStageId] = useState<number | null>(null);      // المرحلة الجارية (null = تدريب حر)
   const { progress } = useGrammarProgress();
   // نتيجة المرحلة الأخيرة (تُحسب لحظة الانتهاء وتُحفظ مرة واحدة)
+  // مراجعة الأخطاء: كل سؤال أُخطئ فيه يعود في آخر الجولة حتى يُجاب صحيحاً
+  const [missed, setMissed] = useState<GrammarExercise[]>([]);
+  const [reviewMode, setReviewMode] = useState(false);
+  const [reviewQueue, setReviewQueue] = useState<GrammarExercise[]>([]);
   const [stageOutcome, setStageOutcome] = useState<{ pct: number; passed: boolean; stars: number; lessonJustCompleted: boolean } | null>(null);
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -191,6 +195,7 @@ export default function GrammarLessonPage() {
   const resetRun = () => {
     setIdx(0); setCorrectCount(0); setLearnedWords([]); setHearts(3);
     setStreak(0); setBestStreak(0); setXp(0); setStageOutcome(null);
+    setMissed([]); setReviewMode(false); setReviewQueue([]);
   };
 
   // ابدأ التمارين (من زر الشرح): المرحلة المختارة، أو جولة الدرس العادية
@@ -242,6 +247,14 @@ export default function GrammarLessonPage() {
     resetRun();
     setPhase("intro");
   };
+
+  // ═══════════ صفحة مراجعة الأخطاء ═══════════
+  if (phase === "review") {
+    return (
+      <ReviewIntro lesson={lesson} mistakes={reviewQueue}
+        onStart={() => { setReviewMode(true); setIdx(0); setPhase("practice"); }} />
+    );
+  }
 
   // ═══════════ شاشة المراحل ═══════════
   if (phase === "hub" && hasStages) {
@@ -517,32 +530,52 @@ export default function GrammarLessonPage() {
   }
 
   // ═══════════ مرحلة التمارين ═══════════
-  const ex = activeExercises[idx];
+  const ex = reviewMode ? reviewQueue[idx] : activeExercises[idx];
+  const runTotal = reviewMode ? reviewQueue.length : total;
+  // نفس السؤال بخيارات مُعاد ترتيبها (حتى لا يُحفظ مكان الإجابة)
+  const reshuffle = (e: GrammarExercise): GrammarExercise =>
+    e.options ? { ...e, options: [...e.options].sort(() => Math.random() - 0.5) } : e;
   return (
     <ExercisePractice
-      key={idx}
+      key={reviewMode ? `r${idx}` : idx}
       ex={ex}
       idx={idx}
-      total={total}
+      total={runTotal}
+      isReview={reviewMode}
       primary={primary}
       isExtra={isExtraPractice}
       hearts={hearts}
       streak={streak}
       onBack={backToHub}
-      onWrong={() => setHearts(h => {
+      onWrong={() => !reviewMode && setHearts(h => {
         const next = Math.max(0, h - 1);
         if (next === 0) setTimeout(() => setPhase("failed"), 1200); // مهلة ليشوف التصحيح
         return next;
       })}
       onNext={(wasCorrect) => {
-        if (wasCorrect) setCorrectCount(c => c + 1);
         const nextStreak = wasCorrect ? streak + 1 : 0;
-        if (wasCorrect) setXp(x => x + xpFor(nextStreak));
         setStreak(nextStreak);
         setBestStreak(b => Math.max(b, nextStreak));
         if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
-        if (idx >= total - 1) setPhase("done");
-        else setIdx(i => i + 1);
+
+        if (reviewMode) {
+          // المراجعة: الصحيح يتقدّم (+5)، والخطأ يعود لآخر القائمة مرة أخرى
+          if (wasCorrect) setXp(x => x + 5);
+          let q = reviewQueue;
+          if (!wasCorrect) { q = [...reviewQueue, reshuffle(ex)]; setReviewQueue(q); }
+          if (idx >= q.length - 1) setPhase("done");
+          else setIdx(i => i + 1);
+          return;
+        }
+
+        // الجولة الأساسية: الدقّة والنقاط تُحسب من المحاولة الأولى فقط
+        if (wasCorrect) { setCorrectCount(c => c + 1); setXp(x => x + xpFor(nextStreak)); }
+        const allMissed = wasCorrect ? missed : [...missed, ex];
+        if (!wasCorrect) setMissed(allMissed);
+        if (idx >= total - 1) {
+          if (allMissed.length) { setReviewQueue(allMissed.map(reshuffle)); setPhase("review"); }
+          else setPhase("done");
+        } else setIdx(i => i + 1);
       }}
     />
   );
@@ -551,8 +584,8 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, onNext, onWrong, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; hearts: number; streak: number;
+function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, streak, onNext, onWrong, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean; hearts: number; streak: number;
   onNext: (wasCorrect: boolean) => void; onWrong: () => void; onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -666,7 +699,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
           ))}
         </div>
       </div>
-      {isExtra && (
+      {isReview && (
+        <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: "#c2410c", background: "#fff1e6", border: "1px solid #fed7aa", padding: "3px 12px", borderRadius: 12 }}>
+            🔁 مراجعة الأخطاء — أجب صحيحاً لتكمل
+          </span>
+        </div>
+      )}
+      {isExtra && !isReview && (
         <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
           <span style={{ fontSize: 11, fontWeight: 700, color: primary, background: `${primary}15`, padding: "3px 12px", borderRadius: 12 }}>
             💪 تدريب إضافي — جمل جديدة
@@ -680,7 +720,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, streak, on
         <AnimatePresence>
           {checked && isCorrect && (
             <div key="xp" style={{ position: "absolute", top: "12%", left: 0, right: 0, display: "flex", justifyContent: "center", zIndex: 5, pointerEvents: "none" }}>
-              <XpBurst amount={xpFor(streak + 1)} combo={streak + 1 >= 3} />
+              <XpBurst amount={isReview ? 5 : xpFor(streak + 1)} combo={!isReview && streak + 1 >= 3} />
             </div>
           )}
         </AnimatePresence>

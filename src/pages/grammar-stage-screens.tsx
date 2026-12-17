@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import type { GrammarLesson } from "@/grammar/types";
+import type { GrammarLesson, GrammarExercise } from "@/grammar/types";
 import { PASS_PCT } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
@@ -257,6 +257,89 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
             المراحل
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── صفحة "خلّنا نراجع أخطاءك" (بين نهاية الأسئلة والنتيجة) ─────────
+const countLabel = (n: number) => (n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : `${n} أسئلة`);
+
+export function ReviewIntro({ lesson, mistakes, onStart }: {
+  lesson: GrammarLesson; mistakes: GrammarExercise[]; onStart: () => void;
+}) {
+  const primary = "#16B6C6";
+  const rows = lesson.explanation.rule.split("\n").map(l => l.trim())
+    .filter(l => l.startsWith("•") && l.includes("→"))
+    .map(l => { const [left, right] = l.replace(/^•\s*/, "").split("→").map(x => x.trim()); return { left, right }; });
+
+  return (
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 16px 12px", width: "100%", height: "100%", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
+        <div style={{ margin: "auto 0", display: "flex", flexDirection: "column", gap: 14, padding: "6px 0" }}>
+          {/* العنوان */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center" }}>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+              <Owl mood="think" size={104} bounce />
+            </div>
+            <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "0 0 6px" }}>خلّنا نراجع أخطاءك 💡</h1>
+            <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, margin: 0, direction: "rtl" }}>
+              أخطأت في <b style={{ color: "#dc2626" }}>{countLabel(mistakes.length)}</b> — {mistakes.length === 1 ? "نعيده" : "نعيدها"} الآن حتى تثبت المعلومة.
+              <br />لازم {mistakes.length === 1 ? "تجاوبه" : "تجاوبها"} صح عشان تكمل.
+            </p>
+          </motion.div>
+
+          {/* تذكير سريع بالقاعدة */}
+          {rows.length > 0 && (
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+              style={{ background: "hsl(var(--card))", borderRadius: 18, padding: "12px 14px", direction: "rtl",
+                borderStyle: "solid", borderWidth: "2px 2px 4px 2px", borderColor: `${primary}40` }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8 }}>📘 تذكير سريع</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {rows.map((r, i) => (
+                  <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto 58px", alignItems: "center", gap: 10, direction: "ltr",
+                    background: "hsl(var(--muted) / 0.45)", borderRadius: 11, padding: "6px 12px" }}>
+                    <span style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--foreground))" }}>{r.left}</span>
+                    <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>→</span>
+                    <span style={{ textAlign: "center", fontSize: 15, fontWeight: 900, color: "#fff", background: primary, borderRadius: 8, padding: "2px 0" }}>{r.right}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {/* الأسئلة التي أخطأت فيها (بدون الإجابات — حتى تتذكّرها بنفسك) */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
+            style={{ background: "#ef44440a", borderRadius: 18, padding: "12px 14px", direction: "rtl",
+              borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "#ef444433" }}>
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: "#dc2626", marginBottom: 8 }}>🔁 الأسئلة التي سنعيدها</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              {mistakes.map((m, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", border: "1.5px solid #ef444455", color: "#dc2626",
+                    fontSize: 11.5, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 700, color: "hsl(var(--foreground))",
+                    direction: m.sentence ? "ltr" : "rtl", textAlign: "right", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {m.sentence ? m.sentence.replace("___", "____") : m.arabic}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* نصيحة */}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.26 }}
+            style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, direction: "rtl", textAlign: "center", padding: "0 6px" }}>
+            💡 انظر إلى الفاعل أولاً — هو الذي يحدّد am أو is أو are.
+          </motion.div>
+        </div>
+      </div>
+
+      <div style={{ flexShrink: 0, paddingTop: 10 }}>
+        <motion.button whileTap={{ y: 3 }} onClick={() => { hapticLight(); onStart(); }}
+          style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 900, fontSize: 17, cursor: "pointer", boxShadow: "0 4px 0 #0E8A96" }}>
+          ابدأ المراجعة ←
+        </motion.button>
       </div>
     </div>
   );
