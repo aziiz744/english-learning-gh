@@ -291,3 +291,26 @@ create policy "grammar_progress_insert_own" on public.grammar_progress
 drop policy if exists "grammar_progress_update_own" on public.grammar_progress;
 create policy "grammar_progress_update_own" on public.grammar_progress
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- --  إحصاءات المتعلّم (مصدر واحد لصفحة "تقدّمي" والشريط العلوي)
+--  النقاط، الأسئلة، الدقّة، النشاط اليومي، السلسلة، الكلمات، القلوب
+-- ════════════════════════════════════════════════════════════════
+create table if not exists public.learner_stats (
+  user_id     uuid        primary key references auth.users(id) on delete cascade,
+  data        jsonb       not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.learner_stats enable row level security;
+
+drop policy if exists "learner_stats_select_own" on public.learner_stats;
+create policy "learner_stats_select_own" on public.learner_stats
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "learner_stats_insert_own" on public.learner_stats;
+create policy "learner_stats_insert_own" on public.learner_stats
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "learner_stats_update_own" on public.learner_stats;
+create policy "learner_stats_update_own" on public.learner_stats
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);

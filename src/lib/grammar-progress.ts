@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase, addXp } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import type { GrammarLesson } from "@/grammar/types";
 import { PASS_PCT, starsFor } from "@/grammar/types";
 
@@ -134,7 +134,7 @@ export function useGrammarProgress() {
 }
 
 /** يسجّل نتيجة مرحلة ويحفظها (محلياً فوراً + في الحساب). يعيد هل اجتازها ونجومها. */
-export async function recordStageResult(lessonId: string, stage: number, pct: number, xp: number, exerciseCount: number) {
+export async function recordStageResult(lessonId: string, stage: number, pct: number, _xp = 0, _exerciseCount = 0) {
   const stars = starsFor(pct);
   const passed = pct >= PASS_PCT;
   const prev = state[lessonId]?.[stage];
@@ -150,7 +150,7 @@ export async function recordStageResult(lessonId: string, stage: number, pct: nu
   if (userId) {
     const uid = userId;
     await upsertRows(uid, { [lessonId]: { [stage]: rec } });
-    if (xp > 0) { try { await addXp(uid, xp, exerciseCount); } catch { /* ignore */ } }
+    // النقاط تُسجَّل مرة واحدة عبر learner-stats (recordRun) — لا نكرّرها هنا
   }
   return { passed, stars, firstPass: passed && !prev?.passedAt };
 }

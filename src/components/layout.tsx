@@ -5,13 +5,16 @@ import {
   Sparkles, BookMarked, MoreHorizontal, ChevronRight, Activity, Lock, Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGetStats, type UserStats } from "@/lib/api-hooks";
+import { type UserStats } from "@/lib/api-hooks";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot";
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
+import { useLearner, gainHearts, levelFor } from "@/lib/learner-stats";
+import { HeartsSheet, HeartIcon } from "@/components/hearts-ui";
+import { useRewardedAd } from "@/components/rewarded-ad";
 
 // ── Bottom nav: 5 items max ──
 const BOTTOM_NAV = [
@@ -288,8 +291,11 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { data: stats } = useGetStats();
   const { user, isLoading: authLoading, login, logout } = useAuth();
+  // مصدر واحد للأرقام في كل التطبيق (الشريط العلوي، القائمة الجانبية، "تقدّمي")
+  const learner = useLearner();
+  const lvl = levelFor(learner.data.xp);
+  const stats = { totalXp: learner.data.xp, streak: learner.streak, level: lvl.name } as unknown as UserStats;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // المساحة المرئية الفعلية (تتقلّص مع لوحة المفاتيح) — للشاشات الغامرة
@@ -297,8 +303,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const sharedProps = { location, stats, user, authLoading, login, logout };
 
-  // الجواهر للهيدر (تقريب من XP: كل 10 XP ≈ جوهرة، مبسّط)
-  const headerGems = stats ? Math.floor((stats.totalXp ?? 0) / 10) : 0;
+  // الشريط العلوي يقرأ من المصدر نفسه لصفحة "تقدّمي" (سلسلة · نقاط · قلوب)
+  const [heartsOpen, setHeartsOpen] = useState(false);
+  const { showAd, adElement } = useRewardedAd();
+  const xpLabel = learner.data.xp >= 10000 ? `${(learner.data.xp / 1000).toFixed(learner.data.xp >= 100000 ? 0 : 1)}k` : String(learner.data.xp);
 
   // صفحات "غامرة" تخفي الهيدر والشريط السفلي (التمارين، الاختبارات)
   const isImmersive = /^\/(u|jump|level-test|section-test|grammar)\//.test(location) ||
@@ -353,36 +361,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span style={{ fontWeight: 900, fontSize: 17, color: "hsl(var(--primary))", fontFamily: "'Outfit', sans-serif", letterSpacing: 0.3 }}>Owlio</span>
           </div>
 
-          {/* الإحصائيات المصغّرة (ستريك · جواهر · قلوب) */}
-          <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
-            {/* الستريك */}
-            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-              <span style={{ color: "#f97316", fontWeight: 900, fontSize: 13 }}>{stats?.streak ?? 0}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24">
+          {/* الإحصائيات المصغّرة (سلسلة الأيام · النقاط · القلوب) — بيانات حقيقية */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, direction: "ltr" }}>
+            {/* القلوب — تفتح نافذة الاستعادة */}
+            <button onClick={() => setHeartsOpen(true)} aria-label={`القلوب ${learner.hearts}`}
+              style={{ display: "flex", alignItems: "center", gap: 3, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
+              <HeartIcon size={17} filled={learner.hearts > 0} />
+              <span style={{ color: learner.hearts > 0 ? "#E11D48" : "#94A3B8", fontWeight: 900, fontSize: 13.5 }}>{learner.hearts}</span>
+            </button>
+            {/* النقاط */}
+            <div style={{ display: "flex", alignItems: "center", gap: 3 }} aria-label="النقاط">
+              <svg width="15" height="15" viewBox="0 0 24 24"><path d="M13.6 1.8 4.4 13.4c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l9.2-11.6c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z" fill="#F59E0B" /></svg>
+              <span style={{ color: "#D97706", fontWeight: 900, fontSize: 13.5 }}>{xpLabel}</span>
+            </div>
+            {/* سلسلة الأيام */}
+            <div style={{ display: "flex", alignItems: "center", gap: 2 }} aria-label="سلسلة الأيام">
+              <svg width="16" height="16" viewBox="0 0 24 24" style={{ opacity: learner.streak > 0 ? 1 : 0.4 }}>
                 <path d="M12 2 C12 6 8 8 8 13 C8 16 10 19 12 19 C14 19 16 16 16 13 C16 11 15 10 15 10 C15 13 13 14 13 12 C13 9 12 6 12 2 Z" fill="#f97316"/>
                 <path d="M12 19 C10.5 19 9.5 17 9.5 15 C9.5 17 11 18 12 18 C13 18 14.5 17 14.5 15 C14.5 17 13.5 19 12 19 Z" fill="#fbbf24"/>
               </svg>
-            </div>
-            {/* الجواهر */}
-            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-              <span style={{ color: "#0ea5e9", fontWeight: 900, fontSize: 13 }}>{headerGems}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24">
-                <path d="M6 3 H18 L22 9 L12 22 L2 9 Z" fill="#38bdf8" stroke="#0284c7" strokeWidth="1"/>
-                <path d="M6 3 L9 9 L12 22 L2 9 Z" fill="#7dd3fc" opacity="0.9"/>
-                <path d="M18 3 L15 9 L12 22 L22 9 Z" fill="#0ea5e9" opacity="0.7"/>
-              </svg>
-            </div>
-            {/* القلوب */}
-            <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-              <span style={{ color: "#ef4444", fontWeight: 900, fontSize: 13 }}>5</span>
-              <svg width="15" height="15" viewBox="0 0 24 24">
-                <path d="M12 21 C5 15 3 11 3 8 C3 5 5 3 8 3 C10 3 11 4.5 12 6 C13 4.5 14 3 16 3 C19 3 21 5 21 8 C21 11 19 15 12 21 Z" fill="#ef4444"/>
-              </svg>
+              <span style={{ color: learner.streak > 0 ? "#f97316" : "#94A3B8", fontWeight: 900, fontSize: 13.5 }}>{learner.streak}</span>
             </div>
           </div>
         </div>
       </header>
       )}
+
+      <HeartsSheet open={heartsOpen} hearts={learner.hearts} nextAt={learner.nextHeartAt}
+        onClose={() => setHeartsOpen(false)}
+        onAd={async () => { if (await showAd()) gainHearts(1); }} />
+      {adElement}
 
       {/* Mobile drawer */}
       <AnimatePresence>

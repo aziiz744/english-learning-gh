@@ -1,268 +1,217 @@
-import { useGetStats, useGetAchievements } from "@/lib/api-hooks";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Award, Zap, BookOpen, Target, ChevronLeft, MapPin, Flame, Star, Library, GraduationCap } from "lucide-react";
-import { Link } from "wouter";
-import { getVocabSummary } from "@/lib/vocab-stats";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Skeleton } from "@/components/ui/skeleton";
+import { useState } from "react";
+import { useLocation } from "wouter";
 import { motion } from "framer-motion";
+import { GRAMMAR_LESSONS } from "@/grammar";
+import { Owl } from "@/components/owl";
+import { StageTrack, StarIcon } from "@/components/grammar-ui";
+import { BoltIcon, FlameIcon, REWARD_CSS } from "@/components/reward-fx";
+import { useLearner, levelFor, dayKey, type DayRec } from "@/lib/learner-stats";
+import { useGrammarProgress, stagePassed, lessonStars, lessonCompleted } from "@/lib/grammar-progress";
+import { triggerLoginModal } from "@/lib/modal-state";
 
-const LEVEL_MAP: Record<string, string> = {
-  "Beginner": "مبتدئ A1",
-  "Elementary": "أساسي A2",
-  "Intermediate": "متوسط B1",
-  "Upper Intermediate": "متقدم B2",
-  "Advanced": "متمكن C1",
-  "Proficiency": "إتقان C2",
-};
+// ════════════════════════════════════════════════════════════════
+// تقدّمي — كل رقم هنا محسوب من بياناتك الفعلية:
+//   النقاط/الأسئلة/الدقّة/الكلمات/النشاط اليومي ← learner-stats
+//   المراحل والنجوم ← grammar-progress
+// (نفس المصدر الذي يقرأ منه الشريط العلوي، فالأرقام متطابقة دائماً)
+// ════════════════════════════════════════════════════════════════
 
-const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const BRAND = "#16B6C6";
+const DAYS_AR = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+const LESSON_COLORS: [string, string][] = [["#16B6C6", "#0E8A96"], ["#8B5CF6", "#6D3FD6"], ["#F59E0B", "#C97A06"]];
 
-export default function Dashboard() {
-  const { data: stats, isLoading: statsLoading } = useGetStats();
-  const vocab = getVocabSummary();
-  const { data: achievements, isLoading: achievementsLoading } = useGetAchievements();
-
-  const recentAchievements = achievements?.filter(a => a.isEarned).slice(0, 3) || [];
-
-  const today = new Date();
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(today.getDate() - 6 + i);
-    return DAYS_AR[d.getDay()];
-  });
-
-  return (
-    <>
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">أهلاً بك! 👋</h1>
-            <p className="text-muted-foreground mt-1">استمر في رحلتك نحو إتقان الإنجليزية</p>
-          </div>
-          {stats && stats.streak >= 3 && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="flex items-center gap-2 bg-orange-500/10 border border-orange-500/30 rounded-2xl px-4 py-2"
-            >
-              <Flame className="h-5 w-5 text-orange-400 fire-glow" />
-              <div className="text-right">
-                <div className="text-xs text-orange-400/70">سلسلة نشاط</div>
-                <div className="text-lg font-bold text-orange-400">{stats.streak} يوم 🔥</div>
-              </div>
-            </motion.div>
-          )}
-        </div>
-
-        {statsLoading ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
-          </div>
-        ) : stats ? (
-          <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-                <Card className="border-primary/20 bg-primary/5">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">إجمالي النقاط</CardTitle>
-                    <div className="p-1.5 bg-primary/10 rounded-lg">
-                      <Award className="h-4 w-4 text-primary" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl md:text-3xl font-bold text-primary truncate">{stats.totalXp.toLocaleString()}</div>
-                    <div className="text-xs text-muted-foreground mt-1">XP مكتسب</div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-                <Card className="border-orange-500/20 bg-orange-500/5">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">سلسلة الأيام</CardTitle>
-                    <div className="p-1.5 bg-orange-500/10 rounded-lg">
-                      <Flame className="h-4 w-4 text-orange-400" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-orange-400">{stats.streak}</div>
-                    <div className="text-xs text-muted-foreground mt-1">يوم متواصل</div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-                <Card className="border-blue-500/20 bg-blue-500/5">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">الدروس المكتملة</CardTitle>
-                    <div className="p-1.5 bg-blue-500/10 rounded-lg">
-                      <BookOpen className="h-4 w-4 text-blue-400" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-blue-400">{stats.lessonsCompleted}</div>
-                    <div className="text-xs text-muted-foreground mt-1">من أصل {stats.totalLessons} درس</div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                <Card className="border-green-500/20 bg-green-500/5">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">دقة الإجابات</CardTitle>
-                    <div className="p-1.5 bg-green-500/10 rounded-lg">
-                      <Target className="h-4 w-4 text-green-400" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-bold text-green-400">{stats.accuracy}%</div>
-                    <div className="text-xs text-muted-foreground mt-1">معدل الصحة</div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </div>
-
-            {/* ── بطاقة المفردات (الكلمات المتعلّمة والمراجعة) ── */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
-              <Card className="border-primary/20 overflow-hidden relative">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/8 to-transparent pointer-events-none" />
-                <CardContent className="p-5 relative">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="p-1.5 bg-primary/10 rounded-lg">
-                      <GraduationCap className="h-5 w-5 text-primary" />
-                    </div>
-                    <h3 className="font-bold text-base">رحلة مفرداتك</h3>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* الكلمات المتعلّمة */}
-                    <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-primary/5 border border-primary/15">
-                      <div className="text-4xl font-black text-primary">{vocab.learned}</div>
-                      <div className="text-xs text-muted-foreground mt-1.5 font-medium">كلمة تعلّمتها 🎓</div>
-                    </div>
-                    {/* الكلمات للمراجعة */}
-                    <Link href="/review">
-                      <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-orange-500/5 border border-orange-500/15 cursor-pointer hover:bg-orange-500/10 transition-colors h-full">
-                        <div className="text-4xl font-black text-orange-400">{vocab.review}</div>
-                        <div className="text-xs text-muted-foreground mt-1.5 font-medium flex items-center gap-1">
-                          <Library className="h-3 w-3" /> للمراجعة
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                  {vocab.review > 0 && (
-                    <Link href="/review">
-                      <button className="w-full mt-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
-                        <Library className="h-4 w-4" /> راجع كلماتك الصعبة
-                      </button>
-                    </Link>
-                  )}
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-              <Card className="col-span-1 md:col-span-2 lg:col-span-4">
-                <CardHeader>
-                  <CardTitle>نشاط الأسبوع</CardTitle>
-                  <CardDescription>نقاطك خلال الأيام السبعة الماضية</CardDescription>
-                </CardHeader>
-                <CardContent className="pl-2">
-                  <div className="h-[200px] w-full mt-4">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={stats.weeklyXp.map((xp, i) => ({ day: weekDays[i], xp }))}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                        <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))' }} fontSize={11} />
-                        <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))' }} fontSize={11} />
-                        <Tooltip
-                          cursor={{ fill: 'hsl(var(--muted))' }}
-                          contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', color: 'hsl(var(--foreground))' }}
-                          formatter={(v) => [`${v} XP`, 'النقاط']}
-                        />
-                        <Bar dataKey="xp" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} maxBarSize={48} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="col-span-1 md:col-span-2 lg:col-span-3">
-                <CardHeader>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Star className="h-4 w-4 text-yellow-400" />
-                    <CardTitle>المستوى الحالي</CardTitle>
-                  </div>
-                  <CardDescription>{LEVEL_MAP[stats.level] ?? stats.level}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-bold text-primary">{stats.currentLevelXp} XP</span>
-                      <span className="text-muted-foreground">{stats.nextLevelXp} XP</span>
-                    </div>
-                    <div className="relative">
-                      <Progress value={(stats.currentLevelXp / stats.nextLevelXp) * 100} className="h-4 rounded-full" />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-xs font-bold text-primary-foreground drop-shadow">
-                          {Math.round((stats.currentLevelXp / stats.nextLevelXp) * 100)}%
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pt-4">
-                      <Link href="/roadmap" className="w-full flex items-center justify-between p-4 rounded-xl bg-primary/10 hover:bg-primary hover:text-primary-foreground transition-all group border border-primary/20">
-                        <div className="flex items-center gap-3">
-                          <MapPin className="h-5 w-5 text-primary group-hover:text-primary-foreground" />
-                          <span className="font-semibold">واصل رحلتك</span>
-                        </div>
-                        <ChevronLeft className="h-5 w-5" />
-                      </Link>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </>
-        ) : null}
-
-        <div>
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-yellow-400" />
-            آخر الإنجازات
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {achievementsLoading ? (
-              [1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)
-            ) : recentAchievements.length > 0 ? (
-              recentAchievements.map((achievement, i) => (
-                <motion.div key={achievement.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.1 }}>
-                  <Card className="bg-card border-yellow-500/20 bg-yellow-500/5 hover-elevate cursor-default">
-                    <CardContent className="p-4 flex items-center gap-4">
-                      <div className="h-12 w-12 rounded-full bg-yellow-500/10 flex items-center justify-center text-2xl shrink-0 border border-yellow-500/20">
-                        {achievement.icon}
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-sm line-clamp-1">{achievement.name}</h3>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{achievement.description}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))
-            ) : (
-              <div className="col-span-3 text-center p-10 bg-muted/30 rounded-xl text-muted-foreground border border-dashed border-muted">
-                <div className="text-4xl mb-3">🏆</div>
-                <p className="font-medium">أكمل الدروس لتكسب الإنجازات!</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </>
-  );
+function card(extra: object = {}) {
+  return {
+    background: "hsl(var(--card))", borderRadius: 20, padding: "14px",
+    borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "hsl(var(--border))",
+    boxShadow: "0 4px 14px rgba(15,40,60,0.05)", ...extra,
+  } as const;
 }
 
-function Trophy({ className }: { className?: string }) {
-  return <Award className={className} />;
+function lastNDays(n: number) {
+  const out: { key: string; label: string; isToday: boolean }[] = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    out.push({ key: dayKey(d), label: i === 0 ? "اليوم" : DAYS_AR[d.getDay()], isToday: i === 0 });
+  }
+  return out;
+}
+
+export default function Dashboard() {
+  const [, setLocation] = useLocation();
+  const { data, streak, accuracy, signedIn } = useLearner();
+  const { progress } = useGrammarProgress();
+  const [allWords, setAllWords] = useState(false);
+
+  const lvl = levelFor(data.xp);
+  const lvlPct = lvl.to ? Math.min(100, ((data.xp - lvl.from) / (lvl.to - lvl.from)) * 100) : 100;
+  const days = lastNDays(7);
+  const week = days.map(d => ({ ...d, rec: data.daily[d.key] ?? ({ xp: 0, answered: 0, correct: 0 } as DayRec) }));
+  const weekXp = week.reduce((s, d) => s + d.rec.xp, 0);
+  const maxXp = Math.max(1, ...week.map(d => d.rec.xp));
+  const words = Object.entries(data.words);
+  const allStages = GRAMMAR_LESSONS.flatMap(l => (l.stages ?? []).map(s => ({ l, s })));
+  const stagesPassed = allStages.filter(({ l, s }) => stagePassed(progress, l.id, s.id)).length;
+  const starsTotal = GRAMMAR_LESSONS.reduce((s, l) => s + lessonStars(progress, l), 0);
+  const empty = data.sessions === 0 && stagesPassed === 0;
+
+  const stats = [
+    { icon: <BoltIcon size={22} />, value: data.xp.toLocaleString("en-US"), label: "نقطة XP", color: "#F59E0B" },
+    { icon: <FlameIcon size={22} flicker={streak > 0} />, value: `${streak}`, label: streak === 1 ? "يوم متتالٍ" : "أيام متتالية", sub: `أطول سلسلة: ${data.bestStreak}`, color: "#F97316" },
+    { icon: <span style={{ fontSize: 20 }}>🎯</span>, value: `${accuracy}%`, label: "دقّة الإجابات", sub: `${data.correct} صحيحة من ${data.answered}`, color: "#16a34a" },
+    { icon: <span style={{ fontSize: 20 }}>✅</span>, value: `${data.answered}`, label: "سؤالاً أجبت عليه", sub: `${data.sessions} جولة مكتملة`, color: BRAND },
+  ];
+
+  return (
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: "8px 4px 40px", direction: "rtl" }}>
+      <style>{REWARD_CSS}</style>
+      {/* ── الرأس + المستوى ── */}
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+        style={{ position: "relative", overflow: "hidden", borderRadius: 24, padding: "16px 16px 14px", margin: "8px 0 14px",
+          background: `linear-gradient(135deg, ${BRAND} 0%, #0e8a96 55%, #0b6f7a 100%)`, boxShadow: `0 10px 30px ${BRAND}40`, color: "#fff" }}>
+        <div style={{ position: "absolute", width: 150, height: 150, borderRadius: "50%", background: "rgba(255,255,255,0.08)", left: -40, top: -60 }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, position: "relative" }}>
+          <Owl mood={empty ? "wave" : "idle"} size={70} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85 }}>تقدّمي</div>
+            <div style={{ fontSize: 22, fontWeight: 900 }}>مستواك: {lvl.name}</div>
+            <div style={{ fontSize: 12.5, opacity: 0.85 }}>
+              {lvl.to ? `${(lvl.to - data.xp).toLocaleString("en-US")} XP للوصول إلى «${lvl.nextName}»` : "وصلت لأعلى مستوى 🏆"}
+            </div>
+          </div>
+        </div>
+        <div style={{ position: "relative", marginTop: 12, height: 10, borderRadius: 5, background: "rgba(255,255,255,0.25)", overflow: "hidden" }}>
+          <motion.div initial={{ width: 0 }} animate={{ width: `${lvlPct}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            style={{ height: "100%", borderRadius: 5, background: "linear-gradient(90deg,#FFE27A,#FFC531)" }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 800, opacity: 0.85, marginTop: 5, direction: "ltr" }}>
+          <span>{data.xp.toLocaleString("en-US")} XP</span>
+          <span>{lvl.to ? `${lvl.to.toLocaleString("en-US")} XP` : ""}</span>
+        </div>
+      </motion.div>
+
+      {/* ── الزائر: احفظ تقدّمك ── */}
+      {!signedIn && (
+        <button onClick={() => triggerLoginModal()}
+          style={{ ...card({ padding: "11px 14px", marginBottom: 14 }), width: "100%", display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "right", direction: "rtl" }}>
+          <span style={{ fontSize: 20 }}>☁️</span>
+          <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800, color: "hsl(var(--foreground))" }}>تقدّمك محفوظ على هذا الجهاز فقط — سجّل دخولك ليُحفظ في حسابك</span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: BRAND }}>دخول ←</span>
+        </button>
+      )}
+
+      {empty ? (
+        /* ── لا نشاط بعد ── */
+        <div style={{ ...card({ padding: "26px 18px" }), textAlign: "center" }}>
+          <div style={{ fontSize: 18, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 6 }}>لم تبدأ بعد</div>
+          <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", margin: "0 0 16px", lineHeight: 1.7 }}>
+            أكمل أول جولة تدريب وستظهر هنا نقاطك ودقّتك وسلسلة أيامك والكلمات التي تعلّمتها.
+          </p>
+          <button onClick={() => setLocation("/")}
+            style={{ padding: "13px 26px", borderRadius: 16, background: BRAND, color: "#fff", border: "none", fontWeight: 900, fontSize: 15.5, cursor: "pointer", boxShadow: "0 4px 0 #0E8A96" }}>
+            ابدأ أول درس ←
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* ── البطاقات الأربع ── */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+            {stats.map((st, i) => (
+              <motion.div key={st.label} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.06 }}
+                style={card({ borderColor: `${st.color}40` })}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ width: 38, height: 38, borderRadius: 12, background: `${st.color}18`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{st.icon}</span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: st.color, lineHeight: 1.1, direction: "ltr", textAlign: "right" }}>{st.value}</div>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "hsl(var(--foreground))" }}>{st.label}</div>
+                  </div>
+                </div>
+                {st.sub && <div style={{ fontSize: 11.5, color: "hsl(var(--muted-foreground))", marginTop: 7, fontWeight: 700 }}>{st.sub}</div>}
+              </motion.div>
+            ))}
+          </div>
+
+          {/* ── نشاط آخر 7 أيام ── */}
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} style={card({ marginBottom: 14 })}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>نشاط آخر 7 أيام</span>
+              <span style={{ fontSize: 12.5, fontWeight: 800, color: "#D97706", direction: "ltr" }}>{weekXp} XP</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, alignItems: "end", height: 120, direction: "ltr" }}>
+              {week.map((d, i) => (
+                <div key={d.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", gap: 5 }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 800, color: d.rec.xp ? "hsl(var(--foreground))" : "transparent" }}>{d.rec.xp}</span>
+                  <motion.div initial={{ height: 0 }} animate={{ height: `${d.rec.xp ? Math.max(8, (d.rec.xp / maxXp) * 78) : 4}%` }}
+                    transition={{ delay: 0.3 + i * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    style={{ height: `${d.rec.xp ? Math.max(8, (d.rec.xp / maxXp) * 78) : 4}%`, width: "100%", maxWidth: 30, borderRadius: 8,
+                      background: d.rec.xp ? (d.isToday ? "linear-gradient(180deg,#FFC531,#F59E0B)" : `linear-gradient(180deg,${BRAND},#0E8A96)`) : "hsl(var(--border))" }} />
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, marginTop: 6, direction: "ltr" }}>
+              {week.map(d => (
+                <span key={d.key} style={{ fontSize: 10.5, fontWeight: d.isToday ? 900 : 700, textAlign: "center", color: d.isToday ? "#D97706" : "hsl(var(--muted-foreground))" }}>{d.label}</span>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* ── مسار القواعد ── */}
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32 }} style={card({ marginBottom: 14 })}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>مسار القواعد</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12.5, fontWeight: 800, color: "hsl(var(--muted-foreground))" }}>
+                {stagesPassed}/{allStages.length} مراحل · <StarIcon size={14} /> {starsTotal}
+              </span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {GRAMMAR_LESSONS.map((l, i) => {
+                const [c, cd] = LESSON_COLORS[i % LESSON_COLORS.length];
+                const done = lessonCompleted(progress, l);
+                return (
+                  <button key={l.id} onClick={() => setLocation(`/grammar/${l.id}`)}
+                    style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "right", direction: "rtl" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                      <span style={{ fontSize: 18 }}>{l.emoji}</span>
+                      <span style={{ fontSize: 14.5, fontWeight: 900, color: "hsl(var(--foreground))", flex: 1 }}>{l.title}</span>
+                      {done && <span style={{ fontSize: 11, fontWeight: 900, color: "#92400E", background: "linear-gradient(135deg,#FDE68A,#FBBF24)", padding: "2px 8px", borderRadius: 999 }}>مكتملة</span>}
+                    </div>
+                    <StageTrack lesson={l} progress={progress} color={c} dark={cd} compact />
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+
+          {/* ── الكلمات المكتسبة ── */}
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }} style={card()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>🔤 كلمات تعلّمتها</span>
+              <span style={{ fontSize: 13, fontWeight: 900, color: BRAND }}>{words.length}</span>
+            </div>
+            {words.length === 0 ? (
+              <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", margin: 0 }}>الكلمة تُضاف هنا حين تجيب جملتها إجابة صحيحة.</p>
+            ) : (
+              <>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
+                  {(allWords ? words : words.slice(-24)).map(([en, ar]) => (
+                    <span key={en} style={{ background: "hsl(var(--muted) / 0.6)", borderRadius: 11, padding: "5px 10px", fontSize: 12.5 }}>
+                      <b style={{ color: "hsl(var(--foreground))", direction: "ltr", display: "inline-block" }}>{en}</b>
+                      <span style={{ color: "hsl(var(--muted-foreground))" }}> — {ar}</span>
+                    </span>
+                  ))}
+                </div>
+                {words.length > 24 && (
+                  <button onClick={() => setAllWords(v => !v)}
+                    style={{ marginTop: 10, background: "none", border: "none", color: BRAND, fontWeight: 900, fontSize: 13, cursor: "pointer" }}>
+                    {allWords ? "عرض أقل" : `عرض الكل (${words.length})`}
+                  </button>
+                )}
+              </>
+            )}
+          </motion.div>
+        </>
+      )}
+    </div>
+  );
 }

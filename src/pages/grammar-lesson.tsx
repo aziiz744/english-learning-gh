@@ -15,6 +15,9 @@ import { GRAMMAR_LESSONS } from "@/grammar";
 import { PASS_PCT, starsFor } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
+import { useLearner, loseHeart, gainHearts, currentHearts, recordRun } from "@/lib/learner-stats";
+import { OutOfHearts } from "@/components/hearts-ui";
+import { useRewardedAd } from "@/components/rewarded-ad";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
@@ -140,7 +143,14 @@ export default function GrammarLessonPage() {
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
-  const [hearts, setHearts] = useState(3); // القلوب (3 محاولات)
+  // القلوب مشتركة على مستوى التطبيق (5) — مربوطة بالشريط العلوي وبحساب المستخدم
+  const learner = useLearner();
+  const hearts = learner.hearts;
+  const { showAd, adElement } = useRewardedAd();
+  // نفاد القلوب: أين نكمل بعد الحصول على قلب (-1 = لم تبدأ الجولة بعد)
+  const [resumeIdx, setResumeIdx] = useState<number | null>(null);
+  const [pendingStart, setPendingStart] = useState<null | { kind: "stage"; id: number } | { kind: "free" } | { kind: "lesson" }>(null);
+  const [heartsOut, setHeartsOut] = useState(false);
   const [streak, setStreak] = useState(0);       // إجابات صحيحة متتالية
   const [bestStreak, setBestStreak] = useState(0);
   const [xp, setXp] = useState(0);               // نقاط الجولة: 10 لكل صحيحة، 15 ضمن سلسلة
@@ -156,6 +166,7 @@ export default function GrammarLessonPage() {
     const tot = (practiceExercises ?? lesson.exercises).length || 1;
     const pct = Math.round((correctCount / tot) * 100);
     const t = window.setTimeout(() => (pct >= PASS_PCT ? playVictory() : playGoodTry()), 250);
+    recordRun({ xp, answered: tot, correct: correctCount, words: learnedWords });
     if (stageId !== null) {
       const wasDone = lessonCompleted(progress, lesson);
       const passed = pct >= PASS_PCT;
@@ -164,14 +175,6 @@ export default function GrammarLessonPage() {
       recordStageResult(lesson.id, stageId, pct, xp, tot);
     }
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
-
-  // نفاد القلوب داخل مرحلة = محاولة غير ناجحة تُسجّل
-  useEffect(() => {
-    if (phase !== "failed" || !lesson || stageId === null) return;
-    const tot = (practiceExercises ?? lesson.exercises).length || 1;
-    recordStageResult(lesson.id, stageId, Math.min(PASS_PCT - 1, Math.round((correctCount / tot) * 100)), 0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -193,13 +196,15 @@ export default function GrammarLessonPage() {
   const total = activeExercises.length;
 
   const resetRun = () => {
-    setIdx(0); setCorrectCount(0); setLearnedWords([]); setHearts(3);
+    setIdx(0); setCorrectCount(0); setLearnedWords([]);
+    setResumeIdx(null); setHeartsOut(false);
     setStreak(0); setBestStreak(0); setXp(0); setStageOutcome(null);
     setMissed([]); setReviewMode(false); setReviewQueue([]);
   };
 
   // ابدأ التمارين (من زر الشرح): المرحلة المختارة، أو جولة الدرس العادية
   const startLessonRun = () => {
+    if (needHearts({ kind: "lesson" })) return;
     resetRun();
     if (stageId !== null && lesson.stages) {
       const st = lesson.stages.find(x => x.id === stageId)!;
@@ -216,10 +221,18 @@ export default function GrammarLessonPage() {
     setPhase("practice");
   };
 
+  // لا قلوب = شاشة نفاد القلوب قبل البدء (ثم تبدأ الجولة المطلوبة بعد الإعلان/الانتظار)
+  const needHearts = (start: NonNullable<typeof pendingStart>) => {
+    if (currentHearts() > 0) return false;
+    setPendingStart(start); setResumeIdx(-1); setPhase("failed");
+    return true;
+  };
+
   // ابدأ مرحلة: أول مرة في المرحلة الأولى نعرض الشرح قبلها
   const startStage = (id: number) => {
     const st = lesson.stages?.find(x => x.id === id);
     if (!st) return;
+    if (needHearts({ kind: "stage", id })) return;
     setStageId(id);
     resetRun();
     const neverTried = !(progress[lesson.id]?.[1]?.attempts);
@@ -231,6 +244,7 @@ export default function GrammarLessonPage() {
 
   // تدريب حر بلا نهاية (لا يؤثّر على المراحل)
   const startExtraPractice = () => {
+    if (needHearts({ kind: "free" })) return;
     setStageId(null);
     resetRun();
     setPracticeExercises(generateExercises(toBeBank, 10));
@@ -394,39 +408,41 @@ export default function GrammarLessonPage() {
 
   // ═══════════ مرحلة نفاد القلوب ═══════════
   if (phase === "failed") {
+    const started = resumeIdx !== null && resumeIdx >= 0;
+    // الانسحاب: تُسجَّل الجولة كما هي (ما أُجيب حتى الآن) ومحاولة غير ناجحة للمرحلة
+    const abandon = () => {
+      if (started) {
+        recordRun({ xp, answered: resumeIdx!, correct: correctCount, words: learnedWords });
+        if (stageId !== null) recordStageResult(lesson.id, stageId, Math.min(PASS_PCT - 1, Math.round((correctCount / total) * 100)));
+      }
+      setPendingStart(null); setResumeIdx(null); setHeartsOut(false);
+      backToHub();
+    };
+    // المتابعة بعد الحصول على قلب
+    const resume = () => {
+      setHeartsOut(false);
+      if (!started) {
+        const p = pendingStart; setPendingStart(null); setResumeIdx(null);
+        if (p?.kind === "stage") startStage(p.id);
+        else if (p?.kind === "free") startExtraPractice();
+        else startLessonRun();
+        return;
+      }
+      const at = resumeIdx!;
+      setResumeIdx(null);
+      if (at >= total) {
+        if (missed.length) { setReviewQueue(missed.map(e => (e.options ? { ...e, options: [...e.options].sort(() => Math.random() - 0.5) } : e))); setPhase("review"); }
+        else setPhase("done");
+      } else { setIdx(at); setPhase("practice"); }
+    };
     return (
-      <div style={{
-        maxWidth: 560, margin: "0 auto", padding: "16px", width: "100%",
-        height: "100%", flex: 1, minHeight: 0,
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
-      }}>
-        <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
-            <Owl mood="sad" size={120} bounce />
-          </div>
-          <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>نفدت قلوبك!</h1>
-          <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 24, maxWidth: 300, lineHeight: 1.7 }}>
-            لا بأس — التعلّم بالأخطاء. راجع الشرح وحاول مرّة أخرى، ستتقنها هذه المرّة! 💪
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 320 }}>
-            <button onClick={restartLesson}
-              style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-              📘 راجع وحاول مجدداً
-            </button>
-            {stageId !== null && (
-              <button onClick={() => startStage(stageId)}
-                style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 15, cursor: "pointer",
-                  borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "hsl(var(--border))" }}>
-                ⟲ أعد المرحلة مباشرة
-              </button>
-            )}
-            <button onClick={backToHub}
-              style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-              {hasStages ? "رجوع للمراحل" : "رجوع للقواعد"}
-            </button>
-          </div>
-        </motion.div>
-      </div>
+      <>
+        <OutOfHearts hearts={hearts} nextAt={learner.nextHeartAt} started={started}
+          onAd={async () => { if (await showAd()) gainHearts(1); }}
+          onContinue={resume}
+          onBack={abandon} />
+        {adElement}
+      </>
     );
   }
 
@@ -547,16 +563,13 @@ export default function GrammarLessonPage() {
       hearts={hearts}
       streak={streak}
       onBack={backToHub}
-      onWrong={() => !reviewMode && setHearts(h => {
-        const next = Math.max(0, h - 1);
-        if (next === 0) setTimeout(() => setPhase("failed"), 1200); // مهلة ليشوف التصحيح
-        return next;
-      })}
+      onWrong={() => { if (!reviewMode && loseHeart() === 0) setHeartsOut(true); }}
       onNext={(wasCorrect) => {
         const nextStreak = wasCorrect ? streak + 1 : 0;
         setStreak(nextStreak);
         setBestStreak(b => Math.max(b, nextStreak));
-        if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
+        // الكلمة تُحتسب "مكتسبة" فقط حين تُجاب جملتها صحيحاً
+        if (wasCorrect && ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
 
         if (reviewMode) {
           // المراجعة: الصحيح يتقدّم (+5)، والخطأ يعود لآخر القائمة مرة أخرى
@@ -572,6 +585,8 @@ export default function GrammarLessonPage() {
         if (wasCorrect) { setCorrectCount(c => c + 1); setXp(x => x + xpFor(nextStreak)); }
         const allMissed = wasCorrect ? missed : [...missed, ex];
         if (!wasCorrect) setMissed(allMissed);
+        // نفدت القلوب بهذا الخطأ: شاشة النفاد، ونكمل لاحقاً من السؤال التالي
+        if (heartsOut) { setResumeIdx(idx + 1); setPhase("failed"); return; }
         if (idx >= total - 1) {
           if (allMissed.length) { setReviewQueue(allMissed.map(reshuffle)); setPhase("review"); }
           else setPhase("done");
@@ -687,17 +702,11 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
           </motion.div>
         </div>
         {/* القلوب — بلون الشريط نفسه */}
-        <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-          {[0, 1, 2].map(i => (
-            <motion.span key={i}
-              initial={false}
-              animate={i < hearts ? { scale: 1 } : { scale: [1, 1.25, 0.9, 1] }}
-              transition={{ duration: 0.4 }}
-              style={{ display: "flex" }}>
-              <Heart filled={i < hearts} size={20} color={primary} />
-            </motion.span>
-          ))}
-        </div>
+        <motion.div key={hearts} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 14 }}
+          style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, direction: "ltr" }}>
+          <Heart filled={hearts > 0} size={22} color={primary} />
+          <span style={{ fontSize: 16, fontWeight: 900, color: hearts > 0 ? primary : "hsl(var(--muted-foreground))", minWidth: 10 }}>{hearts}</span>
+        </motion.div>
       </div>
       {isReview && (
         <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
