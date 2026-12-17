@@ -70,7 +70,7 @@ function normalize(s: string): string {
   return s.toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
 }
 
-type Phase = "intro" | "practice" | "done";
+type Phase = "intro" | "practice" | "done" | "failed";
 
 export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
@@ -81,6 +81,7 @@ export default function GrammarLessonPage() {
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
+  const [hearts, setHearts] = useState(3); // القلوب (3 محاولات)
   // التمارين الحالية: الثابتة (أول مرّة) أو المولّدة (التدريب الإضافي)
   const [practiceExercises, setPracticeExercises] = useState<GrammarExercise[] | null>(null);
   const [isExtraPractice, setIsExtraPractice] = useState(false);
@@ -109,6 +110,7 @@ export default function GrammarLessonPage() {
     setIdx(0);
     setCorrectCount(0);
     setLearnedWords([]);
+    setHearts(3);
     setPhase("practice");
   };
 
@@ -120,6 +122,7 @@ export default function GrammarLessonPage() {
     setIdx(0);
     setCorrectCount(0);
     setLearnedWords([]);
+    setHearts(3);
   };
 
   // ═══════════ مرحلة الشرح ═══════════
@@ -200,6 +203,35 @@ export default function GrammarLessonPage() {
     );
   }
 
+  // ═══════════ مرحلة نفاد القلوب ═══════════
+  if (phase === "failed") {
+    return (
+      <div style={{
+        maxWidth: 560, margin: "0 auto", padding: "16px", width: "100%",
+        height: "100%", flex: 1, minHeight: 0,
+        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center",
+      }}>
+        <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
+          <div style={{ fontSize: 68, marginBottom: 14 }}>💙</div>
+          <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 8 }}>نفدت قلوبك!</h1>
+          <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 24, maxWidth: 300, lineHeight: 1.7 }}>
+            لا بأس — التعلّم بالأخطاء. راجع الشرح وحاول مرّة أخرى، ستتقنها هذه المرّة! 💪
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 320 }}>
+            <button onClick={restartLesson}
+              style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
+              📘 راجع وحاول مجدداً
+            </button>
+            <button onClick={() => setLocation("/")}
+              style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
+              رجوع للقواعد
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   // ═══════════ مرحلة النتيجة ═══════════
   if (phase === "done") {
     const pct = Math.round((correctCount / total) * 100);
@@ -269,7 +301,13 @@ export default function GrammarLessonPage() {
       total={total}
       primary={primary}
       isExtra={isExtraPractice}
+      hearts={hearts}
       onBack={() => setLocation("/")}
+      onWrong={() => setHearts(h => {
+        const next = Math.max(0, h - 1);
+        if (next === 0) setTimeout(() => setPhase("failed"), 1200); // مهلة ليشوف التصحيح
+        return next;
+      })}
       onNext={(wasCorrect) => {
         if (wasCorrect) setCorrectCount(c => c + 1);
         if (ex.vocab) setLearnedWords(w => w.find(x => x.en === ex.vocab!.en) ? w : [...w, ex.vocab!]);
@@ -283,9 +321,9 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean;
-  onNext: (wasCorrect: boolean) => void; onBack: () => void;
+function ExercisePractice({ ex, idx, total, primary, isExtra, hearts, onNext, onWrong, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; hearts: number;
+  onNext: (wasCorrect: boolean) => void; onWrong: () => void; onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -319,7 +357,8 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
     setIsCorrect(ok);
     setWasClose(result === "close");
     setChecked(true);
-    if (ok) playCorrect(); else playWrong();
+    if (ok) { playCorrect(); }
+    else { playWrong(); onWrong(); } // ينقص قلب (close لا ينقص — خطأ إملائي بسيط)
   };
 
   const canCheck =
@@ -338,16 +377,26 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, onNext, onBack }: 
       display: "flex", flexDirection: "column", overflow: "hidden",
       width: "100%",
     }}>
-      {/* شريط التقدّم */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 16px", flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer" }}>✕</button>
-        <div style={{ flex: 1, height: 8, background: "hsl(var(--muted))", borderRadius: 4, overflow: "hidden" }}>
-          <motion.div animate={{ width: `${((idx) / total) * 100}%` }} style={{ height: "100%", background: primary, borderRadius: 4 }} />
+      {/* الشريط العلوي: إلغاء + شريط التقدّم + القلوب */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "4px 0 14px", flexShrink: 0 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", fontSize: 22, color: "hsl(var(--muted-foreground))", cursor: "pointer", lineHeight: 1, padding: 0 }}>✕</button>
+        <div style={{ flex: 1, height: 10, background: "hsl(var(--muted))", borderRadius: 5, overflow: "hidden" }}>
+          <motion.div animate={{ width: `${((idx) / total) * 100}%` }} transition={{ ease: "easeOut" }} style={{ height: "100%", background: primary, borderRadius: 5 }} />
         </div>
-        <span style={{ fontSize: 13, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{idx + 1}/{total}</span>
+        {/* القلوب الزرقاء */}
+        <div style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
+          {[0, 1, 2].map(i => (
+            <motion.span key={i}
+              animate={i >= hearts ? { scale: [1, 0.8, 1], opacity: 0.3 } : { scale: 1, opacity: 1 }}
+              transition={{ duration: 0.3 }}
+              style={{ fontSize: 17, lineHeight: 1, filter: i >= hearts ? "grayscale(1)" : "none" }}>
+              {i < hearts ? "💙" : "🤍"}
+            </motion.span>
+          ))}
+        </div>
       </div>
       {isExtra && (
-        <div style={{ textAlign: "center", marginTop: -14, marginBottom: 14 }}>
+        <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
           <span style={{ fontSize: 11, fontWeight: 700, color: primary, background: `${primary}15`, padding: "3px 12px", borderRadius: 12 }}>
             💪 تدريب إضافي — جمل جديدة
           </span>
