@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type CSSProperties } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties } from "react";
 import { useParams, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { getLesson } from "@/grammar";
@@ -18,6 +18,8 @@ import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screen
 import { useLearner, loseHeart, gainHearts, currentHearts, recordRun } from "@/lib/learner-stats";
 import { OutOfHearts } from "@/components/hearts-ui";
 import { useRewardedAd } from "@/components/rewarded-ad";
+import { CoachBubble } from "@/components/coach-bubble";
+import { classifyMistake, onMistake, decide, newCoachState, startLowHeartsMsg, type CoachMsg } from "@/grammar/coach";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
@@ -151,6 +153,10 @@ export default function GrammarLessonPage() {
   const [resumeIdx, setResumeIdx] = useState<number | null>(null);
   const [pendingStart, setPendingStart] = useState<null | { kind: "stage"; id: number } | { kind: "free" } | { kind: "lesson" }>(null);
   const [heartsOut, setHeartsOut] = useState(false);
+  // مدرّب البومة: حالة الجولة + الفقاعة الظاهرة الآن
+  const [coach, setCoach] = useState(newCoachState);
+  const [coachMsg, setCoachMsg] = useState<CoachMsg | null>(null);
+  const closeCoach = useCallback(() => setCoachMsg(null), []);
   const [streak, setStreak] = useState(0);       // إجابات صحيحة متتالية
   const [bestStreak, setBestStreak] = useState(0);
   const [xp, setXp] = useState(0);               // نقاط الجولة: 10 لكل صحيحة، 15 ضمن سلسلة
@@ -198,6 +204,7 @@ export default function GrammarLessonPage() {
   const resetRun = () => {
     setIdx(0); setCorrectCount(0); setLearnedWords([]);
     setResumeIdx(null); setHeartsOut(false);
+    setCoach(newCoachState()); setCoachMsg(null);
     setStreak(0); setBestStreak(0); setXp(0); setStageOutcome(null);
     setMissed([]); setReviewMode(false); setReviewQueue([]);
   };
@@ -219,6 +226,17 @@ export default function GrammarLessonPage() {
     }
     setIsExtraPractice(false);
     setPhase("practice");
+    primeCoach();
+  };
+
+  // تبدأ الجولة بقلبين أو أقل: البومة تنبّه قبل أول سؤال (مرة واحدة)
+  const primeCoach = () => {
+    const h = currentHearts();
+    if (h > 0 && h <= 2) {
+      const m = startLowHeartsMsg(h);
+      setCoach(c => ({ ...c, shown: [...c.shown, "hearts-2", ...(h <= 1 ? ["hearts-1"] : [])] }));
+      setCoachMsg(m);
+    }
   };
 
   // لا قلوب = شاشة نفاد القلوب قبل البدء (ثم تبدأ الجولة المطلوبة بعد الإعلان/الانتظار)
@@ -240,6 +258,7 @@ export default function GrammarLessonPage() {
     setPracticeExercises(generateStage(toBeBank, st, lesson.exercises));
     setIsExtraPractice(false);
     setPhase("practice");
+    primeCoach();
   };
 
   // تدريب حر بلا نهاية (لا يؤثّر على المراحل)
@@ -250,6 +269,7 @@ export default function GrammarLessonPage() {
     setPracticeExercises(generateExercises(toBeBank, 10));
     setIsExtraPractice(true);
     setPhase("practice");
+    primeCoach();
   };
 
   // الرجوع: داخل الدروس ذات المراحل نعود لشاشة المراحل
@@ -433,7 +453,7 @@ export default function GrammarLessonPage() {
       if (at >= total) {
         if (missed.length) { setReviewQueue(missed.map(e => (e.options ? { ...e, options: [...e.options].sort(() => Math.random() - 0.5) } : e))); setPhase("review"); }
         else setPhase("done");
-      } else { setIdx(at); setPhase("practice"); }
+      } else { setIdx(at); setPhase("practice"); primeCoach(); }
     };
     return (
       <>
@@ -552,6 +572,8 @@ export default function GrammarLessonPage() {
   const reshuffle = (e: GrammarExercise): GrammarExercise =>
     e.options ? { ...e, options: [...e.options].sort(() => Math.random() - 0.5) } : e;
   return (
+    <>
+    <CoachBubble msg={phase === "practice" ? coachMsg : null} onClose={closeCoach} />
     <ExercisePractice
       key={reviewMode ? `r${idx}` : idx}
       ex={ex}
@@ -563,7 +585,13 @@ export default function GrammarLessonPage() {
       hearts={hearts}
       streak={streak}
       onBack={backToHub}
-      onWrong={() => { if (!reviewMode && loseHeart() === 0) setHeartsOut(true); }}
+      holdFocus={!!coachMsg && !coachMsg.autoHide}
+      onWrong={(answer) => {
+        if (reviewMode) return;                       // المراجعة لا تُنقص القلوب ولا تُظهر نصائح
+        const left = loseHeart();
+        if (left === 0) { setHeartsOut(true); return; }
+        setCoach(c => onMistake(c, classifyMistake(ex, answer), left));
+      }}
       onNext={(wasCorrect) => {
         const nextStreak = wasCorrect ? streak + 1 : 0;
         setStreak(nextStreak);
@@ -590,18 +618,25 @@ export default function GrammarLessonPage() {
         if (idx >= total - 1) {
           if (allMissed.length) { setReviewQueue(allMissed.map(reshuffle)); setPhase("review"); }
           else setPhase("done");
-        } else setIdx(i => i + 1);
+        } else {
+          const d = decide(coach, idx + 1, nextStreak, wasCorrect);
+          setCoach(d.state);
+          if (d.msg) setCoachMsg(d.msg);
+          setIdx(i => i + 1);
+        }
       }}
     />
+    </>
   );
 }
 
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, streak, onNext, onWrong, onBack }: {
+function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, streak, holdFocus = false, onNext, onWrong, onBack }: {
   ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean; hearts: number; streak: number;
-  onNext: (wasCorrect: boolean) => void; onWrong: () => void; onBack: () => void;
+  holdFocus?: boolean;   // فقاعة البومة ظاهرة: لا نفتح لوحة المفاتيح خلفها
+  onNext: (wasCorrect: boolean) => void; onWrong: (userAnswer: string) => void; onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -618,11 +653,12 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
 
   // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
+  // (ينتظر إغلاق فقاعة البومة إن كانت ظاهرة، ثم يفتح لوحة المفاتيح)
   useEffect(() => {
-    if (!isTyping) return;
+    if (!isTyping || holdFocus) return;
     const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
     return () => clearTimeout(t);
-  }, [isTyping]);
+  }, [isTyping, holdFocus]);
 
   const shuffledWords = useMemo(
     () => ex.words ? [...ex.words].sort(() => Math.random() - 0.5) : [],
@@ -653,7 +689,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
       playCorrect(streak + 1);
       hapticSuccess();
     } else {
-      playWrong(); hapticError(); onWrong(); // ينقص قلب (close لا ينقص — خطأ إملائي بسيط)
+      playWrong(); hapticError(); onWrong(userAnswer); // ينقص قلب + يحدّد نوع الخطأ لنصيحة البومة (close لا ينقص)
     }
   };
 

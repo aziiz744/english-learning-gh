@@ -36,7 +36,7 @@ export function formatCountdown(msLeft: number): string {
 
 function HeartsRow({ hearts, size = 30 }: { hearts: number; size?: number }) {
   return (
-    <div style={{ display: "flex", justifyContent: "center", gap: 6, direction: "ltr" }}>
+    <div style={{ display: "flex", justifyContent: "center", gap: 6, direction: "rtl" }}>
       {Array.from({ length: MAX_HEARTS }, (_, i) => (
         <motion.span key={i} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.05 * i, type: "spring", stiffness: 420, damping: 16 }}>
           <HeartIcon size={size} filled={i < hearts} />
