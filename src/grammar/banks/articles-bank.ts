@@ -5,6 +5,7 @@ import type { GeneratorBank } from "../gen-core";
 //  كل كلمة معها: جنسها في العربي (هذا/هذه)، جمعها، وهل تبدأ بصوت متحرّك.
 //  «الصوت لا الحرف»: hour / honest (h صامتة) → an ، university / uniform / useful (يو) → a
 //  كل الصفات مربوطة بأسماء محدّدة تناسبها (لا «تفاحة فارغة» ولا «جزيرة جديدة»).
+//  الجمع العربي «للعدّ» لا اسم الجنس: هذه بصلات (لا «هذه بصل» = بصل كمادّة)
 // ════════════════════════════════════════════════════════════════
 
 export type ArtKind = "thing" | "animal";
@@ -57,7 +58,7 @@ export const ARTICLE_DATA: ArticleData = {
     N("table", "طاولة", "f", "tables", "طاولات"),
     N("chair", "كرسي", "m", "chairs", "كراسي"),
     N("cup", "كوب", "m", "cups", "أكواب"),
-    N("banana", "موزة", "f", "bananas", "موز"),
+    N("banana", "موزة", "f", "bananas", "موزات"),
     N("window", "نافذة", "f", "windows", "نوافذ"),
     N("door", "باب", "m", "doors", "أبواب"),
     N("ball", "كرة", "f", "balls", "كرات"),
@@ -69,19 +70,19 @@ export const ARTICLE_DATA: ArticleData = {
     N("horse", "حصان", "m", "horses", "خيول", "animal"),
     N("bird", "طائر", "m", "birds", "طيور", "animal"),
     // ── صوت متحرّك → an ──
-    N("apple", "تفاحة", "f", "apples", "تفاح"),
-    N("egg", "بيضة", "f", "eggs", "بيض"),
-    N("orange", "برتقالة", "f", "oranges", "برتقال"),
+    N("apple", "تفاحة", "f", "apples", "تفاحات"),
+    N("egg", "بيضة", "f", "eggs", "بيضات"),
+    N("orange", "برتقالة", "f", "oranges", "برتقالات"),
     N("umbrella", "مظلّة", "f", "umbrellas", "مظلّات"),
     N("oven", "فرن", "m", "ovens", "أفران"),
-    N("onion", "بصلة", "f", "onions", "بصل"),
+    N("onion", "بصلة", "f", "onions", "بصلات"),
     N("island", "جزيرة", "f", "islands", "جزر"),
     N("airport", "مطار", "m", "airports", "مطارات"),
     N("office", "مكتب", "m", "offices", "مكاتب"),
     N("apartment", "شقّة", "f", "apartments", "شقق"),
     N("envelope", "ظرف", "m", "envelopes", "ظروف"),
     N("eraser", "ممحاة", "f", "erasers", "مماحٍ"),
-    N("ant", "نملة", "f", "ants", "نمل", "animal"),
+    N("ant", "نملة", "f", "ants", "نملات", "animal"),
     N("elephant", "فيل", "m", "elephants", "فيلة", "animal"),
     N("owl", "بومة", "f", "owls", "بوم", "animal"),
     N("eagle", "نسر", "m", "eagles", "نسور", "animal"),

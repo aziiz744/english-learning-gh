@@ -40,7 +40,7 @@ export interface GrammarExercise {
   strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
@@ -48,7 +48,7 @@ export interface GrammarExercise {
     compound?: "we" | "you" | "they";
     err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"
       | "subj" | "poss" | "apos" | "arg" | "thing" | "sing" | "there" | "gender"
-      | "hadhihi" | "num" | "far" | "be" | "noun"; // نوع الخطأ المعروض في "صحّح الخطأ"
+      | "hadhihi" | "num" | "far" | "be" | "noun" | "have" | "it" | "agree" | "article"; // نوع الخطأ المعروض في "صحّح الخطأ"
     sing?: string;                 // قاعدة الجمع: المفرد (book)
     form?: string;                 // قاعدة الجمع: نوع الجمع (s / es / y / irr)
     num?: string;                  // قاعدة الجمع: ما قبل الاسم (two / twenty / these / one)
@@ -62,6 +62,7 @@ export interface GrammarExercise {
     thing?: boolean;               // قاعدة الإشارة: شيء (لا إنسان)؟
     arDem?: string;                // قاعدة الإشارة: الإشارة العربية (هذه / تلك تلخبط المفرد بالجمع)
     agree?: string;                // قاعدة الإشارة: سؤال مطابقة (be / noun)
+    neg?: boolean;                 // قاعدة يوجد: جملة نفي (There isn't / aren't)
   };
 }
 

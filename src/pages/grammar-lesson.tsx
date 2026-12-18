@@ -98,6 +98,7 @@ function normalize(s: string): string {
     // الاختصارات الصحيحة تُقبل: It's = It is · I'm = I am · They're = They are
     .replace(/\b(it|he|she|that|there|what|who|where)'s\b/g, "$1 is")
     .replace(/\bi'm\b/g, "i am")
+    .replace(/\b(is|are|was|were|do|does)n't\b/g, "$1 not")     // isn't = is not
     .replace(/\b(you|we|they)'re\b/g, "$1 are")
     .replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ")
     // الأرقام = الكلمات: 3 books = three books

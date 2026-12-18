@@ -5,6 +5,7 @@ import { articles } from "./lessons/03-articles";
 import { plurals } from "./lessons/04-plurals";
 import { possessives } from "./lessons/05-possessives";
 import { demonstratives } from "./lessons/06-demonstratives";
+import { thereIs } from "./lessons/07-there-is";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -20,6 +21,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
   plurals,
   possessives,
   demonstratives,
+  thereIs,
   // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 
@@ -29,8 +31,9 @@ export const UPCOMING_LESSONS = [
   { id: "plurals", title: "جمع الأسماء", titleEn: "Plural nouns", emoji: "📚", summary: "نضيف s أو es: books · boxes" },
   { id: "possessives", title: "صفات الملكية", titleEn: "Possessive adjectives", emoji: "🔑", summary: "my, your, his, her…" },
   { id: "demonstratives", title: "this / that / these / those", titleEn: "Demonstratives", emoji: "👉", summary: "القريب والبعيد — المفرد والجمع" },
-  { id: "there-is", title: "there is / there are", titleEn: "There is / There are", emoji: "📍", summary: "يوجد: There is a book · There are books" },
+  { id: "there-is", title: "يوجد / هناك", titleEn: "There is / There are", emoji: "📍", summary: "نقولها لما نبي نذكر إن الشي موجود في مكان" },
   { id: "present-simple", title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏰", summary: "العادات والحقائق: I work every day" },
+  { id: "third-person-s", title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕", summary: "He works · She plays" },
 ].filter(u => !GRAMMAR_LESSONS.some(l => l.id === u.id));
 
 // ═════════ الاختبار الشامل: «اختبر كل ما تعلّمته» ═════════
