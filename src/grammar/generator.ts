@@ -8,85 +8,9 @@ import type { GrammarExercise, GrammarStage, GenName } from "./types";
 //  • يتذكّر الجمل التي ظهرت مؤخراً (حتى بين الجلسات) ويتجنّبها
 // ════════════════════════════════════════════════════════════════
 
-export type Kind = "person" | "thing" | "animal";
-export type Agree = "m" | "f" | "mp" | "fp"; // صيغة التوافق في العربي
-
-export interface SubjectWord {
-  en: string;
-  ar: string;
-  be: "am" | "is" | "are";
-  agree: Agree;
-  kind: Kind;
-  plural?: boolean;
-  placeable?: boolean;   // شيء يمكن أن يكون "في مكان"
-  adj?: string[];        // صفات مسموحة لهذا الفاعل تحديداً (للأشياء: الجو حار/بارد فقط)
-  nouns?: string[];      // أسماء مسموحة (الأطفال: طلاب/أصدقاء — وليسوا ممرّضين)
-  places?: string[];     // أماكن مسموحة (القطة في البيت — لا في المدرسة)
-}
-export interface AdjWord { en: string; ar: [string, string, string, string]; for: Kind[] }
-export interface NounWord { en: string; enPl: string; ar: [string, string, string, string]; pluralOnly?: boolean }
-export interface PlaceWord { en: string; ar: string }
-
-export interface GeneratorBank {
-  subjects: SubjectWord[];
-  adjectives: AdjWord[];
-  nouns: NounWord[];
-  places: PlaceWord[];
-}
-
-const AGREE_IDX: Record<Agree, number> = { m: 0, f: 1, mp: 2, fp: 3 };
-
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// ── جملة كاملة: فاعل + to be + خبر (صفة / اسم / مكان) ──
-interface Sentence {
-  subj: SubjectWord;
-  predEn: string;
-  predAr: string;
-  vocab?: { en: string; ar: string };
-}
-
-function makeSentence(bank: GeneratorBank, subj = pick(bank.subjects)): Sentence | null {
-  const r = Math.random();
-  const i = AGREE_IDX[subj.agree];
-
-  // اسم (مهنة/صديق) — للأشخاص فقط
-  if (r < 0.34 && subj.kind === "person") {
-    const nouns = bank.nouns.filter(n =>
-      (!subj.nouns || subj.nouns.includes(n.en)) && (!n.pluralOnly || subj.plural)
-      && !subj.en.toLowerCase().includes(n.en));            // "The teacher is a teacher"
-    if (!nouns.length) return null;
-    const n = pick(nouns);
-    const en = subj.plural ? n.enPl : `${/^[aeiou]/i.test(n.en) ? "an" : "a"} ${n.en}`;
-    return { subj, predEn: en, predAr: n.ar[i], vocab: { en: n.en, ar: n.ar[0] } };
-  }
-  // مكان — للأشخاص والحيوانات والأشياء المتنقّلة
-  if (r < 0.52 && (subj.kind !== "thing" || subj.placeable)) {
-    const places = subj.places ? bank.places.filter(p => subj.places!.includes(p.en)) : bank.places;
-    const p = pick(places);
-    const last = subj.en.split(" ").pop()!.toLowerCase();
-    if (p.en.includes(last)) return null; // "The car is in the car"
-    return { subj, predEn: p.en, predAr: p.ar };
-  }
-  // صفة تناسب نوع الفاعل
-  const adjs = bank.adjectives.filter(a => subj.adj ? subj.adj.includes(a.en) : a.for.includes(subj.kind));
-  if (!adjs.length) return null;
-  const a = pick(adjs);
-  return { subj, predEn: a.en, predAr: a.ar[i], vocab: { en: a.en, ar: a.ar[0] } };
-}
-
-const full = (s: Sentence, be = s.subj.be) => `${s.subj.en} ${be} ${s.predEn}.`;
-const arabicOf = (s: Sentence) => `${s.subj.ar} ${s.predAr}.`;
+import { pick, shuffle, makeSentence, full, arabicOf, type GeneratorBank, type SubjectWord } from "./gen-core";
+import { PRONOUN_GENS } from "./gen-pronouns";
+export type { Kind, Agree, SubjectWord, AdjWord, NounWord, PlaceWord, GeneratorBank } from "./gen-core";
 
 // سبب اختيار am/is/are بلغة واضحة للعربي
 function whyBe(subj: SubjectWord): string {
@@ -238,8 +162,8 @@ const MIX: ((b: GeneratorBank) => GrammarExercise | null)[] = [
   genCorrect, genReorder, genTranslate, genChooseSubject, genJudge, genCorrect,
 ];
 
-export function generateExercises(bank: GeneratorBank, count: number): GrammarExercise[] {
-  return generateWith(bank, count, MIX);
+export function generateExercises(bank: GeneratorBank, count: number, gens?: GenName[]): GrammarExercise[] {
+  return generateWith(bank, count, gens?.length ? gens.map(g => GENS[g]) : MIX);
 }
 
 function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBank) => GrammarExercise | null)[]): GrammarExercise[] {
@@ -259,9 +183,10 @@ function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBan
     const k = keyOf(ex);
     const sentenceKey = ex.arabic ?? ex.sentence ?? ex.answer; // نفس الجملة الأساسية = نفس الترجمة
     if (used.has(k) || usedSentences.has(sentenceKey)) continue;
+    if (ex.coreKeys?.some(c => usedSentences.has(c))) continue;
     // تجنّب ما رآه مؤخراً — ونتساهل فقط إن طالت المحاولات
     if (seenSet.has(k) && attempts < count * 40) continue;
-    used.add(k); usedSentences.add(sentenceKey);
+    used.add(k); usedSentences.add(sentenceKey); ex.coreKeys?.forEach(c => usedSentences.add(c));
     out.push(ex);
   }
   saveSeen([...seen, ...out.map(keyOf)]);
@@ -275,33 +200,44 @@ function sortByDifficulty(list: GrammarExercise[]): GrammarExercise[] {
 }
 
 // ═════════ توليد مرحلة ═════════
-const GENS: Record<GenName, (b: GeneratorBank) => GrammarExercise | null> = {
+const GENS = {
   chooseBe: genChooseBe, chooseSubject: genChooseSubject, judge: genJudge,
   fill: genFillBe, correct: genCorrect, reorder: genReorder, translate: genTranslate,
-};
+  ...PRONOUN_GENS,
+} as Record<GenName, (b: GeneratorBank) => GrammarExercise | null>;
 const PRONOUNS = new Set(["I", "You", "He", "She", "We", "They"]);
+
+function scopeBank(bank: GeneratorBank, scope: GrammarStage["subjects"]): GeneratorBank {
+  const keep = (f: (s: SubjectWord) => boolean) => ({ ...bank, subjects: bank.subjects.filter(f) });
+  switch (scope) {
+    case "pronouns": return keep(s => PRONOUNS.has(s.en));
+    case "people": return keep(s => s.kind === "person" && !s.compound);
+    case "singles": return keep(s => !s.compound);
+    default: return bank;
+  }
+}
 
 export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: GrammarExercise[] = []): GrammarExercise[] {
   const count = stage.count ?? 10;
   // نطاق الفاعلين: الضمائر فقط في البداية، ثم كل شيء
-  const scoped: GeneratorBank = stage.subjects === "pronouns"
-    ? { ...bank, subjects: bank.subjects.filter(s => PRONOUNS.has(s.en)) }
-    : bank;
+  const scoped = scopeBank(bank, stage.subjects);
   const core = shuffle(fixed).slice(0, Math.min(stage.fixedCount ?? 0, fixed.length));
   const mix = stage.gens.map(g => GENS[g]);
-  const gen = generateWith(scoped, count - core.length, mix);
+  // نولّد زيادة بسيطة ثم نستبعد ما يطابق التمارين الأساسية — فيبقى العدد كاملاً دائماً
+  const gen = generateWith(scoped, count - core.length + 3, mix);
   const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
-  return sortByDifficulty([...core, ...gen.filter(g => !answers.has(g.answer + (g.sentence ?? "")))]);
+  const rest = gen.filter(g => !answers.has(g.answer + (g.sentence ?? ""))).slice(0, count - core.length);
+  return sortByDifficulty([...core, ...rest]);
 }
 
 // ═════════ جولة الدرس ═════════
 // كل محاولة جديدة = تمارين مختلفة: عدد قليل من تمارين الدرس الأساسية
 // (مختارة عشوائياً) + تمارين مولّدة جديدة، مرتّبة من الأسهل للأصعب.
-export function buildLessonRun(fixed: GrammarExercise[], bank: GeneratorBank, count = 10, fixedCount = 3): GrammarExercise[] {
+export function buildLessonRun(fixed: GrammarExercise[], bank: GeneratorBank, count = 10, fixedCount = 3, gens?: GenName[]): GrammarExercise[] {
   const core = shuffle(fixed).slice(0, Math.min(fixedCount, fixed.length));
-  const gen = generateExercises(bank, count - core.length);
+  const gen = generateExercises(bank, count - core.length + 3, gens);
   // لا نكرّر جملة أساسية ظهرت بالمولّد
   const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
-  const rest = gen.filter(g => !answers.has(g.answer + (g.sentence ?? "")));
+  const rest = gen.filter(g => !answers.has(g.answer + (g.sentence ?? ""))).slice(0, count - core.length);
   return sortByDifficulty([...core, ...rest]);
 }

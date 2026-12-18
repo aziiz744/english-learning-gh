@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { GRAMMAR_LESSONS } from "@/grammar";
+import { GRAMMAR_LESSONS, UPCOMING_LESSONS } from "@/grammar";
 import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
@@ -23,13 +23,7 @@ const LESSON_COLORS: [string, string][] = [
   ["#22C55E", "#15994A"], ["#EC4899", "#C72C79"], ["#3B82F6", "#2563EB"],
 ];
 
-// القواعد القادمة حسب ترتيب المناهج المعتمدة (محتواها قيد الإعداد)
-const UPCOMING = [
-  { id: "pronouns", title: "الضمائر الشخصية", titleEn: "Subject pronouns", emoji: "🙋", summary: "I, you, he, she… ومتى تستخدم كل ضمير" },
-  { id: "articles", title: "أداة النكرة a / an", titleEn: "Articles a / an", emoji: "🅰️", summary: "متى نقول a ومتى نقول an" },
-  { id: "present-simple", title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏱️", summary: "العادات والحقائق اليومية" },
-  { id: "third-person-s", title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕", summary: "He plays — لماذا أضفنا s؟" },
-];
+const UPCOMING = UPCOMING_LESSONS;
 
 type PathItem =
   | { kind: "lesson"; lesson: GrammarLesson }

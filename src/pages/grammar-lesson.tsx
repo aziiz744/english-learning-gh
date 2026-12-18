@@ -11,7 +11,7 @@ import { ClickableSentence, type BlankState } from "@/components/clickable-sente
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
-import { GRAMMAR_LESSONS } from "@/grammar";
+import { nextLessonTitle } from "@/grammar";
 import { PASS_PCT, starsFor } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
@@ -199,6 +199,8 @@ export default function GrammarLessonPage() {
   const primary = BRAND;
   // التمارين الفعّالة: المولّدة إن وُجدت، وإلا الثابتة
   const activeExercises = practiceExercises ?? lesson.exercises;
+  // بنك الكلمات الخاص بالقاعدة (to be افتراضياً)
+  const bank = lesson.bank ?? toBeBank;
   const total = activeExercises.length;
 
   const resetRun = () => {
@@ -215,14 +217,14 @@ export default function GrammarLessonPage() {
     resetRun();
     if (stageId !== null && lesson.stages) {
       const st = lesson.stages.find(x => x.id === stageId)!;
-      setPracticeExercises(generateStage(toBeBank, st, lesson.exercises));
+      setPracticeExercises(generateStage(bank, st, lesson.exercises));
     } else if (lesson.stages?.length) {
       // من "الشرح" في شاشة المراحل: نبدأ المرحلة الحالية
       const cur = lesson.stages.find(x => !(progress[lesson.id]?.[x.id]?.stars)) ?? lesson.stages[0];
       setStageId(cur.id);
-      setPracticeExercises(generateStage(toBeBank, cur, lesson.exercises));
+      setPracticeExercises(generateStage(bank, cur, lesson.exercises));
     } else if (lesson.hasGenerator) {
-      setPracticeExercises(buildLessonRun(lesson.exercises, toBeBank, 10, 3));
+      setPracticeExercises(buildLessonRun(lesson.exercises, bank, 10, 3, lesson.freeGens));
     }
     setIsExtraPractice(false);
     setPhase("practice");
@@ -255,7 +257,7 @@ export default function GrammarLessonPage() {
     resetRun();
     const neverTried = !(progress[lesson.id]?.[1]?.attempts);
     if (id === 1 && neverTried) { setPhase("intro"); return; }
-    setPracticeExercises(generateStage(toBeBank, st, lesson.exercises));
+    setPracticeExercises(generateStage(bank, st, lesson.exercises));
     setIsExtraPractice(false);
     setPhase("practice");
     primeCoach();
@@ -266,7 +268,7 @@ export default function GrammarLessonPage() {
     if (needHearts({ kind: "free" })) return;
     setStageId(null);
     resetRun();
-    setPracticeExercises(generateExercises(toBeBank, 10));
+    setPracticeExercises(generateExercises(bank, 10, lesson.freeGens));
     setIsExtraPractice(true);
     setPhase("practice");
     primeCoach();
@@ -361,7 +363,7 @@ export default function GrammarLessonPage() {
                       display: "grid", gridTemplateColumns: "1fr auto 64px", alignItems: "center", gap: 10,
                       direction: "ltr", background: "hsl(var(--muted) / 0.35)", borderRadius: 12, padding: tight ? "7px 12px" : "9px 12px",
                     }}>
-                      <span style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))" }}>{r.left}</span>
+                      <span dir="auto" style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))", unicodeBidi: "plaintext", textAlign: "left" }}>{r.left}</span>
                       <span style={{ fontSize: 14, color: "hsl(var(--muted-foreground))" }}>→</span>
                       <span style={{ textAlign: "center", fontSize: 16, fontWeight: 900, color: "#fff", background: primary, borderRadius: 9, padding: "3px 0" }}>{r.right}</span>
                     </div>
@@ -470,8 +472,7 @@ export default function GrammarLessonPage() {
   if (phase === "done" && stageId !== null && hasStages) {
     const pct = Math.round((correctCount / total) * 100);
     const o = stageOutcome ?? { pct, passed: pct >= PASS_PCT, stars: starsFor(pct), lessonJustCompleted: false };
-    const li = GRAMMAR_LESSONS.findIndex(l => l.id === lesson.id);
-    const nextTitle = GRAMMAR_LESSONS[li + 1]?.title ?? "الضمائر الشخصية";
+    const nextTitle = nextLessonTitle(lesson.id) ?? "القاعدة التالية";
     return (
       <StageResult lesson={lesson} stage={stageId} pct={o.pct} correct={correctCount} total={total} xp={xp}
         bestStreak={bestStreak} passed={o.passed} stars={o.stars}

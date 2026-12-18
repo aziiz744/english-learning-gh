@@ -17,7 +17,10 @@ import type { GrammarExercise } from "./types";
 //   • إن اجتمع تنبيه قلوب ونصيحة: فقاعة واحدة تجمعهما
 // ════════════════════════════════════════════════════════════════
 
-export type MistakeKind = "plural" | "singular" | "you" | "i" | "drop" | "order" | "judge" | "general";
+export type MistakeKind =
+  | "plural" | "singular" | "you" | "i" | "drop" | "order" | "judge" | "general"             // to be
+  | "p-it" | "p-they" | "p-plural" | "p-gender" | "p-we" | "p-you"                          // الضمائر
+  | "p-double" | "p-drop" | "p-judge" | "p-general";
 
 export interface CoachMsg {
   id: string;                       // لمنع التكرار في الجولة
@@ -50,8 +53,29 @@ function subjectOf(ex: GrammarExercise): string {
   return (m ? m[1] : full.split(" ")[0] ?? "").trim();
 }
 
+/** خطأ في قاعدة الضمائر: نعرف الضمير الصحيح ونوع الاسم من بيانات السؤال */
+function classifyPronoun(ex: GrammarExercise, userAnswer: string): MistakeKind {
+  const m = ex.meta!;
+  if (ex.options?.some(o => o.startsWith("صحيحة"))) return "p-judge";
+  if (m.err === "double") return "p-double";
+  if (m.err === "drop") return "p-drop";
+  if (ex.type === "reorder") return "order";
+  const said = (userAnswer.trim().split(/\s+/)[0] ?? "").replace(/[^a-z]/gi, "").toLowerCase();
+  if (m.compound === "we") return "p-we";
+  if (m.compound === "you") return "p-you";
+  switch (m.pron) {
+    case "It": return "p-it";
+    case "They": return m.kind === "person" ? "p-plural" : "p-they";
+    case "He": case "She": return said === "they" || said === "we" ? "p-plural" : "p-gender";
+    case "We": return "p-we";
+    case "You": return "p-you";
+  }
+  return "p-general";
+}
+
 /** يحدّد نوع الخطأ من السؤال وإجابة المتعلّم */
 export function classifyMistake(ex: GrammarExercise, userAnswer: string): MistakeKind {
+  if (ex.meta?.topic === "pronouns") return classifyPronoun(ex, userAnswer);
   if (ex.type === "reorder") return "order";
   if (ex.options?.some(o => o.startsWith("صحيحة"))) return "judge";
 
@@ -104,6 +128,48 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
       return mk("اقرأها بتمهّل",
         "في «صحيحة أم خاطئة؟» ركّز على شيء واحد: هل الفعل يناسب الفاعل؟",
         [{ text: "They is happy.", ok: false }, { text: "They are happy.", ok: true }]);
+    // ── الضمائر ──
+    case "p-it":
+      return mk(pattern ? "لاحظت شي 👀" : "الأشياء = It",
+        pattern ? "استخدمت he أو she لشيء أو حيوان أكثر من مرة. بالعربي نقول «هو/هي» للأشياء، لكن بالإنجليزي كلها It."
+                : "بالعربي نقول «الكتاب… هو» و«السيارة… هي»، لكن بالإنجليزي أي شيء أو حيوان مفرد ضميره It.",
+        [{ text: "The car… It is new.", ok: true }, { text: "The car… She is new.", ok: false }]);
+    case "p-they":
+      return mk(pattern ? "لاحظت شي 👀" : "جمع الأشياء = They",
+        "بالعربي نقول «الحقائب… هي ثقيلة»، لكن بالإنجليزي أي جمع — ناس أو أشياء — ضميره They.",
+        [{ text: "The bags… They are heavy.", ok: true }, { text: "The bags… It is heavy.", ok: false }]);
+    case "p-plural":
+      return mk("أكثر من شخص = They",
+        "إذا كان الكلام عن أكثر من شخص (ولست منهم) نستخدم They — والفعل معها are.",
+        [{ text: "My friends → They" }, { text: "The girls → They" }, { text: "The students → They" }]);
+    case "p-gender":
+      return mk(pattern ? "لاحظت شي 👀" : "ذكر ولا أنثى؟",
+        "He للذكر (أحمد، أبي، أخي)، وShe للأنثى (سارة، أمي، أختي). أما It فللأشياء والحيوانات فقط.",
+        [{ text: "Sara → She" }, { text: "My father → He" }, { text: "The book → It" }]);
+    case "p-we":
+      return mk("أنا + أحد = We",
+        "إذا كنت أنت من ضمن المجموعة (Ahmed and I) فالضمير We — مو They.",
+        [{ text: "Ahmed and I → We", ok: true }, { text: "Ahmed and I → They", ok: false }]);
+    case "p-you":
+      return mk("You للمفرد والجمع",
+        "أنتَ، أنتِ، أنتما، أنتم — كلها You بالإنجليزي، والفعل معها are.",
+        [{ text: "You and Ahmed → You", ok: true }, { text: "You and Ahmed → They", ok: false }]);
+    case "p-double":
+      return mk("لا تكرّر الفاعل",
+        "بالعربي نقول «أحمد هو طبيب»، لكن بالإنجليزي نكتب الاسم أو الضمير — مو الاثنين مع بعض.",
+        [{ text: "Ahmed he is a doctor.", ok: false }, { text: "Ahmed is a doctor.", ok: true }, { text: "He is a doctor.", ok: true }]);
+    case "p-drop":
+      return mk("الجملة تحتاج فاعل",
+        "بالعربي ممكن نقول «تعبان» بدون ضمير، لكن الجملة الإنجليزية لازم تبدأ بالفاعل.",
+        [{ text: "Is tired.", ok: false }, { text: "He is tired.", ok: true }]);
+    case "p-judge":
+      return mk("اقرأها بتمهّل",
+        "اسأل نفسك عن الضمير: هل يناسب الكلام عنه؟ ولاحظ أيضاً إن الاسم ما يتكرّر مع ضميره.",
+        [{ text: "The cups… They are clean.", ok: true }, { text: "Sara she is kind.", ok: false }]);
+    case "p-general":
+      return { id: "tip-p-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
+        body: "حدّد أولاً: إنسان؟ شيء؟ واحد ولا أكثر؟",
+        examples: [{ text: "Ahmed → He" }, { text: "Sara → She" }, { text: "The book → It" }, { text: "The bags → They" }] };
     default:
       return { id: "tip-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
         body: "اقرأ الفاعل أولاً — هو اللي يحدّد الفعل:",
@@ -154,7 +220,7 @@ export function decide(s: CoachState, nextIdx: number, streak: number, wasCorrec
     const [a, b] = st.recentWrong.slice(-2);
     // النصيحة عن نوع الخطأ الأحدث، وبصيغة "لاحظت إنك…" إن تكرّر النوع نفسه
     const cand = tipFor(b, a === b);
-    const fallback = tipFor("general", false);
+    const fallback = tipFor(b.startsWith("p-") ? "p-general" : "general", false);
     const pick = !st.shown.includes(cand.id) ? cand : !st.shown.includes(fallback.id) ? fallback : null;
     if (pick && gapOk) tip = pick;
   }
