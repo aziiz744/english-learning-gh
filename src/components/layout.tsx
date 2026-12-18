@@ -12,7 +12,9 @@ import { Mascot } from "@/components/mascot";
 import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
-import { useLearner, gainHearts, levelFor } from "@/lib/learner-stats";
+import { useLearner, gainHearts } from "@/lib/learner-stats";
+import { useGrammarProgress } from "@/lib/grammar-progress";
+import { levelLabel } from "@/grammar/levels";
 import { HeartsSheet, HeartIcon, ProHeartBadge } from "@/components/hearts-ui";
 import { useRewardedAd } from "@/components/rewarded-ad";
 
@@ -283,8 +285,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { user, isLoading: authLoading, login, logout } = useAuth();
   // مصدر واحد للأرقام في كل التطبيق (الشريط العلوي، القائمة الجانبية، "تقدّمي")
   const learner = useLearner();
-  const lvl = levelFor(learner.data.xp);
-  const stats = { totalXp: learner.data.xp, streak: learner.streak, level: lvl.name } as unknown as UserStats;
+  // المستوى = إتقان حقيقي حسب الإطار الأوروبي (لا يرتفع بالنقاط)
+  const { progress: gProgress } = useGrammarProgress();
+  const stats = { totalXp: learner.data.xp, streak: learner.streak, level: levelLabel(gProgress) } as unknown as UserStats;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // المساحة المرئية الفعلية (تتقلّص مع لوحة المفاتيح) — للشاشات الغامرة

@@ -109,5 +109,6 @@ export interface GrammarLesson {
   freeGens?: GenName[];     // خليط التدريب الحر لهذه القاعدة
   // الاختبار الشامل (درس افتراضي يُبنى من القواعد التي تعلّمها المتعلّم)
   isReviewAll?: boolean;
+  levelTest?: { levelId: string; passPct: number };  // «اختبار المستوى» للترقية
   regenerate?: () => GrammarExercise[];
 }

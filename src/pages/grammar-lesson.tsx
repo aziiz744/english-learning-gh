@@ -12,6 +12,7 @@ import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
+import { buildLevelTest, CEFR_LEVELS } from "@/grammar/levels";
 import { PASS_PCT, starsFor, stageOutcome as outcomeOf } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
@@ -125,6 +126,11 @@ const STAGGER_CSS = `
 `;
 
 // نقاط الإجابة الصحيحة: 10، وتصبح 15 حين تكون ضمن سلسلة 3+ صحيحة
+const nextLevelName = (id: string) => {
+  const i = CEFR_LEVELS.findIndex(l => l.id === id);
+  const n = CEFR_LEVELS[i + 1];
+  return n ? `${n.name} ${n.id}` : "أعلى مستوى";
+};
 const xpFor = (streakAfter: number) => (streakAfter >= 3 ? 15 : 10);
 
 export default function GrammarLessonPage() {
@@ -132,7 +138,8 @@ export default function GrammarLessonPage() {
   const [, setLocation] = useLocation();
   const { progress } = useGrammarProgress();
   // «اختبر كل ما تعلّمته»: درس افتراضي يُبنى مرة واحدة عند الفتح من القواعد التي تعلّمها
-  const [reviewLesson] = useState(() => (id === REVIEW_ALL_ID ? buildReviewLesson(progress) : undefined));
+  const [reviewLesson] = useState(() =>
+    id === REVIEW_ALL_ID ? buildReviewLesson(progress) : id?.startsWith("level-") ? buildLevelTest(progress, id) : undefined);
   const lesson = reviewLesson ?? (id ? getLesson(id) : undefined);
 
   // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
@@ -153,6 +160,7 @@ export default function GrammarLessonPage() {
   const [missed, setMissed] = useState<GrammarExercise[]>([]);
   const [reviewMode, setReviewMode] = useState(false);
   const [reviewQueue, setReviewQueue] = useState<GrammarExercise[]>([]);
+  const [levelPassed, setLevelPassed] = useState<boolean | null>(null);
   const [stageOutcome, setStageOutcome] = useState<{ pct: number; passed: boolean; stars: number; lessonJustCompleted: boolean } | null>(null);
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -193,6 +201,12 @@ export default function GrammarLessonPage() {
       const lastStage = stageId === (lesson.stages?.length ?? 0);
       setStageOutcome({ pct, passed: oc.passed, stars: oc.stars, lessonJustCompleted: oc.passed && lastStage && !wasDone });
       recordStageResult(lesson.id, stageId, pct, xp, tot, { passed: oc.passed, stars: oc.stars });
+    }
+    // اختبار المستوى: الترقية تحتاج النسبة المطلوبة (90٪) من أول محاولة
+    if (lesson.levelTest) {
+      const passed = pct >= lesson.levelTest.passPct;
+      setLevelPassed(passed);
+      recordStageResult(lesson.id, 1, pct, xp, tot, { passed, stars: passed ? (pct === 100 ? 3 : pct >= 95 ? 2 : 1) : 0 });
     }
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -522,16 +536,21 @@ export default function GrammarLessonPage() {
         display: "flex", flexDirection: "column", overflowY: "auto",
         textAlign: "center", justifyContent: "center",
       }}>
-        {pct >= 70 && <Confetti count={pct === 100 ? 90 : 60} />}
+        {(lesson.levelTest ? levelPassed : pct >= 70) && <Confetti count={pct === 100 || levelPassed ? 90 : 60} />}
         <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
             <Owl mood={pct >= 70 ? "cheer" : "think"} size={130} bounce />
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
-            {pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي! 🌟" : "درس مثالي! 🌟") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
+            {lesson.levelTest
+              ? (levelPassed ? `🎓 ترقّيت إلى ${nextLevelName(lesson.levelTest.levelId)}!` : "ما وصلت للنسبة المطلوبة")
+              : pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي! 🌟" : "درس مثالي! 🌟") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
           <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
-            {lesson.isReviewAll
+            {lesson.levelTest
+              ? (levelPassed ? `أثبتّ إتقانك لكل قواعد مستوى ${lesson.levelTest.levelId} — مبروك!`
+                : `تحتاج ${lesson.levelTest.passPct}٪ أو أكثر وحصلت على ${pct}٪ — راجع القواعد وأعد الاختبار`)
+              : lesson.isReviewAll
               ? (pct >= 70 ? "ما زلت متذكّر كل ما تعلّمته — استمر هكذا" : "المراجعة تثبّت ما تعلّمته — جرّب مرة ثانية")
               : pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
           </p>
@@ -578,7 +597,7 @@ export default function GrammarLessonPage() {
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-              {lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
+              {lesson.levelTest ? "🎓 أعد اختبار المستوى" : lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
             </button>
             <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", marginTop: -2, marginBottom: 4 }}>
               جمل مختلفة في كل مرّة لتقوية إتقانك

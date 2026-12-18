@@ -6,7 +6,8 @@ import { Owl } from "@/components/owl";
 import { StageTrack, StarIcon } from "@/components/grammar-ui";
 import { RuleIcon } from "@/components/rule-icons";
 import { BoltIcon, FlameIcon, REWARD_CSS } from "@/components/reward-fx";
-import { useLearner, levelFor, dayKey, type DayRec } from "@/lib/learner-stats";
+import { useLearner, dayKey, type DayRec } from "@/lib/learner-stats";
+import { levelStatus, CEFR_LEVELS, levelTestId } from "@/grammar/levels";
 import { useGrammarProgress, stagePassed, lessonStars, lessonCompleted } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
 
@@ -45,8 +46,13 @@ export default function Dashboard() {
   const { progress } = useGrammarProgress();
   const [allWords, setAllWords] = useState(false);
 
-  const lvl = levelFor(data.xp);
-  const lvlPct = lvl.to ? Math.min(100, ((data.xp - lvl.from) / (lvl.to - lvl.from)) * 100) : 100;
+  // المستوى = إتقان القواعد + اختبار المستوى (الإطار الأوروبي CEFR) — النقاط لا ترفعه
+  const lvl = levelStatus(progress);
+  const lvlPct = lvl.certifiedTop ? 100 : (lvl.mastered / lvl.total) * 100;
+  const nextLvl = CEFR_LEVELS[lvl.index + 1];
+  const testOpen = lvl.allMastered && !lvl.certifiedTop && lvl.testReadyAt !== null && Date.now() >= lvl.testReadyAt;
+  const testWaitH = lvl.testReadyAt ? Math.max(1, Math.ceil((lvl.testReadyAt - Date.now()) / 3600000)) : 0;
+  const [showRemaining, setShowRemaining] = useState(false);
   const days = lastNDays(7);
   const week = days.map(d => ({ ...d, rec: data.daily[d.key] ?? ({ xp: 0, answered: 0, correct: 0 } as DayRec) }));
   const weekXp = week.reduce((s, d) => s + d.rec.xp, 0);
@@ -76,9 +82,12 @@ export default function Dashboard() {
           <Owl mood={empty ? "wave" : "idle"} size={70} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85 }}>تقدّمي</div>
-            <div style={{ fontSize: 22, fontWeight: 900 }}>مستواك: {lvl.name}</div>
-            <div style={{ fontSize: 12.5, opacity: 0.85 }}>
-              {lvl.to ? `${(lvl.to - data.xp).toLocaleString("en-US")} XP للوصول إلى «${lvl.nextName}»` : "وصلت لأعلى مستوى 🏆"}
+            <div style={{ fontSize: 22, fontWeight: 900 }}>
+              مستواك: {lvl.level.name} <span style={{ direction: "ltr", display: "inline-block", fontSize: 15, background: "rgba(255,255,255,0.2)", borderRadius: 8, padding: "1px 7px", verticalAlign: 3 }}>{lvl.level.id}</span>
+            </div>
+            <div style={{ fontSize: 12.5, opacity: 0.88 }}>
+              {lvl.certifiedTop ? "أتممت كل المستويات 🏆"
+                : `أتقنت ${lvl.mastered} من ${lvl.total} قاعدة في هذا المستوى`}
             </div>
           </div>
         </div>
@@ -86,10 +95,46 @@ export default function Dashboard() {
           <motion.div initial={{ width: 0 }} animate={{ width: `${lvlPct}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             style={{ height: "100%", borderRadius: 5, background: "linear-gradient(90deg,#FFE27A,#FFC531)" }} />
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 800, opacity: 0.85, marginTop: 5, direction: "ltr" }}>
-          <span>{data.xp.toLocaleString("en-US")} XP</span>
-          <span>{lvl.to ? `${lvl.to.toLocaleString("en-US")} XP` : ""}</span>
+        {/* سلّم المستويات */}
+        <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 8, direction: "ltr" }}>
+          {CEFR_LEVELS.map((L, i) => (
+            <span key={L.id} style={{ fontSize: 11.5, fontWeight: 900, padding: "2px 8px", borderRadius: 8,
+              background: i < lvl.index ? "#FFC531" : i === lvl.index ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.14)",
+              color: i < lvl.index ? "#5a3d00" : i === lvl.index ? "#0b6f7a" : "rgba(255,255,255,0.7)" }}>
+              {i < lvl.index ? "✓ " : ""}{L.id}
+            </span>
+          ))}
         </div>
+        {!lvl.certifiedTop && (
+          <div style={{ position: "relative", marginTop: 10, fontSize: 12.5, fontWeight: 700, lineHeight: 1.6, opacity: 0.95 }}>
+            {!lvl.allMastered && (
+              <>للوصول إلى «{nextLvl?.name} {nextLvl?.id}»: أتقن كل قواعد المستوى ثم انجح في «اختبار المستوى» بـ 90٪.{" "}
+                <button onClick={() => setShowRemaining(v => !v)}
+                  style={{ background: "none", border: "none", color: "#FFE27A", fontWeight: 900, fontSize: 12.5, cursor: "pointer", padding: 0, textDecoration: "underline" }}>
+                  {showRemaining ? "إخفاء" : `باقي عليك ${lvl.total - lvl.mastered} قاعدة`}
+                </button>
+              </>
+            )}
+            {lvl.allMastered && !testOpen && <>أتقنت كل قواعد المستوى 👏 «اختبار المستوى» يُفتح بعد {testWaitH} ساعة — نتأكد إن المعلومة ثبتت.</>}
+            {testOpen && (
+              <button onClick={() => setLocation(`/grammar/${levelTestId(lvl.level.id)}`)}
+                style={{ width: "100%", marginTop: 2, padding: "12px", borderRadius: 14, border: "none", cursor: "pointer",
+                  background: "linear-gradient(90deg,#FFE27A,#FFC531)", color: "#5a3d00", fontWeight: 900, fontSize: 15, boxShadow: "0 3px 0 #c99a12" }}>
+                🎓 ابدأ اختبار المستوى {lvl.level.id}{lvl.testBest ? ` — أفضل نتيجة ${lvl.testBest}٪` : ""}
+              </button>
+            )}
+          </div>
+        )}
+        {showRemaining && !lvl.allMastered && (
+          <div style={{ position: "relative", marginTop: 8, display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {lvl.remaining.map(r => (
+              <span key={r.id} style={{ fontSize: 11.5, fontWeight: 800, padding: "4px 9px", borderRadius: 10,
+                background: r.available ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.1)", color: r.available ? "#fff" : "rgba(255,255,255,0.65)" }}>
+                {r.title}{r.available ? "" : " · قريباً"}
+              </span>
+            ))}
+          </div>
+        )}
       </motion.div>
 
       {/* ── الزائر: احفظ تقدّمك ── */}
