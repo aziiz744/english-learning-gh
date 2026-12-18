@@ -110,16 +110,18 @@ export default function Dashboard() {
           </div>
         </div>
         <div style={{ position: "relative", marginTop: 12, height: 10, borderRadius: 5, background: "rgba(255,255,255,0.25)", overflow: "hidden" }}>
+          {/* يمتلئ من اليمين (بداية المستوى) نحو اليسار؛ العرض مضبوط أيضاً في style كي لا يظهر ممتلئاً قبل الحركة */}
           <motion.div initial={{ width: 0 }} animate={{ width: `${lvlPct}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            style={{ height: "100%", borderRadius: 5, background: "linear-gradient(90deg,#FFE27A,#FFC531)" }} />
+            style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: `${lvlPct}%`, minWidth: lvlPct > 0 ? 10 : 0, borderRadius: 5, background: "linear-gradient(270deg,#FFE27A,#FFC531)" }} />
         </div>
         {/* سلّم المستويات */}
-        <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 8, direction: "ltr" }}>
+        {/* السلّم بنفس اتجاه الشريط: A1 عند بدايته (اليمين) و C1 عند نهايته */}
+        <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 8, direction: "rtl" }}>
           {CEFR_LEVELS.map((L, i) => (
             <span key={L.id} style={{ fontSize: 11.5, fontWeight: 900, padding: "2px 8px", borderRadius: 8,
               background: i < lvl.index ? "#FFC531" : i === lvl.index ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.14)",
               color: i < lvl.index ? "#5a3d00" : i === lvl.index ? "#0b6f7a" : "rgba(255,255,255,0.7)" }}>
-              {i < lvl.index ? "✓ " : ""}{L.id}
+              <span style={{ direction: "ltr", unicodeBidi: "isolate" }}>{i < lvl.index ? "✓ " : ""}{L.id}</span>
             </span>
           ))}
         </div>
