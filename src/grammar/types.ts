@@ -31,6 +31,7 @@ export interface GrammarExercise {
   vocab?: { en: string; ar: string };
   // مستوى الصعوبة 1 (أسهل) → 5 (أصعب) — لترتيب الجولة تصاعدياً
   difficulty?: number;
+  skill?: string;          // المهارة التي يقيسها السؤال (لتغطية اختبار الإتقان)
   // مفاتيح الجمل الأساسية (فاعل|خبر) — تمنع ظهور نفس الجملة بتمرينين في الجولة نفسها
   coreKeys?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
@@ -46,8 +47,8 @@ export interface GrammarExercise {
 
 // مرحلة داخل القاعدة: تركيز محدّد + أنواع تمارين محدّدة + شرط اجتياز
 export type GenName =
-  | "chooseBe" | "chooseSubject" | "judge" | "fill" | "correct" | "reorder" | "translate"      // to be
-  | "pronContext" | "pronArabic" | "pronJudge" | "pronFill" | "pronCorrect" | "pronReorder" | "pronTranslate"; // الضمائر
+  | "chooseBe" | "chooseSubject" | "judge" | "judgeFix" | "fill" | "correct" | "reorder" | "translate"      // to be
+  | "pronContext" | "pronArabic" | "pronJudge" | "pronJudgeFix" | "pronFill" | "pronCorrect" | "pronReorder" | "pronTranslate"; // الضمائر
 export interface GrammarStage {
   id: number;              // 1..4
   title: string;           // اسم المرحلة
@@ -58,9 +59,26 @@ export interface GrammarStage {
   subjects: "pronouns" | "people" | "singles" | "all";
   fixedCount?: number;     // كم تمريناً من تمارين الدرس الأساسية يُضاف
   count?: number;          // عدد أسئلة المرحلة (افتراضي 10)
+  maxMistakes?: number;    // الأخطاء المسموحة من أول محاولة (افتراضي 2)
+  // اختبار الإتقان: كل أسئلته إنتاج (كتابة/ترتيب) ويغطي كل مهارات القاعدة مرتين على الأقل
+  mastery?: boolean;
 }
 
-// شرط اجتياز أي مرحلة ونجومها
+// ════════════════════════════════════════════════════════════════
+//  شرط الاجتياز = عدد أخطاء مسموح (يُحسب من أول محاولة فقط؛ المراجعة لا تُحتسب)
+//  النجوم: بلا أخطاء ★★★ · خطأ واحد ★★ · ضمن المسموح ★
+// ════════════════════════════════════════════════════════════════
+export const DEFAULT_MAX_MISTAKES = 2;
+export function stageOutcome(stage: Pick<GrammarStage, "maxMistakes"> | undefined, correct: number, total: number) {
+  const mistakes = Math.max(0, total - correct);
+  const max = stage?.maxMistakes ?? DEFAULT_MAX_MISTAKES;
+  const passed = total > 0 && mistakes <= max;
+  const stars = !passed ? 0 : mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
+  return { mistakes, max, passed, stars, pct: total ? Math.round((correct / total) * 100) : 0 };
+}
+export const mistakesLabel = (n: number) => (n === 0 ? "بدون أي خطأ" : n === 1 ? "خطأ واحد" : n === 2 ? "خطآن" : `${n} أخطاء`);
+
+// شرط اجتياز التدريب الحر ونجومه (بالنسبة)
 export const PASS_PCT = 80;
 export function starsFor(pct: number): number {
   return pct >= 100 ? 3 : pct >= 90 ? 2 : pct >= PASS_PCT ? 1 : 0;
@@ -87,5 +105,6 @@ export interface GrammarLesson {
   exercises: GrammarExercise[];
   stages?: GrammarStage[];  // مراحل الإتقان (اجتيازها كلها يفتح القاعدة التالية)
   bank?: GeneratorBank;     // بنك الكلمات الخاص بالقاعدة (افتراضي: بنك to be)
+  skills?: { id: string; label: string }[];  // مهارات القاعدة — اختبار الإتقان يغطيها كلها
   freeGens?: GenName[];     // خليط التدريب الحر لهذه القاعدة
 }

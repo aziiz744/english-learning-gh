@@ -9,7 +9,7 @@ import type { GrammarExercise, GrammarStage, GenName } from "./types";
 // ════════════════════════════════════════════════════════════════
 
 import { pick, shuffle, makeSentence, full, arabicOf, type GeneratorBank, type SubjectWord } from "./gen-core";
-import { PRONOUN_GENS } from "./gen-pronouns";
+import { PRONOUN_GENS, pronSkill, pronOf } from "./gen-pronouns";
 export type { Kind, Agree, SubjectWord, AdjWord, NounWord, PlaceWord, GeneratorBank } from "./gen-core";
 
 // سبب اختيار am/is/are بلغة واضحة للعربي
@@ -18,6 +18,13 @@ function whyBe(subj: SubjectWord): string {
   if (subj.en === "You") return `"You" تأخذ are دائماً — حتى لو كنت تخاطب شخصاً واحداً.`;
   if (subj.be === "are") return `"${subj.en}" جمع، والجمع يأخذ are.`;
   return `"${subj.en}" مفرد (هو/هي)، والمفرد يأخذ is.`;
+}
+// المهارة التي يقيسها السؤال في قاعدة to be
+export function skillToBe(subj: SubjectWord): string {
+  if (subj.en === "I") return "am";
+  if (["He", "She", "It"].includes(subj.en)) return "is-pron";
+  if (["You", "We", "They"].includes(subj.en)) return "are-pron";
+  return subj.be === "are" ? "are-noun" : "is-noun";
 }
 function wrongBeFor(subj: SubjectWord): "am" | "is" | "are" {
   return subj.be === "are" ? "is" : subj.be === "is" ? "are" : "is";
@@ -38,6 +45,7 @@ function genChooseBe(bank: GeneratorBank): GrammarExercise | null {
     explanation: whyBe(s.subj),
     commonMistake: { wrong: wrongBeFor(s.subj), why: whyBe(s.subj) },
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -60,6 +68,7 @@ function genChooseSubject(bank: GeneratorBank): GrammarExercise | null {
     answer: s.subj.en,
     explanation: whyBe(s.subj),
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -77,6 +86,27 @@ function genJudge(bank: GeneratorBank): GrammarExercise | null {
     answer: isRight ? "صحيحة ✓" : "خاطئة ✗",
     explanation: isRight ? `صحيحة: ${whyBe(s.subj)}` : `خاطئة — الصحيح: ${full(s)} ${whyBe(s.subj)}`,
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
+  };
+}
+
+// 3ب) اكتشف الخطأ وصحّحه: لا يكفي أن تقول «خاطئة» — اختر الكلمة الصحيحة
+//     (الخيارات: «صحيحة» + صورتا to be الأخريان → التخمين 33٪ فقط ويحتاج معرفة التصحيح)
+function genJudgeFix(bank: GeneratorBank): GrammarExercise | null {
+  const s = makeSentence(bank); if (!s) return null;
+  const isRight = Math.random() < 0.4;
+  const shownBe = isRight ? s.subj.be : wrongBeFor(s.subj);
+  const fixes = (["am", "is", "are"] as const).filter(b => b !== shownBe);
+  return {
+    type: "choose", difficulty: 3,
+    question: "هل الجملة صحيحة؟ إذا فيها خطأ اختر الكلمة الصحيحة",
+    sentence: full(s, shownBe),
+    arabic: arabicOf(s),
+    options: ["صحيحة ✓", ...fixes],
+    answer: isRight ? "صحيحة ✓" : s.subj.be,
+    explanation: isRight ? `صحيحة: ${whyBe(s.subj)}` : `فيها خطأ — الصحيح: ${full(s)} ${whyBe(s.subj)}`,
+    vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -91,6 +121,7 @@ function genFillBe(bank: GeneratorBank): GrammarExercise | null {
     answer: s.subj.be,
     explanation: whyBe(s.subj),
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -111,6 +142,7 @@ function genCorrect(bank: GeneratorBank): GrammarExercise | null {
     explanation: why,
     commonMistake: { wrong, why },
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -126,6 +158,7 @@ function genReorder(bank: GeneratorBank): GrammarExercise | null {
     answer,
     explanation: `الترتيب: الفاعل (${s.subj.en}) + ${s.subj.be} + بقية الجملة.`,
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -141,6 +174,7 @@ function genTranslate(bank: GeneratorBank): GrammarExercise | null {
     answer: full(s),
     explanation: `${s.subj.en} + ${s.subj.be} + ${s.predEn}. ${whyBe(s.subj)}`,
     vocab: s.vocab,
+    skill: skillToBe(s.subj),
   };
 }
 
@@ -166,7 +200,7 @@ export function generateExercises(bank: GeneratorBank, count: number, gens?: Gen
   return generateWith(bank, count, gens?.length ? gens.map(g => GENS[g]) : MIX);
 }
 
-function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBank) => GrammarExercise | null)[]): GrammarExercise[] {
+function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBank) => GrammarExercise | null)[], remember = true): GrammarExercise[] {
   const seen = loadSeen();
   const seenSet = new Set(seen);
   const used = new Set<string>();
@@ -180,6 +214,7 @@ function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBan
     attempts++;
     const ex = gen(bank);
     if (!ex) continue;
+    if (!ex.skill && ex.meta?.topic === "pronouns") ex.skill = pronSkill(ex.meta);
     const k = keyOf(ex);
     const sentenceKey = ex.arabic ?? ex.sentence ?? ex.answer; // نفس الجملة الأساسية = نفس الترجمة
     if (used.has(k) || usedSentences.has(sentenceKey)) continue;
@@ -189,19 +224,33 @@ function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBan
     used.add(k); usedSentences.add(sentenceKey); ex.coreKeys?.forEach(c => usedSentences.add(c));
     out.push(ex);
   }
-  saveSeen([...seen, ...out.map(keyOf)]);
+  if (remember) saveSeen([...seen, ...out.map(keyOf)]);
   return sortByDifficulty(out);
 }
 
 // ترتيب تصاعدي في الصعوبة مع خلط داخل كل مستوى
 function sortByDifficulty(list: GrammarExercise[]): GrammarExercise[] {
   const rank = (e: GrammarExercise) => e.difficulty ?? ({ choose: 1, fill: 3, correct: 4, reorder: 4, translate: 5 } as const)[e.type];
-  return shuffle(list).sort((a, b) => rank(a) - rank(b));
+  return spreadTypes(shuffle(list).sort((a, b) => rank(a) - rank(b)));
+}
+
+// ضد الملل: لا يأتي النوع نفسه أكثر من مرتين متتاليتين (مع الحفاظ على التدرّج قدر الإمكان)
+const typeKey = (e: GrammarExercise) => e.type === "choose" ? `choose:${e.question.slice(0, 12)}` : e.type;
+function spreadTypes(list: GrammarExercise[]): GrammarExercise[] {
+  const rest = [...list]; const out: GrammarExercise[] = [];
+  while (rest.length) {
+    const n = out.length;
+    const blocked = n >= 2 && typeKey(out[n - 1]) === typeKey(out[n - 2]) ? typeKey(out[n - 1]) : null;
+    let i = blocked ? rest.findIndex(e => typeKey(e) !== blocked) : 0;
+    if (i < 0) i = 0;
+    out.push(rest.splice(i, 1)[0]);
+  }
+  return out;
 }
 
 // ═════════ توليد مرحلة ═════════
 const GENS = {
-  chooseBe: genChooseBe, chooseSubject: genChooseSubject, judge: genJudge,
+  chooseBe: genChooseBe, chooseSubject: genChooseSubject, judge: genJudge, judgeFix: genJudgeFix,
   fill: genFillBe, correct: genCorrect, reorder: genReorder, translate: genTranslate,
   ...PRONOUN_GENS,
 } as Record<GenName, (b: GeneratorBank) => GrammarExercise | null>;
@@ -217,8 +266,9 @@ function scopeBank(bank: GeneratorBank, scope: GrammarStage["subjects"]): Genera
   }
 }
 
-export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: GrammarExercise[] = []): GrammarExercise[] {
+export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: GrammarExercise[] = [], skills: { id: string }[] = []): GrammarExercise[] {
   const count = stage.count ?? 10;
+  if (stage.mastery && skills.length) return generateMastery(scopeBank(bank, stage.subjects), stage, skills.map(s => s.id), count);
   // نطاق الفاعلين: الضمائر فقط في البداية، ثم كل شيء
   const scoped = scopeBank(bank, stage.subjects);
   const core = shuffle(fixed).slice(0, Math.min(stage.fixedCount ?? 0, fixed.length));
@@ -228,6 +278,49 @@ export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: G
   const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
   const rest = gen.filter(g => !answers.has(g.answer + (g.sentence ?? ""))).slice(0, count - core.length);
   return sortByDifficulty([...core, ...rest]);
+}
+
+// ═════════ اختبار الإتقان ═════════
+// • أسئلة إنتاج فقط (كتابة/ترتيب) — لا تخمين
+// • كل مهارة من مهارات القاعدة تظهر مرتين على الأقل — فلا يجتاز من يجهل جزءاً منها
+// • أنواع متنوّعة بحدود (ترجمة ≤ 2 وتصحيح ≤ 3) حتى لا يطول ويملّ
+function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: string[], count: number): GrammarExercise[] {
+  const mix = stage.gens.map(g => GENS[g]);
+  const isPron = stage.gens.some(g => g.startsWith("pron"));
+  const skillOfSubject = (s: SubjectWord) => isPron
+    ? pronSkill({ topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound })
+    : skillToBe(s);
+  const caps: Partial<Record<GrammarExercise["type"], number>> = { translate: 2, correct: 3, reorder: 3 };
+  const chosen: GrammarExercise[] = [];
+  const typeCount = (t: GrammarExercise["type"]) => chosen.filter(e => e.type === t).length;
+  const usedSentences = new Set<string>();
+  const fits = (e: GrammarExercise) => (caps[e.type] === undefined || typeCount(e.type) < caps[e.type]!) &&
+    !(e.type === "reorder" && (e.words?.length ?? 0) < 4) &&       // ترتيب 3 كلمات سهل جداً لاختبار إتقان
+    !usedSentences.has(e.arabic ?? e.answer) && !(e.coreKeys ?? []).some(k => usedSentences.has(k));
+  const take = (e: GrammarExercise) => { chosen.push(e); usedSentences.add(e.arabic ?? e.answer); e.coreKeys?.forEach(k => usedSentences.add(k)); };
+
+  // مرتان لكل مهارة: نولّد من فاعلي المهارة نفسها حتى النادرة منها (مثل I + am)
+  for (const sk of skillIds) {
+    const sub: GeneratorBank = { ...bank, subjects: bank.subjects.filter(s => skillOfSubject(s) === sk) };
+    if (!sub.subjects.length) continue;
+    const cands = generateWith(sub, 8, mix, false).filter(e => (e.skill ?? sk) === sk);
+    let got = 0; const types: string[] = [];
+    for (const e of cands) {
+      if (got >= 2 || chosen.length >= count) break;
+      if (fits(e) && !types.includes(e.type)) { e.skill = sk; take(e); got++; types.push(e.type); }
+    }
+    for (const e of cands) {
+      if (got >= 2 || chosen.length >= count) break;
+      if (!chosen.includes(e) && fits(e)) { e.skill = sk; take(e); got++; }
+    }
+  }
+  // الباقي من كل الفاعلين
+  const pool = generateWith(bank, count * 4, mix, false);
+  for (const e of pool) { if (chosen.length >= count) break; if (!chosen.includes(e) && fits(e)) take(e); }
+  for (const e of pool) { if (chosen.length >= count) break; if (!chosen.includes(e)) take(e); }
+  const final = chosen.slice(0, count);
+  saveSeen([...loadSeen(), ...final.map(keyOf)]);
+  return sortByDifficulty(final);
 }
 
 // ═════════ جولة الدرس ═════════

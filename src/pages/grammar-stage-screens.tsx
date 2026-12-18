@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import type { GrammarLesson, GrammarExercise } from "@/grammar/types";
-import { PASS_PCT } from "@/grammar/types";
+import { DEFAULT_MAX_MISTAKES, mistakesLabel } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpTotal, CountUp } from "@/components/reward-fx";
@@ -44,7 +44,7 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
               <span style={{ fontSize: 12, fontWeight: 800, color, background: `${color}1a`, borderRadius: 999, padding: "2px 9px", direction: "ltr" }}>{lesson.titleEn}</span>
             </div>
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", margin: "3px 0 0", lineHeight: 1.5 }}>
-              {done ? "أتقنت القاعدة — يمكنك تحسين نجومك متى شئت" : `اجتز المراحل الأربع بدقّة ${PASS_PCT}٪ أو أكثر لتفتح القاعدة التالية`}
+              {done ? "أتقنت القاعدة — يمكنك تحسين نجومك متى شئت" : "اجتز المراحل الأربع لتفتح القاعدة التالية — ولكل مرحلة عدد أخطاء مسموح"}
             </p>
           </div>
         </motion.div>
@@ -94,6 +94,11 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
                   <div style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", lineHeight: 1.45 }}>
                     {open ? s.subtitle : `تُفتح بعد اجتياز المرحلة ${s.id - 1}`}
                   </div>
+                  {open && !passed && (
+                    <div style={{ fontSize: 11, fontWeight: 800, marginTop: 3, color: s.mastery ? "#B45309" : "hsl(var(--muted-foreground))" }}>
+                      {qCount(s.count ?? 10)} · المسموح {mistakesLabel(s.maxMistakes ?? DEFAULT_MAX_MISTAKES)}{s.mastery ? " · كتابة فقط" : ""}
+                    </div>
+                  )}
                 </div>
 
                 {/* الحالة */}
@@ -135,8 +140,12 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
 }
 
 // ─── نتيجة المرحلة ───────────────────────────────────────────────
-export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak, passed, stars, lessonJustCompleted, nextLessonTitle, onNext, onRetry, onHub, onExplain }: {
+const qCount = (n: number) => (n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? `${n} أسئلة` : `${n} سؤالاً`);
+
+export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak, passed, stars, lessonJustCompleted, nextLessonTitle, onNext, onRetry, onHub, onExplain,
+  mistakes, maxMistakes, weakSkills = [] }: {
   lesson: GrammarLesson; stage: number; pct: number; correct: number; total: number; xp: number; bestStreak: number;
+  mistakes?: number; maxMistakes?: number; weakSkills?: string[];
   passed: boolean; stars: number; lessonJustCompleted: boolean; nextLessonTitle: string | null;
   onNext: () => void; onRetry: () => void; onHub: () => void; onExplain: () => void;
 }) {
@@ -203,8 +212,21 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
       <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
         {passed
           ? (isLast ? "أحسنت" : `فُتحت لك المرحلة ${stage + 1}`)
-          : `تحتاج ${PASS_PCT}٪ لاجتياز المرحلة — حصلت على ${pct}٪`}
+          : `المسموح في هذه المرحلة ${mistakesLabel(maxMistakes ?? DEFAULT_MAX_MISTAKES)} — وأخطأت في ${qCount(mistakes ?? total - correct)}`}
       </p>
+
+      {/* نقاط الضعف — تساعده يركّز قبل المحاولة التالية */}
+      {!passed && weakSkills.length > 0 && (
+        <div style={{ margin: "0 auto 14px", maxWidth: 400, width: "100%", textAlign: "right", direction: "rtl", background: "#FFF7ED",
+          border: "1.5px solid #FED7AA", borderRadius: 16, padding: "10px 13px" }}>
+          <div style={{ fontSize: 13, fontWeight: 900, color: "#C2410C", marginBottom: 6 }}>🦉 ركّز على:</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {weakSkills.map(w => (
+              <span key={w} style={{ fontSize: 12.5, fontWeight: 800, color: "#9A3412", background: "#fff", border: "1px solid #FDBA74", borderRadius: 999, padding: "3px 10px", unicodeBidi: "plaintext" }}>{w}</span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* النجوم الثلاث */}
       <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 6, marginBottom: 14, direction: "ltr" }}>

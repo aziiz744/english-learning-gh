@@ -134,9 +134,11 @@ export function useGrammarProgress() {
 }
 
 /** يسجّل نتيجة مرحلة ويحفظها (محلياً فوراً + في الحساب). يعيد هل اجتازها ونجومها. */
-export async function recordStageResult(lessonId: string, stage: number, pct: number, _xp = 0, _exerciseCount = 0) {
-  const stars = starsFor(pct);
-  const passed = pct >= PASS_PCT;
+export async function recordStageResult(lessonId: string, stage: number, pct: number, _xp = 0, _exerciseCount = 0,
+  outcome?: { passed: boolean; stars: number }) {
+  // النتيجة تُحسب في الدرس حسب أخطاء المرحلة المسموحة؛ النسبة احتياط للاستدعاءات القديمة
+  const stars = outcome ? outcome.stars : starsFor(pct);
+  const passed = outcome ? outcome.passed : pct >= PASS_PCT;
   const prev = state[lessonId]?.[stage];
   const rec: StageRec = {
     stars: Math.max(prev?.stars ?? 0, stars),

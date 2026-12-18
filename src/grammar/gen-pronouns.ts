@@ -42,6 +42,14 @@ export function arPronOf(s: SubjectWord): string {
 
 const isNounSubject = (s: SubjectWord) => !BASE_PRONOUNS.has(s.en);
 const lc = (p: Pron) => (p === "I" ? "I" : p.toLowerCase());
+/** المهارة التي يقيسها السؤال (لتغطية اختبار الإتقان) */
+export function pronSkill(m: NonNullable<GrammarExercise["meta"]>): string {
+  if (m.compound === "we" || m.compound === "you" || m.pron === "I" || m.pron === "You" || m.pron === "We") return "i-you-we";
+  if (m.pron === "They") return m.kind === "person" ? "they-people" : "they-things";
+  if (m.pron === "It") return "it";
+  return "he-she";
+}
+
 const ck = (...ss: Sentence[]) => ss.map(x => `${x.subj.en}|${x.predEn}`);
 const meta = (s: SubjectWord, extra: Partial<NonNullable<GrammarExercise["meta"]>> = {}): GrammarExercise["meta"] => ({
   topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound, ...extra,
@@ -187,6 +195,30 @@ function genPronJudge(bank: GeneratorBank): GrammarExercise | null {
     explanation: `خاطئة — لا نكرّر الفاعل. الصحيح: ${full(a)} أو ${pronLine(a, p)}`, vocab: a.vocab, coreKeys: ck(a), meta: meta(subj, { err: "double" }) };
 }
 
+// 3ب) اكتشف الخطأ وصحّحه: «صحيحة» أو اختر الضمير الصحيح
+function genPronJudgeFix(bank: GeneratorBank): GrammarExercise | null {
+  const subs = nounSubjects(bank); if (!subs.length) return null;
+  const subj = pick(subs);
+  const two = twoSentences(bank, subj); if (!two) return null;
+  const [a, b] = two; const p = pronOf(subj);
+  const isRight = Math.random() < 0.4;
+  const ds = distractors(subj);
+  const shownP = isRight ? p : pick(ds);
+  const fixes = shuffle([p, ...ds].filter(x => x !== shownP)).slice(0, 2);
+  if (!isRight && !fixes.includes(p)) fixes[0] = p;
+  return {
+    type: "choose", difficulty: 3,
+    question: "هل الجملة صحيحة؟ إذا فيها خطأ اختر الضمير الصحيح",
+    sentence: `${full(a)} ${pronLine(b, shownP)}`,
+    arabic: `${arabicOf(a)} ${arPronLine(b)}`,
+    options: ["صحيحة ✓", ...shuffle(fixes)],
+    answer: isRight ? "صحيحة ✓" : p,
+    explanation: isRight ? `صحيحة: ${whyPron(subj)}` : `فيها خطأ — الصحيح: ${pronLine(b, p)} ${whyPron(subj)}`,
+    vocab: b.vocab, coreKeys: ck(a, b),
+    meta: meta(subj, isRight ? {} : { err: "wrong" }),
+  };
+}
+
 // 4) اكتب الضمير
 function genPronFill(bank: GeneratorBank): GrammarExercise | null {
   const subs = nounSubjects(bank); if (!subs.length) return null;
@@ -274,6 +306,6 @@ function genPronTranslate(bank: GeneratorBank): GrammarExercise | null {
 }
 
 export const PRONOUN_GENS: Partial<Record<GenName, (b: GeneratorBank) => GrammarExercise | null>> = {
-  pronContext: genPronContext, pronArabic: genPronArabic, pronJudge: genPronJudge, pronFill: genPronFill,
+  pronContext: genPronContext, pronArabic: genPronArabic, pronJudge: genPronJudge, pronJudgeFix: genPronJudgeFix, pronFill: genPronFill,
   pronCorrect: genPronCorrect, pronReorder: genPronReorder, pronTranslate: genPronTranslate,
 };

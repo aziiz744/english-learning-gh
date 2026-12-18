@@ -12,7 +12,7 @@ import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle } from "@/grammar";
-import { PASS_PCT, starsFor } from "@/grammar/types";
+import { PASS_PCT, starsFor, stageOutcome as outcomeOf } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
 import { useLearner, loseHeart, gainHearts, currentHearts, recordRun } from "@/lib/learner-stats";
@@ -171,14 +171,16 @@ export default function GrammarLessonPage() {
     if (phase !== "done" || !lesson) return;
     const tot = (practiceExercises ?? lesson.exercises).length || 1;
     const pct = Math.round((correctCount / tot) * 100);
-    const t = window.setTimeout(() => (pct >= PASS_PCT ? playVictory() : playGoodTry()), 250);
+    const st = stageId !== null ? lesson.stages?.find(x => x.id === stageId) : undefined;
+    const oc = st ? outcomeOf(st, correctCount, tot) : null;
+    const won = oc ? oc.passed : pct >= PASS_PCT;
+    const t = window.setTimeout(() => (won ? playVictory() : playGoodTry()), 250);
     recordRun({ xp, answered: tot, correct: correctCount, words: learnedWords });
-    if (stageId !== null) {
+    if (stageId !== null && oc) {
       const wasDone = lessonCompleted(progress, lesson);
-      const passed = pct >= PASS_PCT;
       const lastStage = stageId === (lesson.stages?.length ?? 0);
-      setStageOutcome({ pct, passed, stars: starsFor(pct), lessonJustCompleted: passed && lastStage && !wasDone });
-      recordStageResult(lesson.id, stageId, pct, xp, tot);
+      setStageOutcome({ pct, passed: oc.passed, stars: oc.stars, lessonJustCompleted: oc.passed && lastStage && !wasDone });
+      recordStageResult(lesson.id, stageId, pct, xp, tot, { passed: oc.passed, stars: oc.stars });
     }
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,12 +219,12 @@ export default function GrammarLessonPage() {
     resetRun();
     if (stageId !== null && lesson.stages) {
       const st = lesson.stages.find(x => x.id === stageId)!;
-      setPracticeExercises(generateStage(bank, st, lesson.exercises));
+      setPracticeExercises(generateStage(bank, st, lesson.exercises, lesson.skills));
     } else if (lesson.stages?.length) {
       // من "الشرح" في شاشة المراحل: نبدأ المرحلة الحالية
       const cur = lesson.stages.find(x => !(progress[lesson.id]?.[x.id]?.stars)) ?? lesson.stages[0];
       setStageId(cur.id);
-      setPracticeExercises(generateStage(bank, cur, lesson.exercises));
+      setPracticeExercises(generateStage(bank, cur, lesson.exercises, lesson.skills));
     } else if (lesson.hasGenerator) {
       setPracticeExercises(buildLessonRun(lesson.exercises, bank, 10, 3, lesson.freeGens));
     }
@@ -257,7 +259,7 @@ export default function GrammarLessonPage() {
     resetRun();
     const neverTried = !(progress[lesson.id]?.[1]?.attempts);
     if (id === 1 && neverTried) { setPhase("intro"); return; }
-    setPracticeExercises(generateStage(bank, st, lesson.exercises));
+    setPracticeExercises(generateStage(bank, st, lesson.exercises, lesson.skills));
     setIsExtraPractice(false);
     setPhase("practice");
     primeCoach();
@@ -435,7 +437,7 @@ export default function GrammarLessonPage() {
     const abandon = () => {
       if (started) {
         recordRun({ xp, answered: resumeIdx!, correct: correctCount, words: learnedWords });
-        if (stageId !== null) recordStageResult(lesson.id, stageId, Math.min(PASS_PCT - 1, Math.round((correctCount / total) * 100)));
+        if (stageId !== null) recordStageResult(lesson.id, stageId, Math.round((correctCount / total) * 100), 0, 0, { passed: false, stars: 0 });
       }
       setPendingStart(null); setResumeIdx(null); setHeartsOut(false);
       backToHub();
@@ -471,11 +473,16 @@ export default function GrammarLessonPage() {
 
   // ═══════════ مرحلة النتيجة ═══════════
   if (phase === "done" && stageId !== null && hasStages) {
-    const pct = Math.round((correctCount / total) * 100);
-    const o = stageOutcome ?? { pct, passed: pct >= PASS_PCT, stars: starsFor(pct), lessonJustCompleted: false };
+    const st = lesson.stages?.find(x => x.id === stageId);
+    const oc = outcomeOf(st, correctCount, total);
+    const o = stageOutcome ?? { pct: oc.pct, passed: oc.passed, stars: oc.stars, lessonJustCompleted: false };
     const nextTitle = nextLessonTitle(lesson.id) ?? "القاعدة التالية";
+    // نقاط الضعف: المهارات التي أخطأ فيها (تظهر عند عدم الاجتياز)
+    const weak = Array.from(new Set(missed.map(m => m.skill).filter(Boolean) as string[]))
+      .map(id => lesson.skills?.find(k => k.id === id)?.label).filter(Boolean) as string[];
     return (
       <StageResult lesson={lesson} stage={stageId} pct={o.pct} correct={correctCount} total={total} xp={xp}
+        mistakes={oc.mistakes} maxMistakes={oc.max} weakSkills={weak}
         bestStreak={bestStreak} passed={o.passed} stars={o.stars}
         lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle}
         onNext={() => startStage(stageId + 1)}

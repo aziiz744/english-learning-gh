@@ -13,31 +13,40 @@ export const verbToBe: GrammarLesson = {
   level: "beginner",
   order: 1,
   hasGenerator: true,
-  // ٤ مراحل متدرّجة — اجتيازها كلها (٨٠٪+) يفتح القاعدة التالية
+  // ٤ مراحل متدرّجة. الاجتياز بعدد أخطاء مسموح (من أول محاولة):
+  //   ١ و٢: خطآن من ١٠ · ٣: خطآن من ١٢ (مع «اكتشف وصحّح») · ٤ الإتقان: خطأ واحد من ١٢
+  //   اختبار الإتقان كله كتابة/ترتيب، ويغطي كل مهارة مرتين على الأقل.
+  skills: [
+    { id: "am", label: "I + am" },
+    { id: "is-pron", label: "he / she / it + is" },
+    { id: "are-pron", label: "you / we / they + are" },
+    { id: "is-noun", label: "الاسم المفرد + is" },
+    { id: "are-noun", label: "الاسم الجمع + are" },
+  ],
   stages: [
     {
       id: 1, title: "البداية", icon: "🌱",
       subtitle: "am / is / are مع الضمائر",
-      subjects: "pronouns",
+      subjects: "pronouns", count: 10, maxMistakes: 2,
       gens: ["chooseBe", "chooseBe", "judge", "chooseBe", "chooseSubject"],
     },
     {
       id: 2, title: "الناس والأشياء", icon: "🏠",
       subtitle: "أسماء ومهن وأماكن، والمفرد والجمع",
-      subjects: "all", fixedCount: 2,
-      gens: ["chooseBe", "chooseSubject", "judge", "fill", "chooseBe", "fill"],
+      subjects: "all", fixedCount: 2, count: 10, maxMistakes: 2,
+      gens: ["chooseBe", "chooseSubject", "judgeFix", "fill", "chooseBe", "fill"],
     },
     {
       id: 3, title: "اصطد الخطأ", icon: "🎯",
-      subtitle: "الأخطاء التي يقع فيها العرب",
-      subjects: "all",
-      gens: ["correct", "judge", "reorder", "correct", "fill", "reorder"],
+      subtitle: "الأخطاء التي يقع فيها العرب — اكتشفها وصحّحها",
+      subjects: "all", count: 12, maxMistakes: 2,
+      gens: ["correct", "judgeFix", "reorder", "correct", "fill", "judgeFix", "reorder"],
     },
     {
       id: 4, title: "اختبار الإتقان", icon: "🏆",
-      subtitle: "كل ما تعلّمته — بدون مساعدة",
-      subjects: "all",
-      gens: ["translate", "correct", "fill", "reorder", "chooseSubject", "translate", "judge"],
+      subtitle: "كتابة فقط، ويشمل كل أجزاء القاعدة — خطأ واحد مسموح",
+      subjects: "all", count: 12, maxMistakes: 1, mastery: true,
+      gens: ["fill", "translate", "correct", "reorder", "fill", "correct", "reorder"],
     },
   ],
   summary: "أساس كل جملة إنجليزية — يربط الاسم بصفته أو حالته",

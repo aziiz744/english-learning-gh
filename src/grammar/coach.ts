@@ -56,7 +56,8 @@ function subjectOf(ex: GrammarExercise): string {
 /** خطأ في قاعدة الضمائر: نعرف الضمير الصحيح ونوع الاسم من بيانات السؤال */
 function classifyPronoun(ex: GrammarExercise, userAnswer: string): MistakeKind {
   const m = ex.meta!;
-  if (ex.options?.some(o => o.startsWith("صحيحة"))) return "p-judge";
+  // صحيحة/خاطئة فقط → نصيحة القراءة المتأنية؛ أما «اكتشف وصحّح» فنصنّفه حسب الضمير
+  if (ex.options?.length === 2 && ex.options.some(o => o.startsWith("صحيحة"))) return "p-judge";
   if (m.err === "double") return "p-double";
   if (m.err === "drop") return "p-drop";
   if (ex.type === "reorder") return "order";
@@ -77,6 +78,12 @@ function classifyPronoun(ex: GrammarExercise, userAnswer: string): MistakeKind {
 export function classifyMistake(ex: GrammarExercise, userAnswer: string): MistakeKind {
   if (ex.meta?.topic === "pronouns") return classifyPronoun(ex, userAnswer);
   if (ex.type === "reorder") return "order";
+  // «اكتشف الخطأ وصحّحه»: نعرف المهارة من السؤال نفسه
+  if (ex.options && ex.options.length > 2 && ex.options[0].startsWith("صحيحة") && ex.skill) {
+    if (ex.skill === "am") return "i";
+    if (ex.skill === "are-pron") return /^you\b/i.test(ex.sentence ?? "") ? "you" : "plural";
+    return ex.skill === "are-noun" ? "plural" : "singular";
+  }
   if (ex.options?.some(o => o.startsWith("صحيحة"))) return "judge";
 
   const be = beOf(ex);
