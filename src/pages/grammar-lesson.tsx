@@ -71,7 +71,7 @@ const CORE_WORDS = new Set([
   "do", "does", "not", "no", "yes", "be", "was", "were", "has", "have",
 ]);
 
-function fuzzyCompare(user: string, correct: string): "exact" | "close" | "wrong" {
+function fuzzyCompare(user: string, correct: string, strict?: string[]): "exact" | "close" | "wrong" {
   const u = normalize(user), c = normalize(correct);
   if (u === c) return "exact";
   const uw = u.split(" "), cw = c.split(" ");
@@ -82,7 +82,7 @@ function fuzzyCompare(user: string, correct: string): "exact" | "close" | "wrong
     if (uw[i] === cw[i]) continue;
     const target = cw[i];
     // الكلمات الأساسية أو القصيرة (أقل من 5 أحرف): لا تسامح إطلاقاً
-    if (CORE_WORDS.has(target) || target.length < 5) return "wrong";
+    if (CORE_WORDS.has(target) || target.length < 5 || strict?.includes(target)) return "wrong";
     // كلمة جديدة طويلة فقط: نتساهل في حرف أو حرفين
     const dist = editDistance(uw[i], target);
     if (dist <= 2) { totalTypos += dist; }
@@ -99,8 +99,13 @@ function normalize(s: string): string {
     .replace(/\b(it|he|she|that|there|what|who|where)'s\b/g, "$1 is")
     .replace(/\bi'm\b/g, "i am")
     .replace(/\b(you|we|they)'re\b/g, "$1 are")
-    .replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
+    .replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ")
+    // الأرقام = الكلمات: 3 books = three books
+    .replace(/\b(\d+)\b/g, (m, d) => NUM_WORDS[d] ?? m);
 }
+const NUM_WORDS: Record<string, string> = {
+  1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 20: "twenty",
+};
 
 type Phase = "hub" | "intro" | "practice" | "review" | "done" | "failed";
 
@@ -869,7 +874,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
     if (ex.type === "choose") {
       result = normalize(userAnswer) === normalize(ex.answer) ? "exact" : "wrong";
     } else {
-      result = fuzzyCompare(userAnswer, ex.answer);
+      result = fuzzyCompare(userAnswer, ex.answer, ex.strict);
     }
 
     const ok = result === "exact" || result === "close";

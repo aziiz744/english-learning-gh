@@ -36,15 +36,22 @@ export interface GrammarExercise {
   skill?: string;          // المهارة التي يقيسها السؤال (لتغطية اختبار الإتقان)
   // مفاتيح الجمل الأساسية (فاعل|خبر) — تمنع ظهور نفس الجملة بتمرينين في الجولة نفسها
   coreKeys?: string[];
+  // كلمات لا نتساهل في إملائها عند التصحيح (قاعدة الجمع: boxs ≠ boxes)
+  strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles";
+    topic?: "pronouns" | "articles" | "plurals";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
     plural?: boolean;
     compound?: "we" | "you" | "they";
-    err?: "double" | "drop" | "wrong" | "plural"; // نوع الخطأ المعروض في "صحّح الخطأ"
+    err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"; // نوع الخطأ المعروض في "صحّح الخطأ"
+    sing?: string;                 // قاعدة الجمع: المفرد (book)
+    form?: string;                 // قاعدة الجمع: نوع الجمع (s / es / y / irr)
+    num?: string;                  // قاعدة الجمع: ما قبل الاسم (two / twenty / these / one)
+    adj?: string;                  // قاعدة الجمع: الصفة (red) — لا تُجمع
+    single?: boolean;              // قاعدة الجمع: الصحيح مفرد (بعد one / a)
   };
 }
 

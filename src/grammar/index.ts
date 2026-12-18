@@ -2,6 +2,7 @@ import type { GrammarLesson } from "./types";
 import { verbToBe } from "./lessons/01-verb-to-be";
 import { subjectPronouns } from "./lessons/02-subject-pronouns";
 import { articles } from "./lessons/03-articles";
+import { plurals } from "./lessons/04-plurals";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -14,6 +15,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
   verbToBe,
   subjectPronouns,
   articles,
+  plurals,
   // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 
@@ -62,7 +64,7 @@ export function buildReviewLesson(progress: ProgressLike): GrammarLesson | undef
       rule: ["تذكير سريع بكل ما تعلّمته:", ...rows].join("\n"),
       examples: learned.flatMap(l => l.explanation.examples.slice(0, 2)),
       tip: learned.length > 1
-        ? "الأسئلة مخلوطة من كل القواعد — قبل ما تجاوب حدّد: السؤال عن am / is / are ولا عن الضمير؟"
+        ? "الأسئلة مخلوطة من كل القواعد — قبل ما تجاوب حدّد أول: وش القاعدة اللي يختبرها السؤال؟"
         : "خذ وقتك في كل سؤال — المهم تجاوب صح من أول مرة.",
     },
     exercises: regenerate(),

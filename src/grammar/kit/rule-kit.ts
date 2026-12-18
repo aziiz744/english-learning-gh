@@ -58,6 +58,11 @@ export interface KitItem {
   label: (token: string | null) => string;
   /** شرح «صحّح الجملة» حسب نوع الخطأ (افتراضي: why) */
   correctWhy?: (w: KitWrong) => string;
+  /** سؤال خاص بهذه الجملة بدل نص القاعدة العام (اكتب جمع "box") */
+  chooseQ?: string;
+  fillQ?: string;
+  /** كلمات لا نتساهل في إملائها عند التصحيح (boxs ≠ boxes) */
+  strict?: string[];
 }
 
 export interface RuleTexts {
@@ -97,7 +102,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
     return null;
   };
   const base = (it: KitItem, err?: string) => ({
-    vocab: it.vocab, skill: it.skill, coreKeys: [it.key],
+    vocab: it.vocab, skill: it.skill, coreKeys: [it.key], ...(it.strict ? { strict: it.strict } : {}),
     meta: { ...(it.meta ?? {}), topic: def.topic, ...(err ? { err: err as never } : {}) },
   });
   const correctSentence = (it: KitItem) => it.render(it.token);
@@ -107,7 +112,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
       const it = item(bank, { slot: true }); if (!it || it.token === null) return null;
       const other = it.choices.find(c => c !== it.token);
       return {
-        type: "choose", difficulty: d("Choose"), question: def.texts.choose,
+        type: "choose", difficulty: d("Choose"), question: it.chooseQ ?? def.texts.choose,
         sentence: it.blank, arabic: it.ar, options: it.choices, answer: it.token,
         explanation: it.why,
         commonMistake: other !== undefined ? { wrong: other, why: it.wrongWhy({ token: other, err: "wrong" }) } : undefined,
@@ -117,8 +122,13 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
     Arabic: bank => {
       const it = item(bank); if (!it) return null;
       const right = correctSentence(it);
-      const pool = shuffle([...it.choices, null].filter(c => c !== it.token)).slice(0, 2);
-      const wrongs = pool.map(t => it.render(t)).filter(s => s !== right);
+      // جملتان خاطئتان مختلفتان (بعض القواعد: «بدون» = نفس أحد الخيارات، فنحذف المكرّر)
+      const pool: (string | null)[] = []; const wrongs: string[] = [];
+      for (const t of shuffle([...it.choices, null].filter(c => c !== it.token))) {
+        const s = it.render(t);
+        if (s === right || wrongs.includes(s) || wrongs.length >= 2) continue;
+        pool.push(t); wrongs.push(s);
+      }
       if (wrongs.length < 2) return null;
       const dropped = pool.includes(null) ? it.render(null) : null;
       return {
@@ -161,7 +171,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
       const it = item(bank, { slot: true }); if (!it || it.token === null) return null;
       const other = it.choices.find(c => c !== it.token);
       return {
-        type: "fill", difficulty: d("Fill"), question: def.texts.fill,
+        type: "fill", difficulty: d("Fill"), question: it.fillQ ?? def.texts.fill,
         sentence: it.blank, arabic: it.ar, answer: it.token, explanation: it.why,
         commonMistake: other !== undefined ? { wrong: other, why: it.wrongWhy({ token: other, err: "wrong" }) } : undefined,
         ...base(it),
