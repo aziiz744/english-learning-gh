@@ -1,6 +1,7 @@
 import type { GrammarLesson } from "./types";
 import { verbToBe } from "./lessons/01-verb-to-be";
 import { subjectPronouns } from "./lessons/02-subject-pronouns";
+import { articles } from "./lessons/03-articles";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -12,15 +13,16 @@ import { toBeBank } from "./banks/to-be-bank";
 export const GRAMMAR_LESSONS: GrammarLesson[] = [
   verbToBe,
   subjectPronouns,
-  // الدروس القادمة ستُضاف هنا: a/an، المضارع البسيط، he/she/it + s، ...
+  articles,
+  // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 
 // القواعد القادمة حسب ترتيب المناهج المعتمدة (تظهر مقفلة في المسار حتى يجهز محتواها)
 export const UPCOMING_LESSONS = [
-  { id: "articles", title: "أداة النكرة a / an", titleEn: "Articles a / an", emoji: "🅰️", summary: "متى نقول a ومتى نقول an" },
-  { id: "present-simple", title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏱️", summary: "العادات والحقائق اليومية" },
-  { id: "third-person-s", title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕", summary: "He plays — لماذا أضفنا s؟" },
+  // نفس ترتيب منهج المستوى A1 في grammar/levels.ts
+  { id: "plurals", title: "جمع الأسماء", titleEn: "Plural nouns", emoji: "📚", summary: "نضيف s أو es: books · boxes" },
   { id: "possessives", title: "صفات الملكية", titleEn: "Possessive adjectives", emoji: "🔑", summary: "my, your, his, her…" },
+  { id: "demonstratives", title: "this / that / these / those", titleEn: "Demonstratives", emoji: "👉", summary: "القريب والبعيد — المفرد والجمع" },
 ].filter(u => !GRAMMAR_LESSONS.some(l => l.id === u.id));
 
 // ═════════ الاختبار الشامل: «اختبر كل ما تعلّمته» ═════════
@@ -65,6 +67,12 @@ export function buildReviewLesson(progress: ProgressLike): GrammarLesson | undef
     },
     exercises: regenerate(),
   };
+}
+
+/** هل القاعدة التي تلي هذه جاهزة فعلاً (أم ما زالت «قريباً»)؟ */
+export function nextLessonReady(id: string): boolean {
+  const i = GRAMMAR_LESSONS.findIndex(l => l.id === id);
+  return i >= 0 && i + 1 < GRAMMAR_LESSONS.length;
 }
 
 /** عنوان القاعدة التي تلي هذه (جاهزة أو قادمة) */

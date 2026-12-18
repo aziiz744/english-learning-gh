@@ -30,6 +30,7 @@ export interface GeneratorBank {
   adjectives: AdjWord[];
   nouns: NounWord[];
   places: PlaceWord[];
+  articles?: import("./banks/articles-bank").ArticleData;   // قاعدة a / an
 }
 
 export const AGREE_IDX: Record<Agree, number> = { m: 0, f: 1, mp: 2, fp: 3 };

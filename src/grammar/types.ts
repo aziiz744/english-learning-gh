@@ -36,19 +36,21 @@ export interface GrammarExercise {
   coreKeys?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns";
+    topic?: "pronouns" | "articles";
+    art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
     plural?: boolean;
     compound?: "we" | "you" | "they";
-    err?: "double" | "drop" | "wrong"; // نوع الخطأ المعروض في "صحّح الخطأ"
+    err?: "double" | "drop" | "wrong" | "plural"; // نوع الخطأ المعروض في "صحّح الخطأ"
   };
 }
 
 // مرحلة داخل القاعدة: تركيز محدّد + أنواع تمارين محدّدة + شرط اجتياز
 export type GenName =
   | "chooseBe" | "chooseSubject" | "judge" | "judgeFix" | "fill" | "correct" | "reorder" | "translate"      // to be
-  | "pronContext" | "pronArabic" | "pronJudge" | "pronJudgeFix" | "pronFill" | "pronCorrect" | "pronReorder" | "pronTranslate"; // الضمائر
+  | "pronContext" | "pronArabic" | "pronJudge" | "pronJudgeFix" | "pronFill" | "pronCorrect" | "pronReorder" | "pronTranslate" // الضمائر
+  | "artChoose" | "artArabic" | "artJudge" | "artJudgeFix" | "artFill" | "artCorrect" | "artReorder" | "artTranslate";   // a / an
 export interface GrammarStage {
   id: number;              // 1..4
   title: string;           // اسم المرحلة
@@ -56,6 +58,7 @@ export interface GrammarStage {
   icon: string;            // رمز المرحلة
   gens: GenName[];         // أنواع التمارين (تتكرّر بالتناوب)
   // نطاق الفاعلين: الضمائر الستة / الناس فقط / كل المفردات بلا مركّبات / الكل
+  // (في قاعدة a / an: pronouns = a و an الأساسية · singles = + الصوت والصفة · all = + المهن والجمع)
   subjects: "pronouns" | "people" | "singles" | "all";
   fixedCount?: number;     // كم تمريناً من تمارين الدرس الأساسية يُضاف
   count?: number;          // عدد أسئلة المرحلة (افتراضي 10)

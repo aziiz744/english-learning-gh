@@ -94,6 +94,29 @@ export function RuleIcon({ id, size = 40, ink = "#0E8A96", locked = false }: {
             <text x="32" y="46" textAnchor="middle" fontSize="16" fontWeight="900" fill={c} fontFamily={FONT}>my</text>
           </>
         );
+      // جمع الأسماء: بطاقات مكدّسة والأمامية عليها «s»
+      case "plurals":
+        return (
+          <>
+            <rect x="8" y="10" width="28" height="34" rx="7" fill={soft} transform="rotate(-10 22 27)" />
+            <rect x="16" y="12" width="28" height="34" rx="7" fill={soft} transform="rotate(-3 30 29)" />
+            <rect x="26" y="16" width="30" height="38" rx="8" fill={sh} transform="translate(0 3)" />
+            <rect x="26" y="16" width="30" height="38" rx="8" fill="#fff" />
+            <text x="41" y="42" textAnchor="middle" fontSize="20" fontWeight="900" fill={c} fontFamily={FONT}>s</text>
+          </>
+        );
+      // أسماء الإشارة: «this» قريبة واضحة و«that» بعيدة باهتة
+      case "demonstratives":
+        return (
+          <>
+            <rect x="34" y="8" width="24" height="15" rx="6" fill={soft} />
+            <text x="46" y="19" textAnchor="middle" fontSize="8.5" fontWeight="900" fill={c} fontFamily={FONT} opacity="0.75">that</text>
+            <rect x="6" y="28" width="38" height="24" rx="8" fill={sh} transform="translate(0 3)" />
+            <rect x="6" y="28" width="38" height="24" rx="8" fill="#fff" />
+            <text x="25" y="45" textAnchor="middle" fontSize="13" fontWeight="900" fill={c} fontFamily={FONT}>this</text>
+            <path d="M47 44l9-9m0 0h-7m7 0v7" fill="none" stroke={gold} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        );
       // الاختبار الشامل: نجمة داخل دائرة
       default:
         return (

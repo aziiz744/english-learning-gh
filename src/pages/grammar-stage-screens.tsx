@@ -144,10 +144,11 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
 const qCount = (n: number) => (n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? `${n} أسئلة` : `${n} سؤالاً`);
 
 export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak, passed, stars, lessonJustCompleted, nextLessonTitle, onNext, onRetry, onHub, onExplain,
-  mistakes, maxMistakes, weakSkills = [] }: {
+  mistakes, maxMistakes, weakSkills = [], nextReady = true }: {
   lesson: GrammarLesson; stage: number; pct: number; correct: number; total: number; xp: number; bestStreak: number;
   mistakes?: number; maxMistakes?: number; weakSkills?: string[];
   passed: boolean; stars: number; lessonJustCompleted: boolean; nextLessonTitle: string | null;
+  nextReady?: boolean;   // القاعدة التالية جاهزة؟ (وإلا نقول «قريباً» بدل «فُتحت»)
   onNext: () => void; onRetry: () => void; onHub: () => void; onExplain: () => void;
 }) {
   const st = lesson.stages?.find(s => s.id === stage);
@@ -185,7 +186,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
             </svg>
           </motion.div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>فُتحت القاعدة التالية</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>{nextReady ? "فُتحت القاعدة التالية" : "القاعدة التالية — قريباً ✨"}</div>
             <div style={{ fontSize: 16, fontWeight: 900, color: "hsl(var(--foreground))" }}>{nextLessonTitle ?? "القاعدة التالية"}</div>
           </div>
         </motion.div>
@@ -322,7 +323,14 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
                 {rows.map((r, i) => (
                   <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto 58px", alignItems: "center", gap: 10, direction: "ltr",
                     background: "hsl(var(--muted) / 0.45)", borderRadius: 11, padding: "6px 12px" }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--foreground))" }}>{r.left}</span>
+                    {r.left.includes("|") ? (
+                      <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", minWidth: 0 }}>
+                        <span dir="ltr" style={{ fontSize: 14.5, fontWeight: 800, color: "hsl(var(--foreground))" }}>{r.left.split("|")[1].trim()}</span>
+                        <span dir="rtl" style={{ fontSize: 11.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{r.left.split("|")[0].trim()}</span>
+                      </span>
+                    ) : (
+                      <span dir="auto" style={{ fontSize: 15, fontWeight: 700, color: "hsl(var(--foreground))", unicodeBidi: "plaintext" }}>{r.left}</span>
+                    )}
                     <span style={{ fontSize: 13, color: "hsl(var(--muted-foreground))" }}>→</span>
                     <span style={{ textAlign: "center", fontSize: 15, fontWeight: 900, color: "#fff", background: primary, borderRadius: 8, padding: "2px 0" }}>{r.right}</span>
                   </div>

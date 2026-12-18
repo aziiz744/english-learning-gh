@@ -11,7 +11,7 @@ import { ClickableSentence, type BlankState } from "@/components/clickable-sente
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
-import { nextLessonTitle, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
+import { nextLessonTitle, nextLessonReady, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
 import { buildLevelTest, CEFR_LEVELS } from "@/grammar/levels";
 import { PASS_PCT, starsFor, stageOutcome as outcomeOf } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
@@ -88,7 +88,13 @@ function fuzzyCompare(user: string, correct: string): "exact" | "close" | "wrong
 }
 
 function normalize(s: string): string {
-  return s.toLowerCase().trim().replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
+  return s.toLowerCase().trim()
+    .replace(/[‘’ʼ]/g, "'")            // فاصلة آيفون الذكية ’ = '
+    // الاختصارات الصحيحة تُقبل: It's = It is · I'm = I am · They're = They are
+    .replace(/\b(it|he|she|that|there|what|who|where)'s\b/g, "$1 is")
+    .replace(/\bi'm\b/g, "i am")
+    .replace(/\b(you|we|they)'re\b/g, "$1 are")
+    .replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ");
 }
 
 type Phase = "hub" | "intro" | "practice" | "review" | "done" | "failed";
@@ -413,7 +419,15 @@ export default function GrammarLessonPage() {
                       display: "grid", gridTemplateColumns: "1fr auto 64px", alignItems: "center", gap: 10,
                       direction: "ltr", background: "hsl(var(--muted) / 0.35)", borderRadius: 12, padding: tight ? "7px 12px" : "9px 12px",
                     }}>
-                      <span dir="auto" style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))", unicodeBidi: "plaintext", textAlign: "left" }}>{r.left}</span>
+                      {r.left.includes("|") ? (
+                        // «وصف عربي | أمثلة إنجليزية»: الأمثلة بارزة والوصف تحتها صغيراً — بلا خلط اتجاهات في سطر واحد
+                        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, minWidth: 0 }}>
+                          <span dir="ltr" style={{ fontSize: 15.5, fontWeight: 800, color: "hsl(var(--foreground))" }}>{r.left.split("|")[1].trim()}</span>
+                          <span dir="rtl" style={{ fontSize: 12, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>{r.left.split("|")[0].trim()}</span>
+                        </span>
+                      ) : (
+                        <span dir="auto" style={{ fontSize: 16, fontWeight: 700, color: "hsl(var(--foreground))", unicodeBidi: "plaintext", textAlign: "left" }}>{r.left}</span>
+                      )}
                       <span style={{ fontSize: 14, color: "hsl(var(--muted-foreground))" }}>→</span>
                       <span style={{ textAlign: "center", fontSize: 16, fontWeight: 900, color: "#fff", background: primary, borderRadius: 9, padding: "3px 0" }}>{r.right}</span>
                     </div>
@@ -532,7 +546,7 @@ export default function GrammarLessonPage() {
       <StageResult lesson={lesson} stage={stageId} pct={o.pct} correct={correctCount} total={total} xp={xp}
         mistakes={oc.mistakes} maxMistakes={oc.max} weakSkills={weak}
         bestStreak={bestStreak} passed={o.passed} stars={o.stars}
-        lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle}
+        lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle} nextReady={nextLessonReady(lesson.id)}
         onNext={() => startStage(stageId + 1)}
         onRetry={() => startStage(stageId)}
         onHub={backToHub}
