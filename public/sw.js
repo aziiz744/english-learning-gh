@@ -1,5 +1,5 @@
 // Service Worker لتطبيق Owlio — تخزين مؤقّت ذكي للأداء و offline
-const CACHE = 'owlio-v1';
+const CACHE = 'owlio-v2';
 const CORE = ['/', '/index.html', '/logo.png', '/manifest.json'];
 
 // التثبيت: خزّن الملفات الأساسية

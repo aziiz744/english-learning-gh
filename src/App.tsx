@@ -1,5 +1,4 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { supabase } from "@/lib/supabase";
 import { Toaster } from "@/components/ui/toaster";
@@ -10,30 +9,24 @@ import { Layout } from "@/components/layout";
 import { SplashScreen } from "@/components/splash-screen";
 import { prefetch } from "@/lib/page-fx";
 
-// الصفحات الأساسية (تُحمّل فوراً لأنها أول ما يُفتح)
-import Roadmap from "@/pages/roadmap";
-import Competitions from "@/pages/competitions";
-import ReviewLibrary from "@/pages/review-library";
+// الصفحات (الرئيسية تُحمّل فوراً، والباقي عند الحاجة — يسرّع فتح التطبيق)
+import GrammarHome from "@/pages/grammar-home";
 import NotFound from "@/pages/not-found";
-
-// باقي الصفحات تُحمّل عند الحاجة فقط (lazy) — يسرّع فتح التطبيق
-const Dashboard = lazy(() => import("@/pages/dashboard"));
-const Chapter = lazy(() => import("@/pages/chapter"));
-const Lessons = lazy(() => import("@/pages/lessons"));
-const LessonDetail = lazy(() => import("@/pages/lesson-detail"));
-const UnitLesson = lazy(() => import("@/pages/unit-lesson"));
-const LevelTest = lazy(() => import("@/pages/level-test"));
-const Admin = lazy(() => import("@/pages/admin"));
-const Reading = lazy(() => import("@/pages/reading"));
-const SectionTest = lazy(() => import("@/pages/section-test"));
-const Grammar = lazy(() => import("@/pages/grammar"));
-const Pro = lazy(() => import("@/pages/pro"));
-const ResetPassword = lazy(() => import("@/pages/reset-password"));
-const Privacy = lazy(() => import("@/pages/privacy"));
-const GrammarHome = lazy(() => import("@/pages/grammar-home"));
 const GrammarLessonPage = lazy(() => import("@/pages/grammar-lesson"));
+const Dashboard = lazy(() => import("@/pages/dashboard"));
+const Pro = lazy(() => import("@/pages/pro"));
+const Admin = lazy(() => import("@/pages/admin"));
+const Privacy = lazy(() => import("@/pages/privacy"));
+const ResetPassword = lazy(() => import("@/pages/reset-password"));
 
-const queryClient = new QueryClient();
+// روابط الإصدار القديم (المحطات، القراءة، المسابقات…) — تُحوَّل للرئيسية بدل صفحة خطأ
+const LEGACY_PATHS = /^\/(old-home|roadmap|chapter|lessons|u|jump|achievements|level-test|reading|competitions|section-test|review|admin-stats|teacher)(\/|$)|^\/grammar\/?$/;
+function LegacyRedirect() {
+  const [, setLocation] = useLocation();
+  useEffect(() => { setLocation("/", { replace: true }); }, [setLocation]);
+  return null;
+}
+
 
 // شاشة تحميل أنيقة أثناء تحميل الصفحات الكسولة
 function PageLoader() {
@@ -68,8 +61,7 @@ function Router() {
   // تحميل الصفحات الأساسية مسبقاً بعد فتح التطبيق — التنقّل يصير فورياً بلا شاشة تحميل
   useEffect(() => {
     prefetch([
-      () => import("@/pages/grammar-home"), () => import("@/pages/grammar-lesson"),
-      () => import("@/pages/dashboard"), () => import("@/pages/pro"),
+      () => import("@/pages/grammar-lesson"), () => import("@/pages/dashboard"), () => import("@/pages/pro"),
     ]);
   }, []);
 
@@ -79,25 +71,11 @@ function Router() {
         <Route path="/" component={GrammarHome} />
         <Route path="/grammar/:id" component={GrammarLessonPage} />
         <Route path="/dashboard" component={Dashboard} />
-        <Route path="/roadmap" component={Roadmap} />
-        <Route path="/old-home" component={Roadmap} />
-        <Route path="/chapter/:level" component={Chapter} />
-        <Route path="/lessons" component={Lessons} />
-        <Route path="/lessons/:id" component={LessonDetail} />
-        <Route path="/u/:id" component={UnitLesson} />
-        <Route path="/jump/:unitId" component={UnitLesson} />
-        <Route path="/level-test/:level" component={LevelTest} />
-        <Route path="/admin" component={Admin} />
-        <Route path="/reading" component={Reading} />
-        <Route path="/competitions" component={Competitions} />
-        <Route path="/section-test" component={SectionTest} />
-        <Route path="/grammar" component={Grammar} />
         <Route path="/pro" component={Pro} />
-        <Route path="/reset-password">{() => <ResetPassword onDone={() => window.location.assign("/")} />}</Route>
-        <Route path="/admin-stats" component={Admin} />
+        <Route path="/admin" component={Admin} />
         <Route path="/privacy" component={Privacy} />
-        <Route path="/review" component={ReviewLibrary} />
-        <Route component={NotFound} />
+        <Route path="/reset-password">{() => <ResetPassword onDone={() => window.location.assign("/")} />}</Route>
+        <Route>{() => (LEGACY_PATHS.test(location) ? <LegacyRedirect /> : <NotFound />)}</Route>
       </Switch>
     </Suspense>
   );
@@ -128,18 +106,18 @@ function App() {
 
   if (isRecovery) {
     return (
-      <QueryClientProvider client={queryClient}>
+      <>
         <TooltipProvider>
           <Suspense fallback={<PageLoader />}>
             <ResetPassword onDone={() => setIsRecovery(false)} />
           </Suspense>
         </TooltipProvider>
-      </QueryClientProvider>
+      </>
     );
   }
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
+      <>
         <TooltipProvider>
           {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
@@ -150,7 +128,7 @@ function App() {
           <LoginModal />
           <Toaster />
         </TooltipProvider>
-      </QueryClientProvider>
+      </>
     </ErrorBoundary>
   );
 }

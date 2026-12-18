@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus, refreshPro } from "@/lib/pro";
 import { motion } from "framer-motion";
-import { Crown, Heart, BookOpen, Clock, Bell, CheckCircle, XCircle, MessageCircle, Ban, Tv } from "lucide-react";
+import { Crown, Heart, BookOpen, Bell, CheckCircle, XCircle, Ban, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ProData {
@@ -16,12 +16,10 @@ interface ProData {
 const BENEFITS = [
   { icon: Heart, title: "قلوب لا نهائية ❤️", desc: "في كل الدروس والقواعد — تدرّب بلا توقّف ولا انتظار", pro: true },
   { icon: Ban, title: "بدون إعلانات", desc: "لا تحتاج تشاهد أي إعلان لاستعادة القلوب", pro: true },
-  { icon: BookOpen, title: "قصص القراءة المتقدمة", desc: "وصول كامل لمكتبة القصص مع الصوت والترجمة الفورية", pro: true },
-  { icon: MessageCircle, title: "تحدّث مع معلم AI 👨‍🏫", desc: "محادثة صوتية مع معلم ذكي يصحح أخطاءك ويحسّن مستواك", pro: true },
+  { icon: BookOpen, title: "تدريب بلا حدود", desc: "مراحل وتدريب حر واختبارات شاملة متى ما بغيت — بدون ما توقفك القلوب", pro: true },
   { icon: Crown, title: "شارة Pro المميزة", desc: "شارة ذهبية بجانب اسم Owlio في أعلى التطبيق", pro: true },
   { icon: Heart, title: "5 قلوب تتجدّد كل ساعة", desc: "القلوب الافتراضية للحسابات المجانية", pro: false },
   { icon: Tv, title: "إعلان لاستعادة قلب", desc: "في الحساب المجاني تستعيد قلباً بمشاهدة إعلان", pro: false },
-  { icon: BookOpen, title: "القصص مقفولة", desc: "مكتبة القراءة غير متاحة بدون Pro", pro: false },
 ];
 
 function DaysBar({ days, total = 30 }: { days: number; total?: number }) {

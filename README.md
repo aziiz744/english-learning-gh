@@ -1,40 +1,54 @@
-# English Journey — GitHub Pages
+# Owlio — تعلّم قواعد الإنجليزية بإتقان
 
-تطبيق تعلم اللغة الإنجليزية جاهز للنشر على GitHub Pages مع Supabase.
+تطبيق لتعليم قواعد اللغة الإنجليزية للمتحدّثين بالعربية: كل قاعدة بأربع مراحل، تمارين لا تتكرّر،
+وبومة تشرح الأخطاء الشائعة عند العرب. مبني بـ React + Vite + TypeScript + Tailwind، والبيانات في Supabase،
+والنشر على Vercel، والتطبيق الأصلي (آيفون/أندرويد) عبر Capacitor.
 
-## خطوات النشر
+## الصفحات
+| المسار | الصفحة |
+|---|---|
+| `/` | القواعد (الرئيسية): مسار القواعد + «ابدأ التدريب» + «اختبر كل ما تعلّمته» |
+| `/grammar/:id` | القاعدة: الشرح والمراحل الأربع والتدريب الحر (وأيضاً `review-all` و`level-A1`…) |
+| `/dashboard` | تقدّمي: المستوى (A1→C1)، النقاط، السلسلة، النشاط، الكلمات |
+| `/pro` | عضوية Pro |
+| `/admin` | لوحة الإدارة (للمدراء فقط) |
+| `/privacy` | سياسة الخصوصية |
+| `/reset-password` | إعادة تعيين كلمة المرور |
 
-### 1. إعداد Supabase (مرة واحدة)
-- افتح [supabase.com](https://supabase.com) وادخل على مشروعك
-- روح **SQL Editor** وشغّل محتوى ملف `supabase-setup.sql` كاملاً
-- روح **Authentication → Providers** وفعّل **Google**
+روابط الإصدار القديم (المحطات، القراءة، المسابقات…) تُحوَّل تلقائياً للرئيسية.
 
-### 2. رفع الكود على GitHub
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git remote add origin https://github.com/USERNAME/english-journey.git
-git push -u origin main
+## بنية الكود
+```
+src/
+  App.tsx, main.tsx          التوجيه وبدء التطبيق
+  pages/                     الصفحات أعلاه
+  components/                الواجهة: البومة، القلوب، المدرّب، الجولة التعريفية، الأيقونات…
+  lib/                       التقدّم (grammar-progress)، الإحصائيات والقلوب (learner-stats)، Pro، Supabase، الحركة
+  grammar/
+    lessons/                 القواعد (الشرح + المراحل + المهارات)
+    banks/                   بنوك الكلمات لكل قاعدة
+    kit/                     قالب القواعد الموحّد (يصنع ٨ أنواع تمارين تلقائياً)
+    rules/                   قواعد مبنية بالقالب (a / an …)
+    generator.ts             توليد المراحل واختبار الإتقان والاختبار الشامل
+    coach.ts                 نصائح البومة حسب نوع الخطأ
+    levels.ts                مستويات CEFR واختبار المستوى
 ```
 
-### 3. إعداد GitHub Pages
-- افتح الـ repo على GitHub
-- روح **Settings → Pages**
-- اختر **Source: GitHub Actions**
+## إضافة قاعدة جديدة
+1. `grammar/banks/<rule>-bank.ts` — الكلمات (مع التذكير/التأنيث والجمع).
+2. `grammar/rules/<rule>.ts` — `registerRule({ prefix, topic, build, texts }, coach)`.
+3. `grammar/lessons/NN-<rule>.ts` — الشرح والمراحل (`gens` بأسماء `prefix + Choose/Fill/…`) والمهارات.
+4. إضافتها إلى `GRAMMAR_LESSONS` في `grammar/index.ts` (وتأكّد أن `id` يطابق منهج `levels.ts`).
 
-### 4. إضافة المفاتيح (Secrets)
-روح **Settings → Secrets and variables → Actions** وأضف:
-- `VITE_SUPABASE_URL` = `https://ttxxhuycetajnagkbwkj.supabase.co`
-- `VITE_SUPABASE_ANON_KEY` = مفتاحك
+## التشغيل محلياً
+```
+npm install
+npm run dev
+```
+تحتاج ملف `.env` فيه `VITE_SUPABASE_URL` و`VITE_SUPABASE_ANON_KEY`.
+لتشغيله كتطبيق على الجوال راجع `دليل-التشغيل.md`.
 
-### 5. Deploy
-بمجرد ما تضغط push، الـ GitHub Actions تبني وتنشر تلقائياً ✅
-
-## المميزات
-- ✅ كل الدروس والتمارين (A1 → C2)
-- ✅ حفظ التقدم على Supabase
-- ✅ تسجيل دخول بـ Google
-- ✅ الإنجازات والـ streak
-- ✅ خارطة التعلم
-- ✅ المساعد الذكي (يحتاج VITE_ANTHROPIC_KEY اختياري)
+## قاعدة البيانات (Supabase)
+- `supabase-setup.sql` — الجداول الأساسية والصلاحيات.
+- `supabase-grammar-progress.sql` — تقدّم القواعد وإحصائيات المتعلّم.
+- `supabase-admin-dashboard.sql` — بيانات لوحة الإدارة.

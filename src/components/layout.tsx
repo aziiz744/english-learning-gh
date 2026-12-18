@@ -1,11 +1,11 @@
 import { Link, useLocation } from "wouter";
 import {
-  Route, Flame, Zap,
+  Route, Flame,
   Shield, LogIn, LogOut, User, X,
-  Sparkles, BookMarked, MoreHorizontal, ChevronRight, Lock, Library,
+  Sparkles, MoreHorizontal, ChevronRight, Lock, Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { type UserStats } from "@/lib/api-hooks";
+import { type UserStats } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot";
@@ -28,13 +28,11 @@ const BOTTOM_NAV = [
   { name: "المزيد",    href: "__more__",    icon: MoreHorizontal },
 ];
 
-// ── Sidebar / drawer: full list ──
+// ── Sidebar (الكمبيوتر): نفس صفحات الشريط السفلي ──
 const navigation = [
-  { name: "خارطة التعلم",   href: "/",            icon: Route },
-  { name: "مكتبة المراجعة", href: "/review",      icon: Library },
-  { name: "المسابقات",      href: "/competitions",icon: Zap },
-  { name: "القراءة",        href: "/reading",     icon: BookMarked },
-  { name: "عضوية Pro",      href: "/pro",         icon: Sparkles },
+  { name: "القواعد",     href: "/",           icon: Route },
+  { name: "تقدّمي",      href: "/dashboard",  icon: Library },
+  { name: "عضوية Pro",   href: "/pro",        icon: Sparkles },
 ];
 
 const TUTOR_TIPS = [
@@ -189,7 +187,6 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
 }) {
   const [, navTo] = useLocation();
   const moreItems = [
-    { name: "القراءة",    href: "/reading",       icon: BookMarked },
     { name: "عضوية Pro",  href: "/pro",           icon: Sparkles },
     { name: "سياسة الخصوصية", href: "/privacy",   icon: Lock },
   ];
@@ -227,7 +224,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
                   <p className="text-sm font-bold truncate">{user.email ?? "مستخدم"}</p>
                   {stats && <p className="text-xs text-primary">{stats.totalXp.toLocaleString()} XP · {stats.level}</p>}
                 </div>
-                {stats?.streak > 0 && (
+                {(stats?.streak ?? 0) > 0 && (
                   <div className="flex items-center gap-1 bg-orange-500/10 border border-orange-500/20 rounded-lg px-2 py-1">
                     <Flame className="h-3.5 w-3.5 text-orange-400" />
                     <span className="text-xs font-bold text-orange-400">{stats.streak}</span>
@@ -299,7 +296,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const learner = useLearner();
   // المستوى = إتقان حقيقي حسب الإطار الأوروبي (لا يرتفع بالنقاط)
   const { progress: gProgress } = useGrammarProgress();
-  const stats = { totalXp: learner.data.xp, streak: learner.streak, level: levelLabel(gProgress) } as unknown as UserStats;
+  const stats: UserStats = { totalXp: learner.data.xp, streak: learner.streak, level: levelLabel(gProgress) };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   // المساحة المرئية الفعلية (تتقلّص مع لوحة المفاتيح) — للشاشات الغامرة
@@ -313,8 +310,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const xpLabel = learner.data.xp >= 10000 ? `${(learner.data.xp / 1000).toFixed(learner.data.xp >= 100000 ? 0 : 1)}k` : String(learner.data.xp);
 
   // صفحات "غامرة" تخفي الهيدر والشريط السفلي (التمارين، الاختبارات)
-  const isImmersive = /^\/(u|jump|level-test|section-test|grammar)\//.test(location) ||
-    location === "/section-test" || location === "/reset-password";
+  const isImmersive = /^\/grammar\//.test(location) || location === "/reset-password";
 
   // ── حركة الانتقال بين الصفحات (اتجاه + نوع حسب مصدر التنقّل) ──
   const pageRef = useRef<HTMLDivElement>(null);

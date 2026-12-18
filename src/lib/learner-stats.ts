@@ -253,18 +253,6 @@ export function recordRun(run: { xp: number; answered: number; correct: number; 
     bestStreak: Math.max(s.bestStreak, computeStreak(daily, today)),
   };
   commit(next);
-  // توافق مع جدول user_stats القديم (المنافسات/لوحة الإدارة)
+  // نسخة في جدول user_stats (تقرأها لوحة الإدارة: النقاط والسلسلة)
   if (userId && run.xp > 0) addXp(userId, run.xp, run.answered).catch(() => {});
-}
-
-// ── المستوى حسب النقاط ──
-export const XP_LEVELS = [
-  { name: "مبتدئ", xp: 0 }, { name: "متعلّم", xp: 500 }, { name: "متوسط", xp: 1500 },
-  { name: "متقدّم", xp: 3000 }, { name: "محترف", xp: 6000 }, { name: "خبير", xp: 10000 },
-];
-export function levelFor(xp: number) {
-  let i = 0;
-  for (let k = XP_LEVELS.length - 1; k >= 0; k--) if (xp >= XP_LEVELS[k].xp) { i = k; break; }
-  const cur = XP_LEVELS[i], next = XP_LEVELS[i + 1];
-  return { name: cur.name, index: i, from: cur.xp, to: next?.xp ?? null, nextName: next?.name ?? null };
 }

@@ -18,67 +18,11 @@ export interface AuthUser {
   isPro: boolean;
 }
 
-export interface Lesson {
-  id: number;
-  title: string;
-  description: string;
-  level: string;
-  category: string;
-  durationMinutes: number;
-  order: number;
-  xpReward: number;
-  isUnlocked: boolean;
-  completedAt?: string | null;
-  score?: number | null;
-  stars?: number;
-}
-
-export interface LessonDetail extends Lesson {
-  content: string;
-  exerciseCount: number;
-}
-
-export interface Exercise {
-  id: number;
-  lessonId: number;
-  type: "multiple_choice" | "fill_blank" | "matching" | "true_false" | "reorder";
-  question: string;
-  options: string[];
-  order: number;
-  hint?: string | null;
-}
-
-export interface ExerciseResult {
-  isCorrect: boolean;
-  correctAnswer: string;
-  explanation: string;
-  xpEarned: number;
-}
-
+// الأرقام المختصرة التي يعرضها الشريط الجانبي (من مصدر واحد: learner-stats + مستوى CEFR)
 export interface UserStats {
   totalXp: number;
   streak: number;
-  lessonsCompleted: number;
-  exercisesCompleted: number;
-  totalLessons: number;
-  accuracy: number;
-  weeklyXp: number[];
   level: string;
-  nextLevelXp: number;
-  currentLevelXp: number;
-}
-
-export interface RoadmapLevel {
-  level: string;
-  label: string;
-  order: number;
-  lessons: Lesson[];
-  totalLessons: number;
-  completedLessons: number;
-  isUnlocked: boolean;
-  testPassed: boolean;
-  testScore?: number | null;
-  testAvailable: boolean;
 }
 
 // ── Auth helpers ──
@@ -102,13 +46,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     // فعّالة فقط إن لم ينتهِ تاريخها (بلا تاريخ = دائمة)
     isPro: !!statsRow?.is_pro && (!statsRow?.pro_expires_at || new Date(statsRow.pro_expires_at).getTime() > Date.now()),
   };
-}
-
-export async function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
-  });
 }
 
 export async function signOut() {
@@ -136,79 +73,6 @@ async function ensureStats(userId: string, email?: string) {
     await supabase.from("user_stats").update({ email }).eq("user_id", userId);
   }
   return data;
-}
-
-export async function getStats(userId: string, email?: string): Promise<UserStats> {
-  await ensureStats(userId, email);
-  // Auto-revoke expired Pro
-  const { data: statsCheck } = await supabase
-    .from("user_stats").select("is_pro, pro_expires_at").eq("user_id", userId).single();
-  if (statsCheck?.is_pro && statsCheck?.pro_expires_at) {
-    if (new Date(statsCheck.pro_expires_at) < new Date()) {
-      await supabase.from("user_stats")
-        .update({ is_pro: false, pro_expires_at: null }).eq("user_id", userId);
-    }
-  }
-
-  const { data: statsRow } = await supabase
-    .from("user_stats")
-    .select("*")
-    .eq("user_id", userId)
-    .single();
-
-  const { data: progress } = await supabase
-    .from("user_progress")
-    .select("*")
-    .eq("user_id", userId);
-
-  const { data: allLessonsRaw } = await supabase
-    .from("user_progress")
-    .select("lesson_id");
-
-  const totalXp = statsRow?.total_xp ?? 0;
-  const lessonsCompleted = progress?.length ?? 0;
-
-  // XP levels
-  const XP_LEVELS = [
-    { name: "مبتدئ", xp: 0 }, { name: "متعلم", xp: 500 },
-    { name: "متوسط", xp: 1500 }, { name: "متقدم", xp: 3000 },
-    { name: "محترف", xp: 6000 }, { name: "خبير", xp: 10000 },
-  ];
-  let levelName = XP_LEVELS[0].name;
-  let currentLevelXp = 0;
-  let nextLevelXp = XP_LEVELS[1].xp;
-  for (let i = XP_LEVELS.length - 1; i >= 0; i--) {
-    if (totalXp >= XP_LEVELS[i].xp) {
-      levelName = XP_LEVELS[i].name;
-      currentLevelXp = XP_LEVELS[i].xp;
-      nextLevelXp = XP_LEVELS[i + 1]?.xp ?? XP_LEVELS[i].xp + 5000;
-      break;
-    }
-  }
-
-  // Streak calculation
-  const today = new Date().toISOString().split("T")[0];
-  const lastActivity = statsRow?.last_activity_date;
-  let streak = statsRow?.streak ?? 0;
-  if (lastActivity && lastActivity !== today) {
-    const diff = Math.floor((new Date(today).getTime() - new Date(lastActivity).getTime()) / 86400000);
-    if (diff > 1) streak = 0;
-  }
-
-  return {
-    totalXp,
-    streak,
-    lessonsCompleted,
-    exercisesCompleted: statsRow?.exercises_completed ?? 0,
-    totalLessons: 120,
-    accuracy: lessonsCompleted > 0
-      ? Math.round((progress?.reduce((s, p) => s + (p.score ?? 0), 0) ?? 0) / lessonsCompleted)
-      : 0,
-    weeklyXp: statsRow?.weekly_xp ?? [0, 0, 0, 0, 0, 0, 0],
-    level: levelName,
-    nextLevelXp,
-    currentLevelXp,
-  };
 }
 
 export async function addXp(userId: string, xp: number, exerciseCount = 0) {
@@ -243,75 +107,3 @@ export async function addXp(userId: string, xp: number, exerciseCount = 0) {
     updated_at: new Date().toISOString(),
   }).eq("user_id", userId);
 }
-
-// ── Progress helpers ──
-export async function getLessonProgress(userId: string) {
-  const { data } = await supabase
-    .from("user_progress")
-    .select("*")
-    .eq("user_id", userId);
-  return data ?? [];
-}
-
-export async function completeLesson(
-  userId: string,
-  lessonId: number,
-  score: number,
-  xpEarned: number
-) {
-  // Use atomic SQL increment to avoid race conditions
-  // First get current state
-  const { data: existing } = await supabase
-    .from("user_progress")
-    .select("stars, completed_at")
-    .eq("user_id", userId)
-    .eq("lesson_id", lessonId)
-    .maybeSingle();
-
-  const currentStars = existing?.stars ?? 0;
-  
-  // If already at 3 stars, don't add more
-  if (currentStars >= 3) {
-    await addXp(userId, Math.round(xpEarned * 0.1), 0); // small bonus for replay
-    return;
-  }
-  
-  // Each successful attempt adds exactly ONE star (max 3)
-  const newStars = currentStars + 1;
-  // Only mark as completed when all 3 stars are earned
-  const completedAt = newStars === 3 ? new Date().toISOString() : (existing?.completed_at ?? null);
-
-  await supabase.from("user_progress").upsert({
-    user_id: userId,
-    lesson_id: lessonId,
-    score,
-    stars: newStars,
-    completed_at: completedAt,
-  }, { onConflict: "user_id,lesson_id" });
-  await addXp(userId, xpEarned, 1);
-}
-
-// ── Level test helpers ──
-export async function getLevelTestResult(userId: string, level: string) {
-  const { data } = await supabase
-    .from("level_tests")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("level", level)
-    .single();
-  return data ?? null;
-}
-
-export async function saveLevelTest(userId: string, level: string, score: number) {
-  const passed = score >= 70;
-  await supabase.from("level_tests").upsert({
-    user_id: userId,
-    level,
-    score,
-    passed,
-    completed_at: new Date().toISOString(),
-  }, { onConflict: "user_id,level" });
-  if (passed) await addXp(userId, 100);
-  return { passed, score };
-}
-

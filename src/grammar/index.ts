@@ -87,8 +87,4 @@ export function getLesson(id: string): GrammarLesson | undefined {
 }
 
 // الدروس حسب المستوى
-export function getLessonsByLevel(level: GrammarLesson["level"]): GrammarLesson[] {
-  return GRAMMAR_LESSONS.filter(l => l.level === level).sort((a, b) => a.order - b.order);
-}
-
 export type { GrammarLesson } from "./types";
