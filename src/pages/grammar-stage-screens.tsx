@@ -219,7 +219,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
       {!passed && weakSkills.length > 0 && (
         <div style={{ margin: "0 auto 14px", maxWidth: 400, width: "100%", textAlign: "right", direction: "rtl", background: "#FFF7ED",
           border: "1.5px solid #FED7AA", borderRadius: 16, padding: "10px 13px" }}>
-          <div style={{ fontSize: 13, fontWeight: 900, color: "#C2410C", marginBottom: 6 }}>🦉 ركّز على:</div>
+          <div style={{ fontSize: 13, fontWeight: 900, color: "#C2410C", marginBottom: 6 }}>ركّز على:</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {weakSkills.map(w => (
               <span key={w} style={{ fontSize: 12.5, fontWeight: 800, color: "#9A3412", background: "#fff", border: "1px solid #FDBA74", borderRadius: 999, padding: "3px 10px", unicodeBidi: "plaintext" }}>{w}</span>

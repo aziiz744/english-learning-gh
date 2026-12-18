@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { GRAMMAR_LESSONS, UPCOMING_LESSONS } from "@/grammar";
+import { GRAMMAR_LESSONS, UPCOMING_LESSONS, learnedLessons, REVIEW_ALL_ID } from "@/grammar";
 import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
@@ -53,6 +53,13 @@ export default function GrammarHome() {
   // القاعدة الحالية للمتعلّم (أول قاعدة مفتوحة لم تكتمل)
   const active = GRAMMAR_LESSONS.find((l, i) => unlockedAt(i) && !lessonCompleted(progress, l)) ?? GRAMMAR_LESSONS[0];
   const activeStage = active ? currentStage(progress, active) : null;
+  const learnedCount = learnedLessons(progress).length;
+  // يدخل مباشرة للمرحلة التي توقّف عندها
+  const resume = () => {
+    hapticLight();
+    try { if (activeStage) sessionStorage.setItem("owlio.autostart", active.id); } catch { /* ignore */ }
+    setLocation(`/grammar/${active.id}`);
+  };
 
   const onLocked = (i: number) => {
     hapticError();
@@ -83,14 +90,26 @@ export default function GrammarHome() {
             {activeStage && activeStage > 1 ? "جاهز تكمل من حيث توقّفت؟" : "جاهز تتقن قاعدة جديدة اليوم؟"}
           </div>
           {active && (
-            <motion.button whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${active.id}`); }}
-              style={{
-                background: "#fff", color: "#0b6f7a", border: "none", borderRadius: 14,
-                padding: "10px 18px", fontWeight: 900, fontSize: 14.5, cursor: "pointer",
-                boxShadow: "0 3px 0 rgba(0,0,0,0.18)",
-              }}>
-              {activeStage && activeStage > 1 ? `تابع المرحلة ${activeStage} ←` : "ابدأ التدريب ←"}
-            </motion.button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <motion.button whileTap={{ y: 2 }} onClick={resume}
+                style={{
+                  background: "#fff", color: "#0b6f7a", border: "none", borderRadius: 14,
+                  padding: "10px 16px", fontWeight: 900, fontSize: 14.5, cursor: "pointer",
+                  boxShadow: "0 3px 0 rgba(0,0,0,0.18)",
+                }}>
+                {activeStage && activeStage > 1 ? `تابع المرحلة ${activeStage} ←` : "ابدأ التدريب ←"}
+              </motion.button>
+              {learnedCount > 0 && (
+                <motion.button whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${REVIEW_ALL_ID}`); }}
+                  style={{
+                    background: "rgba(255,255,255,0.16)", color: "#fff", borderRadius: 14,
+                    border: "1.5px solid rgba(255,255,255,0.55)", padding: "9px 13px", fontWeight: 900, fontSize: 13.5, cursor: "pointer",
+                    boxShadow: "0 3px 0 rgba(0,0,0,0.12)",
+                  }}>
+                  🧠 اختبر كل ما تعلّمته
+                </motion.button>
+              )}
+            </div>
           )}
         </div>
         <div style={{ position: "relative" }}>

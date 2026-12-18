@@ -323,6 +323,19 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
   return sortByDifficulty(final);
 }
 
+// ═════════ الاختبار الشامل ═════════
+// أسئلة من كل قاعدة تعلّمها المتعلّم، مخلوطة معاً (الخلط يدرّبه على تمييز القاعدة المطلوبة)
+export function generateMixedReview(parts: { bank: GeneratorBank; gens: GenName[]; scope: GrammarStage["subjects"] }[], total: number): GrammarExercise[] {
+  if (!parts.length) return [];
+  const per = Math.floor(total / parts.length);
+  const out: GrammarExercise[] = [];
+  parts.forEach((p, i) => {
+    const n = i === parts.length - 1 ? total - per * (parts.length - 1) : per;
+    out.push(...generateWith(scopeBank(p.bank, p.scope), n, p.gens.map(g => GENS[g])));
+  });
+  return sortByDifficulty(out);
+}
+
 // ═════════ جولة الدرس ═════════
 // كل محاولة جديدة = تمارين مختلفة: عدد قليل من تمارين الدرس الأساسية
 // (مختارة عشوائياً) + تمارين مولّدة جديدة، مرتّبة من الأسهل للأصعب.

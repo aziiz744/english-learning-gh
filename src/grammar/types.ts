@@ -107,4 +107,7 @@ export interface GrammarLesson {
   bank?: GeneratorBank;     // بنك الكلمات الخاص بالقاعدة (افتراضي: بنك to be)
   skills?: { id: string; label: string }[];  // مهارات القاعدة — اختبار الإتقان يغطيها كلها
   freeGens?: GenName[];     // خليط التدريب الحر لهذه القاعدة
+  // الاختبار الشامل (درس افتراضي يُبنى من القواعد التي تعلّمها المتعلّم)
+  isReviewAll?: boolean;
+  regenerate?: () => GrammarExercise[];
 }

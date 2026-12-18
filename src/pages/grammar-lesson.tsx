@@ -11,7 +11,7 @@ import { ClickableSentence, type BlankState } from "@/components/clickable-sente
 import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
-import { nextLessonTitle } from "@/grammar";
+import { nextLessonTitle, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
 import { PASS_PCT, starsFor, stageOutcome as outcomeOf } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
@@ -130,12 +130,24 @@ const xpFor = (streakAfter: number) => (streakAfter >= 3 ? 15 : 10);
 export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
-  const lesson = id ? getLesson(id) : undefined;
+  const { progress } = useGrammarProgress();
+  // «اختبر كل ما تعلّمته»: درس افتراضي يُبنى مرة واحدة عند الفتح من القواعد التي تعلّمها
+  const [reviewLesson] = useState(() => (id === REVIEW_ALL_ID ? buildReviewLesson(progress) : undefined));
+  const lesson = reviewLesson ?? (id ? getLesson(id) : undefined);
 
   // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
   const [phase, setPhase] = useState<Phase>(() => (lesson?.stages?.length ? "hub" : "intro"));
   const [stageId, setStageId] = useState<number | null>(null);      // المرحلة الجارية (null = تدريب حر)
-  const { progress } = useGrammarProgress();
+  const startStageRef = useRef<((id: number) => void) | null>(null);
+  // «ابدأ/تابع التدريب» من الرئيسية: ندخل مباشرة للمرحلة التي توقّف عندها (بدل شاشة المراحل)
+  const [autoStage] = useState<number | null>(() => {
+    try {
+      const k = sessionStorage.getItem("owlio.autostart");
+      sessionStorage.removeItem("owlio.autostart");
+      if (!lesson?.stages?.length || k !== lesson.id) return null;
+      return lesson.stages.find(st => !((progress[lesson.id]?.[st.id]?.stars ?? 0) >= 1))?.id ?? null;
+    } catch { return null; }
+  });
   // نتيجة المرحلة الأخيرة (تُحسب لحظة الانتهاء وتُحفظ مرة واحدة)
   // مراجعة الأخطاء: كل سؤال أُخطئ فيه يعود في آخر الجولة حتى يُجاب صحيحاً
   const [missed, setMissed] = useState<GrammarExercise[]>([]);
@@ -186,6 +198,11 @@ export default function GrammarLessonPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  useEffect(() => {
+    if (autoStage !== null) startStageRef.current?.(autoStage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!lesson) {
     return (
       <div style={{ textAlign: "center", padding: 40 }}>
@@ -217,7 +234,9 @@ export default function GrammarLessonPage() {
   const startLessonRun = () => {
     if (needHearts({ kind: "lesson" })) return;
     resetRun();
-    if (stageId !== null && lesson.stages) {
+    if (lesson.regenerate) {
+      setPracticeExercises(lesson.regenerate());
+    } else if (stageId !== null && lesson.stages) {
       const st = lesson.stages.find(x => x.id === stageId)!;
       setPracticeExercises(generateStage(bank, st, lesson.exercises, lesson.skills));
     } else if (lesson.stages?.length) {
@@ -265,12 +284,14 @@ export default function GrammarLessonPage() {
     primeCoach();
   };
 
+  startStageRef.current = startStage;
+
   // تدريب حر بلا نهاية (لا يؤثّر على المراحل)
   const startExtraPractice = () => {
     if (needHearts({ kind: "free" })) return;
     setStageId(null);
     resetRun();
-    setPracticeExercises(generateExercises(bank, 10, lesson.freeGens));
+    setPracticeExercises(lesson.regenerate ? lesson.regenerate() : generateExercises(bank, 10, lesson.freeGens));
     setIsExtraPractice(true);
     setPhase("practice");
     primeCoach();
@@ -423,7 +444,7 @@ export default function GrammarLessonPage() {
         <div style={{ flexShrink: 0, paddingTop: 10 }}>
           <button onClick={startLessonRun}
             style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-            ابدأ التدريب 🚀
+            {lesson.isReviewAll ? "ابدأ الاختبار 🚀" : "ابدأ التدريب 🚀"}
           </button>
         </div>
       </div>
@@ -507,10 +528,12 @@ export default function GrammarLessonPage() {
             <Owl mood={pct >= 70 ? "cheer" : "think"} size={130} bounce />
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
-            {pct === 100 ? "درس مثالي! 🌟" : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
+            {pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي! 🌟" : "درس مثالي! 🌟") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
           <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
-            {pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
+            {lesson.isReviewAll
+              ? (pct >= 70 ? "ما زلت متذكّر كل ما تعلّمته — استمر هكذا" : "المراجعة تثبّت ما تعلّمته — جرّب مرة ثانية")
+              : pct >= 70 ? "أتقنت هذه القاعدة — استمر هكذا" : "كل تدريب يقرّبك من الإتقان"}
           </p>
           {xp > 0 && (
             <div><XpTotal>+<CountUp to={xp} /></XpTotal></div>
@@ -555,7 +578,7 @@ export default function GrammarLessonPage() {
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-              💪 تدريب إضافي — جمل جديدة
+              {lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
             </button>
             <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", marginTop: -2, marginBottom: 4 }}>
               جمل مختلفة في كل مرّة لتقوية إتقانك
