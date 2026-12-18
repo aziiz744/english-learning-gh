@@ -193,7 +193,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
     Reorder: bank => {
       const it = item(bank, { slot: true, forReorder: true }); if (!it) return null;
       const answer = correctSentence(it);
-      const words = answer.replace(/\.$/, "").split(" ");
+      const words = answer.replace(/[.?]$/, "").split(" ");
       if (words.length < (def.reorderMin ?? 4)) return null;
       return {
         type: "reorder", difficulty: d("Reorder"), question: def.texts.reorder ?? "رتّب الكلمات لتكوين جملة صحيحة",

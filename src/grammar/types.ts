@@ -40,15 +40,13 @@ export interface GrammarExercise {
   strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
     plural?: boolean;
     compound?: "we" | "you" | "they";
-    err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"
-      | "subj" | "poss" | "apos" | "arg" | "thing" | "sing" | "there" | "gender"
-      | "hadhihi" | "num" | "far" | "be" | "noun" | "have" | "it" | "agree" | "article"; // نوع الخطأ المعروض في "صحّح الخطأ"
+    err?: string;                  // نوع الخطأ المعروض في "صحّح الخطأ"
     sing?: string;                 // قاعدة الجمع: المفرد (book)
     form?: string;                 // قاعدة الجمع: نوع الجمع (s / es / y / irr)
     num?: string;                  // قاعدة الجمع: ما قبل الاسم (two / twenty / these / one)
@@ -63,6 +61,11 @@ export interface GrammarExercise {
     arDem?: string;                // قاعدة الإشارة: الإشارة العربية (هذه / تلك تلخبط المفرد بالجمع)
     agree?: string;                // قاعدة الإشارة: سؤال مطابقة (be / noun)
     neg?: boolean;                 // قاعدة يوجد: جملة نفي (There isn't / aren't)
+    verb?: string; vs?: string; ving?: string;   // قاعدة المضارع: الفعل وصيغتاه الخاطئتان (drinks / drinking)
+    adv?: string;                  // قاعدة المضارع: كلمة التكرار (always…)
+    the?: string;                  // قاعدة المضارع: «the coffee» — خطأ the للعموم
+    naive?: string;                // قاعدة s: الكتابة الساذجة الخاطئة (watchs · studys)
+    short?: boolean;               // سؤال إجابة مختصرة (Yes, he does)
   };
 }
 

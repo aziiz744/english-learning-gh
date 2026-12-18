@@ -129,6 +129,17 @@ export function RuleIcon({ id, size = 40, ink = "#0E8A96", locked = false }: {
             <text x="50" y="44.5" textAnchor="middle" fontSize="9" fontWeight="900" fill={locked ? "#94A3B8" : "#92400E"} fontFamily={FONT}>is</text>
           </>
         );
+      // can / can't: ذراع قوية مع بطاقة «can»
+      case "can":
+        return (
+          <>
+            <circle cx="18" cy="20" r="9" fill={soft} />
+            <path d="M14 44c0-9 4.5-14 10-14h4.5c3 0 5.5 2.2 5.5 5.2v1.3c3.6-2.4 9-1.6 11 2.6 2.2 4.6-.6 9.9-5.8 10.9H18a4 4 0 0 1-4-4Z" fill={sh} transform="translate(0 3)" />
+            <path d="M14 44c0-9 4.5-14 10-14h4.5c3 0 5.5 2.2 5.5 5.2v1.3c3.6-2.4 9-1.6 11 2.6 2.2 4.6-.6 9.9-5.8 10.9H18a4 4 0 0 1-4-4Z" fill="#fff" />
+            <rect x="34" y="8" width="26" height="16" rx="6" fill={gold} stroke="#fff" strokeWidth="2" />
+            <text x="47" y="20" textAnchor="middle" fontSize="10" fontWeight="900" fill={locked ? "#94A3B8" : "#92400E"} fontFamily={FONT}>can</text>
+          </>
+        );
       // الاختبار الشامل: نجمة داخل دائرة
       default:
         return (

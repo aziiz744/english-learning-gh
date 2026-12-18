@@ -217,7 +217,7 @@ registerRule<ThereData>({
     // نركّب الجملة كاملة إن كانت الإجابة جزءاً منها
     const full = ex.sentence?.includes("___") ? ex.sentence.replace("___", userAnswer) : userAnswer;
     const w = expand(full).split(/\s+/);
-    const a = expand(ex.answer).split(/\s+/);
+    const a = expand(ex.sentence?.includes("___") ? ex.sentence.replace("___", ex.answer) : ex.answer).split(/\s+/);
     if (w[0] === "it" || w[0] === "they") return "th-it";
     if (w[0] === "is" || w[0] === "are") return "th-drop";
     if (w[0] === "in" || w[0] === "on") return "th-order";

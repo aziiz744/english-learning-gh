@@ -332,7 +332,8 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
       : { ...bank, subjects: bank.subjects.filter(s => skillOfSubject(s) === sk) };
     if (!bank.kit && !sub.subjects.length) continue;
     // نخلط المرشّحين (المولّد يرتّبهم بالصعوبة) حتى تظهر الترجمة والتصحيح لا الأسهل فقط
-    const cands = shuffle(generateWith(sub, 8, mix, false).filter(e => (e.skill ?? sk) === sk));
+    // مرشّحون كفاية حتى للمهارات اللي ما تصلح لكل الأنواع (مثل الإجابة المختصرة: ما فيها ترتيب ولا ترجمة)
+    const cands = shuffle(generateWith(sub, 14, mix, false).filter(e => (e.skill ?? sk) === sk));
     let got = 0; const types: string[] = [];
     for (const e of cands) {
       if (got >= 2 || chosen.length >= count) break;
