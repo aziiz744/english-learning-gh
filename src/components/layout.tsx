@@ -13,7 +13,7 @@ import { useState, useEffect, useCallback, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { useLearner, gainHearts, levelFor } from "@/lib/learner-stats";
-import { HeartsSheet, HeartIcon } from "@/components/hearts-ui";
+import { HeartsSheet, HeartIcon, ProHeartBadge } from "@/components/hearts-ui";
 import { useRewardedAd } from "@/components/rewarded-ad";
 
 // ── Bottom nav: 5 items max ──
@@ -290,7 +290,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { user, isLoading: authLoading, login, logout } = useAuth();
   // مصدر واحد للأرقام في كل التطبيق (الشريط العلوي، القائمة الجانبية، "تقدّمي")
   const learner = useLearner();
@@ -359,15 +359,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
               style={{ width: 30, height: 30 }}
             />
             <span style={{ fontWeight: 900, fontSize: 17, color: "hsl(var(--primary))", fontFamily: "'Outfit', sans-serif", letterSpacing: 0.3 }}>Owlio</span>
+            {learner.isPro && (
+              <span aria-label="عضو Pro" style={{ fontSize: 10.5, fontWeight: 900, color: "#7C4A03", background: "linear-gradient(135deg,#FDE68A,#F59E0B)",
+                borderRadius: 8, padding: "2px 6px", fontFamily: "'Outfit', sans-serif", letterSpacing: 0.3, boxShadow: "inset 0 -1.5px 0 rgba(0,0,0,0.12)" }}>PRO</span>
+            )}
           </div>
 
           {/* الإحصائيات المصغّرة (سلسلة الأيام · النقاط · القلوب) — بيانات حقيقية */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, direction: "ltr" }}>
             {/* القلوب — تفتح نافذة الاستعادة */}
-            <button onClick={() => setHeartsOpen(true)} aria-label={`القلوب ${learner.hearts}`}
+            <button onClick={() => setHeartsOpen(true)} aria-label={learner.isPro ? "قلوب لا نهائية" : `القلوب ${learner.hearts}`}
               style={{ display: "flex", alignItems: "center", gap: 3, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-              <HeartIcon size={17} filled={learner.hearts > 0} />
-              <span style={{ color: learner.hearts > 0 ? "#E11D48" : "#94A3B8", fontWeight: 900, fontSize: 13.5 }}>{learner.hearts}</span>
+              {learner.isPro ? <ProHeartBadge size={17} /> : (
+                <>
+                  <HeartIcon size={17} filled={learner.hearts > 0} />
+                  <span style={{ color: learner.hearts > 0 ? "#E11D48" : "#94A3B8", fontWeight: 900, fontSize: 13.5 }}>{learner.hearts}</span>
+                </>
+              )}
             </button>
             {/* النقاط */}
             <div style={{ display: "flex", alignItems: "center", gap: 3 }} aria-label="النقاط">
@@ -388,7 +396,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       <HeartsSheet open={heartsOpen} hearts={learner.hearts} nextAt={learner.nextHeartAt}
+        isPro={learner.isPro}
         onClose={() => setHeartsOpen(false)}
+        onPro={() => { setHeartsOpen(false); navigate("/pro"); }}
         onAd={async () => { if (await showAd()) gainHearts(1); }} />
       {adElement}
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase, addXp } from "@/lib/supabase";
+import { isProNow, onProChange } from "@/lib/pro";
 
 // ════════════════════════════════════════════════════════════════
 //  إحصاءات المتعلّم + القلوب — المصدر الوحيد لصفحة "تقدّمي" والشريط العلوي
@@ -11,7 +12,7 @@ import { supabase, addXp } from "@/lib/supabase";
 //   • الدقّة = الصحيحة من أول محاولة ÷ كل الأسئلة المُجابة (المراجعة لا تُحتسب).
 //   • السلسلة = أيام متتالية فيها نشاط (اليوم أو أمس آخرها).
 //
-//  القلوب: 5 كحدّ أقصى. كل خطأ يُنقص قلباً.
+//  القلوب: 5 كحدّ أقصى. كل خطأ يُنقص قلباً. (عضو Pro: قلوب لا نهائية — لا يُنقص شيء)
 //   • كل ساعة يعود قلب واحد.
 //   • إن نفدت كلها: تعود كاملة بعد ساعة من نفادها.
 //   • مشاهدة إعلان = قلب واحد فوراً.
@@ -194,14 +195,17 @@ export function useLearner() {
     start();
     const l = () => force(n => n + 1);
     listeners.add(l);
-    return () => { listeners.delete(l); };
+    const offPro = onProChange(l);
+    return () => { listeners.delete(l); offPro(); };
   }, []);
   const d = state;
+  const pro = isProNow();
   return {
     data: d,
     signedIn: !!userId,
-    hearts: d.hearts,
-    nextHeartAt: nextHeartAt(d),
+    isPro: pro,
+    hearts: pro ? MAX_HEARTS : d.hearts,
+    nextHeartAt: pro ? null : nextHeartAt(d),
     streak: computeStreak(d.daily),
     accuracy: d.answered > 0 ? Math.round((d.correct / d.answered) * 100) : 0,
   };
@@ -209,6 +213,7 @@ export function useLearner() {
 
 /** خسارة قلب (خطأ في جولة أساسية). يعيد عدد القلوب المتبقية. */
 export function loseHeart(now = Date.now()): number {
+  if (isProNow()) return MAX_HEARTS;            // Pro: قلوب لا نهائية
   const s = settleHearts(state, now);
   if (s.hearts <= 0) { commit(s); return 0; }
   const hearts = s.hearts - 1;
@@ -225,6 +230,7 @@ export function gainHearts(n = 1, now = Date.now()) {
 }
 
 export function currentHearts(): number {
+  if (isProNow()) return MAX_HEARTS;
   return settleHearts(state).hearts;
 }
 

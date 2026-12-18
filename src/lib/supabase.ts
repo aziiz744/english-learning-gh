@@ -99,7 +99,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   // Check admin from DB (secure server-side check)
   const [{ data: adminRow }, { data: statsRow }] = await Promise.all([
     supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle(),
-    supabase.from("user_stats").select("is_pro").eq("user_id", user.id).maybeSingle(),
+    supabase.from("user_stats").select("is_pro, pro_expires_at").eq("user_id", user.id).maybeSingle(),
   ]);
   const ADMIN_EMAILS = ["azoozalgamde2@gmail.com"]; // fallback
   return {
@@ -110,7 +110,8 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     profileImageUrl: user.user_metadata?.avatar_url ?? null,
     isAdmin: !!adminRow || ADMIN_EMAILS.includes(user.email ?? ""),
     isBanned: false,
-    isPro: statsRow?.is_pro ?? false,
+    // فعّالة فقط إن لم ينتهِ تاريخها (بلا تاريخ = دائمة)
+    isPro: !!statsRow?.is_pro && (!statsRow?.pro_expires_at || new Date(statsRow.pro_expires_at).getTime() > Date.now()),
   };
 }
 

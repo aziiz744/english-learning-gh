@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useProStatus } from "@/lib/pro";
 import { useParams, useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { triggerLoginModal as openLoginModal } from "@/lib/modal-state";
@@ -147,20 +148,11 @@ export default function LessonDetail() {
 
   // Gamification state
   const [hearts, setHearts] = useState(challengeMode ? 1 : 3);
-  const [isPro, setIsPro] = useState(false);
+  // عضوية Pro من المصدر الموحّد (تراعي تاريخ الانتهاء) — قلوب لا نهائية
+  const { isPro } = useProStatus();
   const lessonCompletedRef = useRef(false); // prevent double completion
   const [wrongAnswers, setWrongAnswers] = useState<typeof combinedQueue>([]);
   const isReviewMode = useRef(false);
-  useEffect(() => {
-    import("@/lib/supabase").then(({ supabase }) => {
-      supabase.auth.getUser().then(({ data: { user } }) => {
-        if (user) {
-          supabase.from("user_stats").select("is_pro").eq("user_id", user.id).single()
-            .then(({ data }) => setIsPro(data?.is_pro ?? false));
-        }
-      });
-    });
-  }, []);
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
   const [showXpFloat, setShowXpFloat] = useState<{ xp: number; key: number } | null>(null);
@@ -851,7 +843,8 @@ export default function LessonDetail() {
                     <p className="text-muted-foreground">
                       بالحصول على ميزة <span className="text-blue-400 font-bold">Pro</span> ستحصل على قلوب لا نهائية 💙 وتقدر تكمل تدريبك بدون انقطاع!
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">تواصل مع الإدارة للتفعيل</p>
+                    <p className="text-muted-foreground mt-1">وبدون إعلانات أيضاً 👑</p>
+                    <button onClick={() => setLocation("/pro")} className="text-xs font-bold text-blue-400 mt-2 underline">اعرف أكثر عن Pro</button>
                   </div>
                 )}
                 <Button size="lg" className="w-full py-5 text-base" onClick={handleRetry}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
+import { proActive, refreshPro } from "@/lib/pro";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ interface UserData {
   email: string;
   created_at: string;
   last_sign_in_at: string;
-  stats?: { total_xp: number; streak: number; exercises_completed: number; is_pro: boolean };
+  stats?: { total_xp: number; streak: number; exercises_completed: number; is_pro: boolean; pro_expires_at?: string | null };
   progress_count?: number;
   gems?: number;
   current_unit?: number;
@@ -133,7 +134,7 @@ export default function Admin() {
       : null;
 
     try {
-      // Try RPC first
+      // الطريقة الآمنة (تتحقق أن المنفّذ مدير)
       const { error: rpcError } = await supabase.rpc("admin_set_pro", {
         target_user_id: userId,
         new_is_pro: !current,
@@ -141,24 +142,27 @@ export default function Admin() {
       });
 
       if (rpcError) {
-        // Fallback: direct upsert
-        const { error: upsertError } = await supabase
+        // بديل: تعديل عمود العضوية فقط — بدون لمس نقاط المستخدم أو سلسلته
+        // (النسخة السابقة كانت تصفّر نقاطه وسلسلته عند فشل الدالة)
+        const { data: updated, error: updError } = await supabase
           .from("user_stats")
-          .upsert({
-            user_id: userId,
-            is_pro: !current,
-            pro_expires_at: expiresAt,
-            total_xp: 0,
-            streak: 0,
-            exercises_completed: 0,
-            weekly_xp: [0,0,0,0,0,0,0],
+          .update({ is_pro: !current, pro_expires_at: expiresAt })
+          .eq("user_id", userId)
+          .select("user_id");
+        if (updError) throw updError;
+        if (!updated?.length) {
+          const { error: insError } = await supabase.from("user_stats").insert({
+            user_id: userId, is_pro: !current, pro_expires_at: expiresAt,
+            total_xp: 0, streak: 0, exercises_completed: 0, weekly_xp: [0,0,0,0,0,0,0],
             last_activity_date: new Date().toISOString().split("T")[0],
-          }, { onConflict: "user_id" });
-
-        if (upsertError) throw upsertError;
+          });
+          if (insError) throw insError;
+        }
       }
 
-      await new Promise(r => setTimeout(r, 800));
+      // إن كان المدير منح نفسه — تظهر المزايا فوراً
+      if (userId === user?.id) refreshPro();
+      await new Promise(r => setTimeout(r, 600));
       await loadUsers();
     } catch (err: any) {
       console.error("Pro grant error:", err);
@@ -185,7 +189,8 @@ export default function Admin() {
   if (!user?.isAdmin) return null;
 
   const totalUsers = users.length;
-  const proUsers = users.filter(u => u.stats?.is_pro).length;
+  const isActivePro = (u: UserData) => proActive(u.stats?.is_pro, u.stats?.pro_expires_at);
+  const proUsers = users.filter(isActivePro).length;
   const inactiveCount = totalUsers - onlineCount;
 
   return (
@@ -251,13 +256,21 @@ export default function Admin() {
                       <div>
                         <div className="font-medium text-sm flex items-center gap-2">
                           {u.email}
-                          {u.stats?.is_pro && <Badge className="bg-amber-500/20 text-amber-400 text-xs">Pro</Badge>}
+                          {isActivePro(u) && <Badge className="bg-amber-500/20 text-amber-400 text-xs">Pro</Badge>}
+                          {u.stats?.is_pro && !isActivePro(u) && <Badge variant="outline" className="text-xs opacity-70">Pro منتهي</Badge>}
                         </div>
                         <div className="text-xs text-muted-foreground flex gap-3 mt-0.5 flex-wrap">
                           <span>⚡ {u.stats?.total_xp ?? 0} XP</span>
                           <span>💎 {u.gems ?? 0} جوهرة</span>
                           <span>📚 {u.progress_count} درس</span>
                           <span>🔥 {u.stats?.streak ?? 0} يوم</span>
+                          {isActivePro(u) && (
+                            <span className="text-amber-500 font-bold">
+                              👑 {u.stats?.pro_expires_at
+                                ? `حتى ${new Date(u.stats.pro_expires_at).toLocaleDateString("ar-SA", { day: "numeric", month: "short", year: "numeric" })}`
+                                : "دائم"}
+                            </span>
+                          )}
                           {u.current_unit && u.current_unit > 0 ? (
                             <span className="text-primary font-bold">📍 الوحدة {u.current_unit} ({u.current_unit_title})</span>
                           ) : (
@@ -269,12 +282,12 @@ export default function Admin() {
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
-                        variant={u.stats?.is_pro ? "outline" : "default"}
+                        variant={isActivePro(u) ? "outline" : "default"}
                         className="gap-1 text-xs h-7"
-                        onClick={() => togglePro(u.id, u.stats?.is_pro ?? false)}
+                        onClick={() => togglePro(u.id, isActivePro(u))}
                       >
                         <Crown className="w-3 h-3" />
-                        {u.stats?.is_pro ? "إلغاء Pro" : "منح Pro"}
+                        {isActivePro(u) ? "إلغاء Pro" : "منح Pro (30 يوم)"}
                       </Button>
                       <Button
                         size="sm"

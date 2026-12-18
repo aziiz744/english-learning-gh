@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
+import { useProStatus, refreshPro } from "@/lib/pro";
 import { motion } from "framer-motion";
-import { Crown, Heart, BookOpen, Zap, Clock, Bell, CheckCircle, XCircle, MessageCircle } from "lucide-react";
+import { Crown, Heart, BookOpen, Clock, Bell, CheckCircle, XCircle, MessageCircle, Ban, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ProData {
@@ -12,13 +12,15 @@ interface ProData {
   pro_expires_at: string | null;
 }
 
+// المزايا كما تعمل فعلاً في التطبيق (كلها تقرأ من src/lib/pro.ts)
 const BENEFITS = [
-  { icon: Heart, title: "قلوب لا نهائية 💙", desc: "تدرّب بلا انقطاع — لا خوف من نفاد القلوب أبداً", pro: true },
+  { icon: Heart, title: "قلوب لا نهائية ❤️", desc: "في كل الدروس والقواعد — تدرّب بلا توقّف ولا انتظار", pro: true },
+  { icon: Ban, title: "بدون إعلانات", desc: "لا تحتاج تشاهد أي إعلان لاستعادة القلوب", pro: true },
   { icon: BookOpen, title: "قصص القراءة المتقدمة", desc: "وصول كامل لمكتبة القصص مع الصوت والترجمة الفورية", pro: true },
-  { icon: Zap, title: "مراجعة الأخطاء", desc: "الأسئلة التي أخطأت فيها تعود في نهاية التمرين للمراجعة", pro: true },
   { icon: MessageCircle, title: "تحدّث مع معلم AI 👨‍🏫", desc: "محادثة صوتية مع معلم ذكي يصحح أخطاءك ويحسّن مستواك", pro: true },
-  { icon: Crown, title: "شارة Pro المميزة", desc: "شارة ذهبية تميزك في لوحة الإنجازات", pro: true },
-  { icon: Heart, title: "قلوب محدودة (3 فقط)", desc: "القلوب الافتراضية للحسابات العادية", pro: false },
+  { icon: Crown, title: "شارة Pro المميزة", desc: "شارة ذهبية بجانب اسم Owlio في أعلى التطبيق", pro: true },
+  { icon: Heart, title: "5 قلوب تتجدّد كل ساعة", desc: "القلوب الافتراضية للحسابات المجانية", pro: false },
+  { icon: Tv, title: "إعلان لاستعادة قلب", desc: "في الحساب المجاني تستعيد قلباً بمشاهدة إعلان", pro: false },
   { icon: BookOpen, title: "القصص مقفولة", desc: "مكتبة القراءة غير متاحة بدون Pro", pro: false },
 ];
 
@@ -41,29 +43,14 @@ function DaysBar({ days, total = 30 }: { days: number; total?: number }) {
 
 export default function Pro() {
   const { user } = useAuth();
-  const [proData, setProData] = useState<ProData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [daysLeft, setDaysLeft] = useState<number | null>(null);
-  const [showAlert, setShowAlert] = useState(false);
-
-  useEffect(() => {
-    if (!user) { setLoading(false); return; }
-    supabase.from("user_stats").select("is_pro, pro_expires_at")
-      .eq("user_id", user.id).single()
-      .then(({ data }) => {
-        setProData(data as ProData);
-        if (data?.pro_expires_at) {
-          const diff = Math.ceil(
-            (new Date(data.pro_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-          );
-          setDaysLeft(diff);
-          if (diff <= 3 && diff > 0) setShowAlert(true);
-        }
-        setLoading(false);
-      });
-  }, [user]);
-
-  const isPro = proData?.is_pro && daysLeft !== null && daysLeft > 0;
+  const pro = useProStatus();
+  // تحديث فوري عند فتح الصفحة (لو منحها المدير للتو)
+  useEffect(() => { refreshPro(); }, [user?.id]);
+  const loading = !!user && !pro.loaded;
+  const isPro = !!user && pro.isPro;
+  const daysLeft = pro.daysLeft;
+  const showAlert = isPro && daysLeft !== null && daysLeft <= 3 && daysLeft > 0;
+  const proData = { is_pro: pro.isPro, pro_expires_at: pro.expiresAt } as ProData;
 
   if (loading) return (
     <>
@@ -96,6 +83,10 @@ export default function Pro() {
                 : <Badge variant="outline" className="px-3 py-1">مجاني</Badge>
               }
             </div>
+
+            {isPro && pro.lifetime && (
+              <p className="text-sm text-center font-bold text-amber-500">عضوية دائمة 👑 — شكراً لدعمك</p>
+            )}
 
             {isPro && daysLeft !== null && (
               <>

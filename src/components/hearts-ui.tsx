@@ -21,6 +21,37 @@ export function HeartIcon({ size = 18, filled = true, color }: { size?: number; 
   );
 }
 
+/** قلب Pro الذهبي مع ∞ */
+export function ProHeartBadge({ size = 17 }: { size?: number }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <HeartIcon size={size} color="#F59E0B" />
+      <span style={{ color: "#D97706", fontWeight: 900, fontSize: size * 0.95, lineHeight: 1 }}>∞</span>
+    </span>
+  );
+}
+
+/** بطاقة دعوة لعضوية Pro (تظهر لغير المشتركين عند نفاد القلوب) */
+export function ProInvite({ onPro, compact = false }: { onPro: () => void; compact?: boolean }) {
+  return (
+    <motion.button whileTap={{ y: 2 }} onClick={onPro}
+      style={{ width: "100%", textAlign: "right", direction: "rtl", cursor: "pointer", fontFamily: "inherit",
+        display: "flex", alignItems: "center", gap: 12, padding: compact ? "11px 13px" : "13px 14px", borderRadius: 18,
+        background: "linear-gradient(135deg,#FFF7E0,#FDE7B0)", borderStyle: "solid", borderWidth: "1.5px 1.5px 3.5px 1.5px",
+        borderColor: "#F5C451 #F5C451 #D9A21E #F5C451" }}>
+      <span style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+        background: "linear-gradient(150deg,#FBBF24,#D97706)", boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.15)", fontSize: 22 }}>👑</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "#7C4A03" }}>جرّب Owlio Pro</span>
+        <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "#92600A", lineHeight: 1.6, marginTop: 1 }}>
+          قلوب لا نهائية ❤️ وبدون إعلانات — تدرّب بلا توقّف
+        </span>
+      </span>
+      <span style={{ fontSize: 18, fontWeight: 900, color: "#B7791F" }}>‹</span>
+    </motion.button>
+  );
+}
+
 export function useNow(ms = 1000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), ms); return () => window.clearInterval(t); }, [ms]);
@@ -49,15 +80,16 @@ function HeartsRow({ hearts, size = 30 }: { hearts: number; size?: number }) {
 const btnPrimary = { width: "100%", padding: "15px", borderRadius: 16, border: "none", fontWeight: 900, fontSize: 16, cursor: "pointer" } as const;
 
 /** شاشة نفاد القلوب (داخل الدرس، أو قبل بدء جولة بلا قلوب) */
-export function OutOfHearts({ hearts, nextAt, started, onAd, onContinue, onBack }: {
+export function OutOfHearts({ hearts, nextAt, started, onAd, onContinue, onBack, onPro }: {
   hearts: number; nextAt: number | null; started: boolean;
-  onAd: () => void; onContinue: () => void; onBack: () => void;
+  onAd: () => void; onContinue: () => void; onBack: () => void; onPro?: () => void;
 }) {
   const now = useNow();
   const ready = hearts > 0;
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "16px", width: "100%", height: "100%", flex: 1, minHeight: 0,
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", direction: "rtl" }}>
+      display: "flex", flexDirection: "column", overflowY: "auto", textAlign: "center", direction: "rtl" }}>
+     <div style={{ margin: "auto 0", width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
       <Owl mood={ready ? "cheer" : "sad"} size={116} bounce />
       <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "8px 0 6px" }}>
         {ready ? "رجعت قلوبك! ❤️" : "نفدت قلوبك"}
@@ -85,24 +117,32 @@ export function OutOfHearts({ hearts, nextAt, started, onAd, onContinue, onBack 
             {started ? "أكمل الدرس ←" : "ابدأ ←"}
           </motion.button>
         ) : (
-          <motion.button whileTap={{ y: 3 }} onClick={onAd}
-            style={{ ...btnPrimary, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239",
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <span>🎬 شاهد إعلاناً واحصل على قلب</span>
-          </motion.button>
+          <>
+            <motion.button whileTap={{ y: 3 }} onClick={onAd}
+              style={{ ...btnPrimary, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <span>🎬 شاهد إعلاناً واحصل على قلب</span>
+            </motion.button>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginTop: -2 }}>
+              مشاهدتك للإعلان تدعمنا 💙
+            </div>
+            {onPro && <ProInvite onPro={onPro} />}
+          </>
         )}
         <button onClick={onBack}
           style={{ ...btnPrimary, fontWeight: 800, fontSize: 15, background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
           رجوع للمراحل
         </button>
       </div>
+     </div>
     </div>
   );
 }
 
 /** نافذة القلوب (من الشريط العلوي) */
-export function HeartsSheet({ open, hearts, nextAt, onClose, onAd }: {
+export function HeartsSheet({ open, hearts, nextAt, onClose, onAd, isPro = false, onPro }: {
   open: boolean; hearts: number; nextAt: number | null; onClose: () => void; onAd: () => void;
+  isPro?: boolean; onPro?: () => void;
 }) {
   const now = useNow();
   return (
@@ -116,26 +156,39 @@ export function HeartsSheet({ open, hearts, nextAt, onClose, onAd }: {
               borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: "12px 20px calc(env(safe-area-inset-bottom,0px) + 20px)",
               boxShadow: "0 -12px 40px rgba(15,40,60,0.15)" }}>
             <div style={{ width: 40, height: 4, borderRadius: 2, background: "hsl(var(--border))", margin: "0 auto 14px" }} />
-            <div style={{ fontSize: 19, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 12 }}>
-              قلوبك: {hearts} من {MAX_HEARTS}
-            </div>
-            <HeartsRow hearts={hearts} size={34} />
-            <p style={{ fontSize: 13.5, color: "hsl(var(--muted-foreground))", margin: "14px auto 4px", lineHeight: 1.7, maxWidth: 340 }}>
-              كل خطأ في الدرس يُنقص قلباً. يعود قلب كل ساعة، وإن نفدت كلها تعود كاملة بعد ساعة.
-            </p>
-            {nextAt && (
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#E11D48", marginBottom: 6 }}>
-                {hearts === 0 ? "تعود كاملة بعد" : "قلب جديد بعد"}{" "}
-                <span style={{ direction: "ltr", display: "inline-block", fontVariantNumeric: "tabular-nums" }}>{formatCountdown(nextAt - now)}</span>
-              </div>
-            )}
-            {hearts < MAX_HEARTS ? (
-              <motion.button whileTap={{ y: 3 }} onClick={onAd}
-                style={{ ...btnPrimary, marginTop: 10, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239" }}>
-                🎬 شاهد إعلاناً واحصل على قلب
-              </motion.button>
+            {isPro ? (
+              <>
+                <div style={{ fontSize: 19, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 10 }}>قلوبك لا نهائية 👑</div>
+                <div style={{ display: "flex", justifyContent: "center" }}><ProHeartBadge size={40} /></div>
+                <p style={{ fontSize: 13.5, color: "hsl(var(--muted-foreground))", margin: "14px auto 4px", lineHeight: 1.7, maxWidth: 340 }}>
+                  مع عضوية Pro تتدرّب بلا حدود وبدون إعلانات. شكراً لاشتراكك ودعمك 💛
+                </p>
+              </>
             ) : (
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#16a34a", marginTop: 6 }}>قلوبك ممتلئة ✓</div>
+              <>
+              <div style={{ fontSize: 19, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 12 }}>
+                قلوبك: {hearts} من {MAX_HEARTS}
+              </div>
+              <HeartsRow hearts={hearts} size={34} />
+              <p style={{ fontSize: 13.5, color: "hsl(var(--muted-foreground))", margin: "14px auto 4px", lineHeight: 1.7, maxWidth: 340 }}>
+                كل خطأ في الدرس يُنقص قلباً. يعود قلب كل ساعة، وإن نفدت كلها تعود كاملة بعد ساعة.
+              </p>
+              {nextAt && (
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#E11D48", marginBottom: 6 }}>
+                  {hearts === 0 ? "تعود كاملة بعد" : "قلب جديد بعد"}{" "}
+                  <span style={{ direction: "ltr", display: "inline-block", fontVariantNumeric: "tabular-nums" }}>{formatCountdown(nextAt - now)}</span>
+                </div>
+              )}
+              {hearts < MAX_HEARTS ? (
+                <motion.button whileTap={{ y: 3 }} onClick={onAd}
+                  style={{ ...btnPrimary, marginTop: 10, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239" }}>
+                  🎬 شاهد إعلاناً واحصل على قلب
+                </motion.button>
+              ) : (
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#16a34a", marginTop: 6 }}>قلوبك ممتلئة ✓</div>
+              )}
+                {onPro && <div style={{ marginTop: 10 }}><ProInvite onPro={onPro} compact /></div>}
+              </>
             )}
             <button onClick={onClose} style={{ ...btnPrimary, marginTop: 10, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 15 }}>
               إغلاق

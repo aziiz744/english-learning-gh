@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useProStatus } from "@/lib/pro";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mic, MicOff, Volume2, VolumeX, PhoneOff, Phone, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export default function TeacherPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [started, setStarted] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [isPro, setIsPro] = useState<boolean|null>(null);
+  // عضوية Pro من المصدر الموحّد (تراعي تاريخ الانتهاء) — null = لم تُحمَّل بعد
+  const proStatus = useProStatus();
+  const isPro: boolean | null = !user ? false : proStatus.loaded ? proStatus.isPro : null;
   const [userGender, setUserGender] = useState<"male"|"female">("male");
   const [teacher, setTeacher] = useState<Teacher>(TEACHERS[0]);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -76,7 +79,6 @@ export default function TeacherPage() {
     if (!user) return;
     supabase.from("user_stats").select("is_pro,gender").eq("user_id", user.id).single()
       .then(({ data }) => {
-        setIsPro(data?.is_pro ?? false);
         if (data?.gender) setUserGender(data.gender);
       });
     // Load saved chats

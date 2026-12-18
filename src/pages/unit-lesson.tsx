@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useParams, useLocation } from "wouter";
+import { useProStatus } from "@/lib/pro";
+import { useParams, useLocation, Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { getLessonMiniExercises, getAllStationExercises } from "@/lib/lesson-exercises";
 import type { ExObj } from "@/lib/lesson-exercises";
@@ -1596,7 +1597,8 @@ function GameOverScreen({ score, total, isPro, onRetry, onBack }: {
           {!isPro && (
             <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 text-sm text-right">
               <div className="flex items-center gap-2 text-blue-400 font-bold mb-1">💙 هل تعلم؟</div>
-              <p className="text-muted-foreground">بالحصول على <span className="text-blue-400 font-bold">Pro</span> ستحصل على قلوب لا نهائية 💙</p>
+              <p className="text-muted-foreground">بالحصول على <span className="text-blue-400 font-bold">Pro</span> ستحصل على قلوب لا نهائية 💙 وبدون إعلانات 👑</p>
+              <Link href="/pro" className="inline-block text-xs font-bold text-blue-400 mt-2 underline">اعرف أكثر عن Pro</Link>
             </div>
           )}
           <button onClick={onRetry} style={{ width:"100%", padding:"14px", background:"hsl(var(--primary))", color:"white", border:"none", borderRadius:14, fontWeight:800, fontSize:15, cursor:"pointer" }}>حاول مرة أخرى 🔄</button>
@@ -1656,8 +1658,10 @@ export default function UnitLesson() {
     return id ? LESSON_MAP[id] : undefined;
   }, [isJumpMode, unitId, id]);
 
-  const isPro = user?.isPro;
-  const proLoaded = !authLoading; // use auth loading state
+  // عضوية Pro من المصدر الموحّد (تراعي تاريخ الانتهاء وتتحدّث فور منحها من الإدارة)
+  const proStatus = useProStatus();
+  const isPro: boolean | undefined = !user ? false : proStatus.loaded ? proStatus.isPro : undefined;
+  const proLoaded = !authLoading && (!user || proStatus.loaded);
   const [subLesson, setSubLesson] = useState(0); // 0..3 = الدرس الداخلي الحالي
   const [maxSubReached, setMaxSubReached] = useState(0); // أعلى تقدم محفوظ (لا يقل)
   const [resumeLoaded, setResumeLoaded] = useState(false);

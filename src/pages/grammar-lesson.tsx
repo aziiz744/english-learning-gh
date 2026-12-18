@@ -462,6 +462,7 @@ export default function GrammarLessonPage() {
         <OutOfHearts hearts={hearts} nextAt={learner.nextHeartAt} started={started}
           onAd={async () => { if (await showAd()) gainHearts(1); }}
           onContinue={resume}
+          onPro={() => setLocation("/pro")}
           onBack={abandon} />
         {adElement}
       </>
@@ -584,6 +585,7 @@ export default function GrammarLessonPage() {
       primary={primary}
       isExtra={isExtraPractice}
       hearts={hearts}
+      infiniteHearts={learner.isPro}
       streak={streak}
       onBack={backToHub}
       holdFocus={!!coachMsg && !coachMsg.autoHide}
@@ -634,8 +636,8 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, streak, holdFocus = false, onNext, onWrong, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean; hearts: number; streak: number;
+function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, infiniteHearts = false, streak, holdFocus = false, onNext, onWrong, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean; hearts: number; infiniteHearts?: boolean; streak: number;
   holdFocus?: boolean;   // فقاعة البومة ظاهرة: لا نفتح لوحة المفاتيح خلفها
   onNext: (wasCorrect: boolean) => void; onWrong: (userAnswer: string) => void; onBack: () => void;
 }) {
@@ -741,8 +743,17 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         {/* القلوب — بلون الشريط نفسه */}
         <motion.div key={hearts} initial={{ scale: 1.35 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 14 }}
           style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, direction: "ltr" }}>
-          <Heart filled={hearts > 0} size={22} color={primary} />
-          <span style={{ fontSize: 16, fontWeight: 900, color: hearts > 0 ? primary : "hsl(var(--muted-foreground))", minWidth: 10 }}>{hearts}</span>
+          {infiniteHearts ? (
+            <>
+              <Heart filled size={22} color="#F59E0B" />
+              <span aria-label="قلوب لا نهائية" style={{ fontSize: 19, fontWeight: 900, color: "#D97706", minWidth: 10, lineHeight: 1 }}>∞</span>
+            </>
+          ) : (
+            <>
+              <Heart filled={hearts > 0} size={22} color={primary} />
+              <span style={{ fontSize: 16, fontWeight: 900, color: hearts > 0 ? primary : "hsl(var(--muted-foreground))", minWidth: 10 }}>{hearts}</span>
+            </>
+          )}
         </motion.div>
       </div>
       {isReview && (
