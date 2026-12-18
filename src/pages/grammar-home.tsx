@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { GRAMMAR_LESSONS, UPCOMING_LESSONS, learnedLessons, REVIEW_ALL_ID } from "@/grammar";
+import { GRAMMAR_LESSONS, UPCOMING_LESSONS } from "@/grammar";
 import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
@@ -11,7 +11,7 @@ import { useGrammarProgress, lessonCompleted, currentStage, lessonStars, stagePa
 import { triggerLoginModal } from "@/lib/modal-state";
 import { hapticError, hapticLight } from "@/lib/native";
 import { useLearner } from "@/lib/learner-stats";
-import { dueItems, nextDueDay, whenLabel, SESSION_ITEMS } from "@/lib/smart-review";
+import { dueItems, SESSION_ITEMS } from "@/lib/smart-review";
 import { SMART_REVIEW_ID, PLACEMENT_ID } from "@/grammar/special";
 
 // ════════════════════════════════════════════════════════════════
@@ -49,10 +49,12 @@ export default function GrammarHome() {
   const { data: learnerData } = useLearner();
   // المراجعة الذكية: المستحق اليوم، وإلا موعد أقرب مراجعة
   const due = dueItems(learnerData);
-  const srsTotal = Object.keys(learnerData.srs).length;
-  const nextDue = nextDueDay(learnerData);
-  // تحديد المستوى: يظهر للمتعلّم الجديد فقط (بلا أي تقدّم) ولم يجرّبه بعد
-  const showPlacement = !learnerData.placementDone && Object.keys(progress).length === 0 && learnerData.answered === 0;
+  // ── بطاقة واحدة فقط تحت الترحيب، حسب الأهم للمتعلّم الآن ──
+  //   تحديد المستوى (متعلّم جديد) ← احفظ تقدّمك (زائر أنهى جولة) ← لا شيء
+  const isNew = !learnerData.placementDone && Object.keys(progress).length === 0 && learnerData.answered === 0;
+  // (المراجعة الذكية زرّ داخل بطاقة الترحيب نفسها — فالبطاقة هنا لتحديد المستوى أو حفظ التقدّم فقط)
+  const card: "placement" | "save" | null =
+    isNew ? "placement" : !signedIn && learnerData.sessions > 0 ? "save" : null;
 
   const path: PathItem[] = [
     ...GRAMMAR_LESSONS.map(lesson => ({ kind: "lesson" as const, lesson })),
@@ -65,7 +67,6 @@ export default function GrammarHome() {
   // القاعدة الحالية للمتعلّم (أول قاعدة مفتوحة لم تكتمل)
   const active = GRAMMAR_LESSONS.find((l, i) => unlockedAt(i) && !lessonCompleted(progress, l)) ?? GRAMMAR_LESSONS[0];
   const activeStage = active ? currentStage(progress, active) : null;
-  const learnedCount = learnedLessons(progress).length;
   // يدخل مباشرة للمرحلة التي توقّف عندها
   const resume = () => {
     hapticLight();
@@ -113,16 +114,21 @@ export default function GrammarHome() {
                 }}>
                 {activeStage && activeStage > 1 ? `تابع المرحلة ${activeStage} ←` : "ابدأ التدريب ←"}
               </motion.button>
-              {learnedCount > 0 && (
-                <motion.button data-zoom whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${REVIEW_ALL_ID}`); }}
+              {/* المراجعة الذكية: تظهر هنا فقط حين يكون عنده نقاط مستحقّة اليوم */}
+              {due.length > 0 && (
+                <motion.button data-zoom whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${SMART_REVIEW_ID}`); }}
+                  initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, type: "spring", stiffness: 380, damping: 22 }}
                   style={{
-                    background: "rgba(255,255,255,0.16)", color: "#fff", borderRadius: 14,
-                    border: "1.5px solid rgba(255,255,255,0.55)", padding: "9px 13px", fontWeight: 900, fontSize: 13.5, cursor: "pointer",
-                    boxShadow: "0 3px 0 rgba(0,0,0,0.12)",
+                    position: "relative", background: "rgba(255,255,255,0.16)", color: "#fff", borderRadius: 14,
+                    border: "1.5px solid rgba(255,255,255,0.55)", padding: "7px 12px 7px 14px", fontWeight: 900, fontSize: 13.5, cursor: "pointer",
+                    boxShadow: "0 3px 0 rgba(0,0,0,0.12)", display: "inline-flex", alignItems: "center", gap: 6,
                   }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <FeatureIcon name="quiz" size={22} ink="#0b6f7a" />
-                    اختبر كل ما تعلّمته
+                  <FeatureIcon name="review" size={24} ink="#0b6f7a" />
+                  المراجعة الذكية
+                  {/* عدد النقاط المستحقّة */}
+                  <span style={{ minWidth: 20, height: 20, borderRadius: 10, padding: "0 6px", background: "#FDE68A", color: "#7C4A03",
+                    fontSize: 12, fontWeight: 900, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    {Math.min(due.length, SESSION_ITEMS)}
                   </span>
                 </motion.button>
               )}
@@ -134,43 +140,8 @@ export default function GrammarHome() {
         </div>
       </motion.div>
 
-      {/* ── المراجعة الذكية ── */}
-      {srsTotal > 0 && (
-        due.length > 0 ? (
-          <motion.button data-zoom whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${SMART_REVIEW_ID}`); }}
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            style={{
-              width: "100%", display: "flex", alignItems: "center", gap: 12, direction: "rtl", textAlign: "right",
-              background: "linear-gradient(135deg, #8B5CF6 0%, #6D3FD6 100%)", borderRadius: 20, padding: "13px 14px", margin: "0 0 12px",
-              cursor: "pointer", border: "none", boxShadow: "0 4px 0 #5530B8, 0 10px 24px rgba(109,63,214,0.28)",
-            }}>
-            <span style={{ width: 46, height: 46, borderRadius: 14, background: "rgba(255,255,255,0.16)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <FeatureIcon name="review" size={40} ink="#6D3FD6" />
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", fontSize: 15, fontWeight: 900, color: "#fff" }}>المراجعة الذكية</span>
-              <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,0.88)" }}>
-                {Math.min(due.length, SESSION_ITEMS) === 1 ? "نقطة ضعف وحدة" : `${Math.min(due.length, SESSION_ITEMS)} نقاط ضعف`} حان وقت مراجعتها
-              </span>
-            </span>
-            <span style={{ fontSize: 13.5, fontWeight: 900, color: "#6D3FD6", background: "#fff", borderRadius: 12, padding: "7px 12px", flexShrink: 0 }}>راجع ←</span>
-          </motion.button>
-        ) : (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
-            style={{
-              display: "flex", alignItems: "center", gap: 10, direction: "rtl", margin: "0 0 12px", padding: "10px 14px",
-              background: "hsl(var(--card))", borderRadius: 16, border: "1.5px solid #8B5CF633",
-            }}>
-            <FeatureTile name="review" size={28} color={FEATURE_COLORS.purple[0]} dark={FEATURE_COLORS.purple[1]} />
-            <span style={{ flex: 1, fontSize: 12.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>
-              <b style={{ color: "#6D3FD6" }}>المراجعة الذكية:</b> {srsTotal === 1 ? "نقطة ضعف وحدة" : `${srsTotal} نقاط ضعف`} تحت المتابعة — المراجعة الجاية {nextDue ? whenLabel(nextDue) : "قريباً"}
-            </span>
-          </motion.div>
-        )
-      )}
-
       {/* ── تحديد المستوى (للمتعلّم الجديد) ── */}
-      {showPlacement && (
+      {card === "placement" && (
         <motion.button whileTap={{ y: 2 }} data-zoom onClick={() => { hapticLight(); setLocation(`/grammar/${PLACEMENT_ID}`); }}
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}
           style={{
@@ -189,7 +160,7 @@ export default function GrammarHome() {
       )}
 
       {/* ── حفظ التقدّم في الحساب (للزائر) ── */}
-      {!signedIn && (
+      {card === "save" && (
         <motion.button whileTap={{ y: 2 }} onClick={() => triggerLoginModal()}
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
           style={{
@@ -210,7 +181,7 @@ export default function GrammarHome() {
       )}
 
       {/* ── المسار ── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: signedIn ? "8px 4px 12px" : "0 4px 12px", direction: "rtl" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: card ? "8px 4px 12px" : "4px 4px 12px", direction: "rtl" }}>
         <h2 style={{ fontSize: 18, fontWeight: 900, color: "hsl(var(--foreground))" }}>مسار القواعد</h2>
         <span style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", fontWeight: 700 }}>
           {path.filter((_, i) => doneOf(path[i])).length} من {path.length} مكتملة

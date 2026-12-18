@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { prefersReducedMotion } from "@/lib/page-fx";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { GRAMMAR_LESSONS } from "@/grammar";
+import { GRAMMAR_LESSONS, learnedLessons } from "@/grammar";
 import { Owl } from "@/components/owl";
 import { StageTrack, StarIcon } from "@/components/grammar-ui";
 import { RuleIcon } from "@/components/rule-icons";
@@ -68,6 +68,7 @@ export default function Dashboard() {
 
   // المستوى = إتقان القواعد + اختبار المستوى (الإطار الأوروبي CEFR) — النقاط لا ترفعه
   const lvl = levelStatus(progress);
+  const learned = learnedLessons(progress).length;
   const lvlPct = lvl.certifiedTop ? 100 : (lvl.mastered / lvl.total) * 100;
   const nextLvl = CEFR_LEVELS[lvl.index + 1];
   const testOpen = lvl.allMastered && !lvl.certifiedTop && lvl.testReadyAt !== null && Date.now() >= lvl.testReadyAt;
@@ -161,6 +162,22 @@ export default function Dashboard() {
           </div>
         )}
       </motion.div>
+
+      {/* ── اختبار شامل: يقيّم نفسه في كل ما تعلّمه (نُقل من الرئيسية) ── */}
+      {learned > 0 && (
+        <motion.button whileTap={{ y: 2 }} onClick={() => setLocation("/grammar/review-all")}
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}
+          style={{ ...card({ padding: "12px 14px", marginBottom: 14 }), width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "right", direction: "rtl" }}>
+          <FeatureTile name="quiz" size={42} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "hsl(var(--foreground))" }}>اختبار شامل</span>
+            <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>
+              أسئلة من {learned === 1 ? "القاعدة اللي تعلّمتها" : `كل القواعد اللي تعلّمتها (${learned})`} — قيّم نفسك
+            </span>
+          </span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: BRAND, flexShrink: 0 }}>ابدأ ←</span>
+        </motion.button>
+      )}
 
       {/* ── الزائر: احفظ تقدّمك ── */}
       {!signedIn && (
