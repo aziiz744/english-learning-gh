@@ -13,6 +13,7 @@ import { useState, useEffect, useCallback, useLayoutEffect, useRef, type CSSProp
 import { fxForNavigation, playEnter, installZoomCapture } from "@/lib/page-fx";
 import { hapticLight } from "@/lib/native";
 import { OnboardingTour, startTour } from "@/components/onboarding-tour";
+import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { useLearner, gainHearts } from "@/lib/learner-stats";
@@ -263,7 +264,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
             <div className="px-4 mt-1.5">
               <button onClick={() => { onClose(); if (location !== "/") navTo("/"); startTour(); }}
                 className="flex items-center gap-3 w-full px-4 py-3 rounded-2xl hover:bg-muted/60 transition-all">
-                <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 bg-muted/70" style={{ fontSize: 18 }}>🦉</div>
+                <FeatureTile name="tour" size={40} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={16} />
                 <span className="font-bold text-sm text-foreground">جولة تعريفية بالتطبيق</span>
               </button>
             </div>

@@ -5,6 +5,7 @@ import { Owl } from "@/components/owl";
 import { Confetti } from "@/components/confetti";
 import { XpTotal, CountUp } from "@/components/reward-fx";
 import { RuleIcon } from "@/components/rule-icons";
+import { FeatureTile, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
 import { hapticLight } from "@/lib/native";
 import { SRS_DAYS, whenLabel, nextDueDay, type ReviewSummary } from "@/lib/smart-review";
 import { learnerSnapshot } from "@/lib/learner-stats";
@@ -28,9 +29,23 @@ function Screen({ children, footer }: { children: ReactNode; footer: ReactNode }
     </div>
   );
 }
-const Title = ({ owl, title, sub, mood = "idle" }: { owl?: boolean; title: string; sub: ReactNode; mood?: "idle" | "think" | "cheer" | "wave" }) => (
+type Tone = keyof typeof FEATURE_COLORS;
+/** العنوان: البومة ومعها شارة المزية (أيقونة خاصة بدل الإيموجي) */
+const Title = ({ title, sub, mood = "idle", icon, tone = "teal" }: {
+  title: string; sub: ReactNode; mood?: "idle" | "think" | "cheer" | "wave"; icon?: FeatureName; tone?: Tone;
+}) => (
   <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: "center" }}>
-    {owl !== false && <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}><Owl mood={mood} size={110} bounce /></div>}
+    <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
+      <div style={{ position: "relative" }}>
+        <Owl mood={mood} size={110} bounce />
+        {icon && (
+          <motion.span initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 360, damping: 16, delay: 0.25 }}
+            style={{ position: "absolute", left: -10, bottom: 4, filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.15))" }}>
+            <FeatureTile name={icon} size={44} color={FEATURE_COLORS[tone][0]} dark={FEATURE_COLORS[tone][1]} />
+          </motion.span>
+        )}
+      </div>
+    </div>
     <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "0 0 6px" }}>{title}</h1>
     <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", lineHeight: 1.75, margin: 0 }}>{sub}</p>
   </motion.div>
@@ -84,7 +99,7 @@ export function SmartReviewIntro({ lesson, onStart, onBack }: { lesson: GrammarL
       <MainButton onClick={onStart} color={PURPLE} shadow="#6D3FD6">ابدأ المراجعة ← ({items.length * 2} سؤال)</MainButton>
       <LinkButton onClick={onBack}>لاحقاً</LinkButton>
     </>}>
-      <Title mood="think" title="مراجعة اليوم 🔁"
+      <Title mood="think" icon="review" tone="purple" title="مراجعة اليوم"
         sub={<>هذي نقاط أخطأت فيها قبل — نرجع لها بجمل جديدة عشان تثبت في ذاكرتك.<br />ما تنقص قلوبك، وكل نقطة تنجح فيها تبعد مراجعتها أكثر.</>} />
       <Card color={PURPLE}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: PURPLE, marginBottom: 8 }}>نقاط اليوم ({items.length})</div>
@@ -102,7 +117,7 @@ export function SmartReviewIntro({ lesson, onStart, onBack }: { lesson: GrammarL
       </Card>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
         style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, textAlign: "center" }}>
-        النقاط تتقدّم: بكرة ← ٣ أيام ← أسبوع ← أسبوعين ← شهر — وبعدها تثبت نهائياً ✨
+        النقاط تتقدّم: بكرة ← ٣ أيام ← أسبوع ← أسبوعين ← شهر — وبعدها تثبت نهائياً
       </motion.div>
     </Screen>
   );
@@ -118,7 +133,8 @@ export function SmartReviewResult({ lesson, summary, missedKeys, xp, onHome }: {
   return (
     <Screen footer={<MainButton onClick={onHome}>تمام ←</MainButton>}>
       {perfect && <Confetti count={70} />}
-      <Title mood={perfect ? "cheer" : "idle"} title={perfect ? "ذاكرة حديد! 🧠" : "خلصت مراجعة اليوم ✅"}
+      <Title mood={perfect ? "cheer" : "idle"} icon={perfect ? "mastered" : "done"} tone={perfect ? "gold" : "green"}
+        title={perfect ? "ذاكرة حديد!" : "خلصت مراجعة اليوم"}
         sub={perfect ? "ثبّتت كل نقاط اليوم — مراجعتها الجاية بعد فترة أطول."
           : "اللي أخطأت فيها ترجع لك بكرة بجمل جديدة — هذا بالضبط اللي يثبّت المعلومة."} />
       {xp > 0 && <div style={{ textAlign: "center" }}><XpTotal>+<CountUp to={xp} /></XpTotal></div>}
@@ -128,14 +144,14 @@ export function SmartReviewResult({ lesson, summary, missedKeys, xp, onHome }: {
             const passed = !missedKeys.has(it.key);
             const newBox = passed ? it.box + 1 : 0;
             const graduated = passed && newBox >= SRS_DAYS.length;
-            const when = graduated ? "ثبتت نهائياً 🎉" : whenLabel(addDays(dayKey(), SRS_DAYS[Math.min(newBox, SRS_DAYS.length - 1)]));
+            const when = graduated ? "ثبتت نهائياً" : whenLabel(addDays(dayKey(), SRS_DAYS[Math.min(newBox, SRS_DAYS.length - 1)]));
             return (
               <div key={it.key} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                   background: passed ? "#16a34a18" : "#ef444418", color: passed ? "#16a34a" : "#dc2626", fontWeight: 900, fontSize: 13 }}>{passed ? "✓" : "↺"}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 800, color: "hsl(var(--foreground))", unicodeBidi: "plaintext" }}>{it.skill}</div>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>المراجعة الجاية: {when}</div>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: graduated ? "#16a34a" : "hsl(var(--muted-foreground))" }}>{graduated ? when : `المراجعة الجاية: ${when}`}</div>
                 </div>
                 <BoxDots box={Math.min(newBox, SRS_DAYS.length)} color={passed ? "#16a34a" : PURPLE} />
               </div>
@@ -144,8 +160,9 @@ export function SmartReviewResult({ lesson, summary, missedKeys, xp, onHome }: {
         </div>
       </Card>
       {summary && summary.mastered > 0 && (
-        <div style={{ textAlign: "center", fontSize: 13.5, fontWeight: 800, color: "#16a34a" }}>
-          🏆 {summary.mastered === 1 ? "نقطة ضعف صارت نقطة قوة" : `${summary.mastered} نقاط ضعف صارت نقاط قوة`}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13.5, fontWeight: 800, color: "#16a34a" }}>
+          <FeatureTile name="mastered" size={26} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} />
+          {summary.mastered === 1 ? "نقطة ضعف صارت نقطة قوة" : `${summary.mastered} نقاط ضعف صارت نقاط قوة`}
         </div>
       )}
       {next && (
@@ -166,7 +183,7 @@ export function PlacementIntro({ lesson, onStart, onBack }: { lesson: GrammarLes
       <MainButton onClick={onStart}>ابدأ الاختبار ←</MainButton>
       <LinkButton onClick={onBack}>لا، أبدأ من الصفر</LinkButton>
     </>}>
-      <Title mood="wave" title="وين أبدأ؟ 🎯"
+      <Title mood="wave" icon="target" tone="gold" title="وين أبدأ؟"
         sub={<>إذا تعرف شي من القواعد، نتخطّاه عشان ما تضيع وقتك.<br />نختبر كل قاعدة بـ {per} أسئلة بالترتيب، ونوقف أول ما نلقى بدايتك المناسبة.</>} />
       <Card>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -180,9 +197,11 @@ export function PlacementIntro({ lesson, onStart, onBack }: { lesson: GrammarLes
           ))}
         </div>
       </Card>
-      <div style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, textAlign: "center" }}>
-        💡 لا تخمّن — إذا ما تعرف، جاوب بأقرب شي. التخمين يوديك لقاعدة أصعب من مستواك.
-        <br />ما تنقص قلوبك، وتقدر تعيد أي قاعدة تخطّيتها متى ما بغيت.
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 12.5, color: "hsl(var(--muted-foreground))", lineHeight: 1.7,
+        background: "hsl(var(--muted) / 0.45)", borderRadius: 14, padding: "10px 12px" }}>
+        <FeatureTile name="tip" size={30} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} />
+        <span>لا تخمّن — إذا ما تعرف، جاوب بأقرب شي. التخمين يوديك لقاعدة أصعب من مستواك.
+          <br />ما تنقص قلوبك، وتقدر تعيد أي قاعدة تخطّيتها متى ما بغيت.</span>
       </div>
     </Screen>
   );
@@ -198,9 +217,10 @@ export function PlacementResult({ lesson, known, start, onGo }: {
       <MainButton onClick={() => onGo(start?.id ?? null)}>{start ? `ابدأ «${start.title}» ←` : "رجوع للقواعد ←"}</MainButton>
     </>}>
       {skipped.length > 0 && <Confetti count={60} />}
-      <Title mood={skipped.length ? "cheer" : "idle"} title={skipped.length ? "حدّدنا مستواك! 🎯" : "نبدأ من الأساس 🌱"}
+      <Title mood={skipped.length ? "cheer" : "idle"} icon={skipped.length ? "target" : "sprout"} tone={skipped.length ? "gold" : "green"}
+        title={skipped.length ? "حدّدنا مستواك!" : "نبدأ من الأساس"}
         sub={skipped.length
-          ? (start ? `تخطّيت ${skipped.length === 1 ? "قاعدة" : `${skipped.length} قواعد`} — بدايتك من «${start.title}».` : "تعرف كل القواعد المتاحة حالياً 👏 — بنضيف قواعد جديدة قريباً.")
+          ? (start ? `تخطّيت ${skipped.length === 1 ? "قاعدة" : `${skipped.length} قواعد`} — بدايتك من «${start.title}».` : "تعرف كل القواعد المتاحة حالياً — بنضيف قواعد جديدة قريباً.")
           : "أفضل بداية: من أول قاعدة، خطوة خطوة — وراح تمشي بسرعة."} />
       <Card>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

@@ -286,7 +286,7 @@ export default function GrammarLessonPage() {
     return (
       <div style={{ textAlign: "center", padding: 40 }}>
         <p style={{ color: "hsl(var(--muted-foreground))" }}>
-          {id === SMART_REVIEW_ID ? "ما عندك مراجعة اليوم 🎉 — نقاط ضعفك بترجع لك في موعدها"
+          {id === SMART_REVIEW_ID ? "ما عندك مراجعة اليوم — نقاط ضعفك بترجع لك في موعدها"
             : id === REVIEW_ALL_ID ? "أكمل المرحلة الأولى من أي قاعدة أولاً — بعدها تقدر تختبر كل ما تعلّمته"
             : id?.startsWith("level-") ? "اختبار المستوى غير متاح لك الآن — تابع تقدّمك من صفحة «تقدّمي»"
             : "الدرس غير موجود"}
@@ -640,7 +640,7 @@ export default function GrammarLessonPage() {
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
             {lesson.levelTest
-              ? (levelPassed ? `🎓 ترقّيت إلى ${nextLevelName(lesson.levelTest.levelId)}!` : "ما وصلت للنسبة المطلوبة")
+              ? (levelPassed ? `ترقّيت إلى ${nextLevelName(lesson.levelTest.levelId)}!` : "ما وصلت للنسبة المطلوبة")
               : pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي! 🌟" : "درس مثالي! 🌟") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
           <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
@@ -694,7 +694,7 @@ export default function GrammarLessonPage() {
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-              {lesson.levelTest ? "🎓 أعد اختبار المستوى" : lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
+              {lesson.levelTest ? "أعد اختبار المستوى" : lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
             </button>
             <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", marginTop: -2, marginBottom: 4 }}>
               جمل مختلفة في كل مرّة لتقوية إتقانك

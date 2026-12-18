@@ -6,6 +6,7 @@ import { GRAMMAR_LESSONS } from "@/grammar";
 import { Owl } from "@/components/owl";
 import { StageTrack, StarIcon } from "@/components/grammar-ui";
 import { RuleIcon } from "@/components/rule-icons";
+import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 import { BoltIcon, FlameIcon, REWARD_CSS } from "@/components/reward-fx";
 import { useLearner, dayKey, type DayRec } from "@/lib/learner-stats";
 import { levelStatus, CEFR_LEVELS, levelTestId } from "@/grammar/levels";
@@ -85,8 +86,8 @@ export default function Dashboard() {
   const stats = [
     { icon: <BoltIcon size={22} />, value: <NumUp to={data.xp} />, label: "نقطة XP", color: "#F59E0B" },
     { icon: <FlameIcon size={22} flicker={streak > 0} />, value: <NumUp to={streak} />, label: streak === 1 ? "يوم متتالٍ" : "أيام متتالية", sub: `أطول سلسلة: ${data.bestStreak}`, color: "#F97316" },
-    { icon: <span style={{ fontSize: 20 }}>🎯</span>, value: <NumUp to={accuracy} suffix="%" />, label: "دقّة الإجابات", sub: `${data.correct} صحيحة من ${data.answered}`, color: "#16a34a" },
-    { icon: <span style={{ fontSize: 20 }}>✅</span>, value: <NumUp to={data.answered} />, label: "سؤالاً أجبت عليه", sub: `${data.sessions} جولة مكتملة`, color: BRAND },
+    { icon: <FeatureTile name="target" size={24} color={FEATURE_COLORS.green[0]} dark={FEATURE_COLORS.green[1]} radius={8} />, value: <NumUp to={accuracy} suffix="%" />, label: "دقّة الإجابات", sub: `${data.correct} صحيحة من ${data.answered}`, color: "#16a34a" },
+    { icon: <FeatureTile name="done" size={24} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={8} />, value: <NumUp to={data.answered} />, label: "سؤالاً أجبت عليه", sub: `${data.sessions} جولة مكتملة`, color: BRAND },
   ];
 
   return (
@@ -105,7 +106,7 @@ export default function Dashboard() {
               مستواك: {lvl.level.name} <span style={{ direction: "ltr", display: "inline-block", fontSize: 15, background: "rgba(255,255,255,0.2)", borderRadius: 8, padding: "1px 7px", verticalAlign: 3 }}>{lvl.level.id}</span>
             </div>
             <div style={{ fontSize: 12.5, opacity: 0.88 }}>
-              {lvl.certifiedTop ? "أتممت كل المستويات 🏆"
+              {lvl.certifiedTop ? "أتممت كل المستويات"
                 : `أتقنت ${lvl.mastered} من ${lvl.total} قاعدة في هذا المستوى`}
             </div>
           </div>
@@ -136,12 +137,15 @@ export default function Dashboard() {
                 </button>
               </>
             )}
-            {lvl.allMastered && !testOpen && <>أتقنت كل قواعد المستوى 👏 «اختبار المستوى» يُفتح بعد {testWaitH} ساعة — نتأكد إن المعلومة ثبتت.</>}
+            {lvl.allMastered && !testOpen && <>أتقنت كل قواعد المستوى — «اختبار المستوى» يُفتح بعد {testWaitH} ساعة — نتأكد إن المعلومة ثبتت.</>}
             {testOpen && (
               <button onClick={() => setLocation(`/grammar/${levelTestId(lvl.level.id)}`)}
                 style={{ width: "100%", marginTop: 2, padding: "12px", borderRadius: 14, border: "none", cursor: "pointer",
                   background: "linear-gradient(90deg,#FFE27A,#FFC531)", color: "#5a3d00", fontWeight: 900, fontSize: 15, boxShadow: "0 3px 0 #c99a12" }}>
-                🎓 ابدأ اختبار المستوى {lvl.level.id}{lvl.testBest ? ` — أفضل نتيجة ${lvl.testBest}٪` : ""}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <FeatureTile name="level" size={26} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} radius={9} />
+                  ابدأ اختبار المستوى {lvl.level.id}{lvl.testBest ? ` — أفضل نتيجة ${lvl.testBest}٪` : ""}
+                </span>
               </button>
             )}
           </div>
@@ -265,8 +269,16 @@ export default function Dashboard() {
             return (
               <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.34 }} style={card()}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>🔁 ذاكرتك</span>
-                  <span style={{ fontSize: 12, fontWeight: 800, color: "#16a34a" }}>{data.srsMastered > 0 ? `ثبّتت ${data.srsMastered} نهائياً 🏆` : ""}</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>
+                    <FeatureTile name="memory" size={28} color={FEATURE_COLORS.purple[0]} dark={FEATURE_COLORS.purple[1]} />
+                    ذاكرتك
+                  </span>
+                  {data.srsMastered > 0 && (
+                    <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 800, color: "#16a34a" }}>
+                      <FeatureTile name="mastered" size={22} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} />
+                      ثبّتت {data.srsMastered} نهائياً
+                    </span>
+                  )}
                 </div>
                 <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", margin: "0 0 12px", lineHeight: 1.6 }}>
                   نقاط أخطأت فيها وتتابعها المراجعة الذكية — كل ما نجحت فيها تبعد مراجعتها لين تثبت.
@@ -299,7 +311,10 @@ export default function Dashboard() {
           {/* ── الكلمات المكتسبة ── */}
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }} style={card()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>🔤 كلمات تعلّمتها</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>
+                <FeatureTile name="words" size={28} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} />
+                كلمات تعلّمتها
+              </span>
               <span style={{ fontSize: 13, fontWeight: 900, color: BRAND }}>{words.length}</span>
             </div>
             {words.length === 0 ? (

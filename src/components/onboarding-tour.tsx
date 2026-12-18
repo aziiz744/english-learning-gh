@@ -4,6 +4,7 @@ import { Owl, type OwlMood } from "@/components/owl";
 import { useGrammarProgress } from "@/lib/grammar-progress";
 import { useLearner } from "@/lib/learner-stats";
 import { hapticLight } from "@/lib/native";
+import { FeatureTile, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
 
 // ════════════════════════════════════════════════════════════════
 //  جولة تعريفية للمتعلّم الجديد
@@ -28,34 +29,36 @@ interface Step {
   title: string;
   body: string;
   mood?: OwlMood;
+  icon: FeatureName;           // أيقونة المزية (رسمة خاصة بدل الإيموجي)
+  tone: keyof typeof FEATURE_COLORS;
   tap?: boolean;               // لازم يضغط العنصر بنفسه ليكمل
   final?: boolean;
 }
 
 const STEPS: Step[] = [
-  { targets: ["nav-rules"], tap: true, mood: "wave",
-    title: "أهلاً فيك في Owlio! 👋",
-    body: "من هنا تدخل صفحة القواعد — فيها تتعلّم كل قاعدة وتتدرّب عليها خطوة بخطوة. اضغطها عشان نبدأ 👇" },
-  { targets: ["rule-card"],
-    title: "مسار القواعد 🧭",
-    body: "القواعد مرتّبة من الأسهل للأصعب. كل قاعدة فيها ٤ مراحل، ولما تجتازها كلها تنفتح القاعدة اللي بعدها 🔓" },
-  { targets: ["start"],
-    title: "ابدأ من حيث وقفت ▶️",
+  { targets: ["nav-rules"], tap: true, mood: "wave", icon: "hello", tone: "teal",
+    title: "أهلاً فيك في Owlio!",
+    body: "من هنا تدخل صفحة القواعد — فيها تتعلّم كل قاعدة وتتدرّب عليها خطوة بخطوة. اضغطها عشان نبدأ." },
+  { targets: ["rule-card"], icon: "path", tone: "blue",
+    title: "مسار القواعد",
+    body: "القواعد مرتّبة من الأسهل للأصعب. كل قاعدة فيها ٤ مراحل، ولما تجتازها كلها تنفتح القاعدة اللي بعدها." },
+  { targets: ["start"], icon: "start", tone: "teal",
+    title: "ابدأ من حيث وقفت",
     body: "هذا الزر يوديك مباشرة للمرحلة اللي وصلت لها — ما تحتاج تدوّر." },
-  { targets: ["hearts"],
-    title: "القلوب ❤️",
+  { targets: ["hearts"], icon: "heart", tone: "rose",
+    title: "القلوب",
     body: "عندك ٥ قلوب، وكل خطأ ينقص قلب. يرجع لك قلب كل ساعة، أو تاخذه فوراً بمشاهدة إعلان قصير." },
-  { targets: ["xp", "streak"],
-    title: "النقاط والسلسلة 🔥",
-    body: "كل إجابة صحيحة تعطيك نقاط ⚡، والسلسلة تزيد كل يوم تتدرّب فيه — حاول ما تقطعها!" },
-  { targets: ["nav-progress"],
-    title: "تقدّمي 📈",
+  { targets: ["xp", "streak"], icon: "streak", tone: "orange",
+    title: "النقاط والسلسلة",
+    body: "كل إجابة صحيحة تعطيك نقاط، والسلسلة تزيد كل يوم تتدرّب فيه — حاول ما تقطعها!" },
+  { targets: ["nav-progress"], icon: "progress", tone: "blue",
+    title: "تقدّمي",
     body: "هنا مستواك الحقيقي من A1 إلى C1 — ما يرتفع إلا لما تتقن القواعد فعلاً، مو بكثرة النقاط." },
-  { targets: ["nav-more"],
-    title: "المزيد ⚙️",
+  { targets: ["nav-more"], icon: "more", tone: "purple",
+    title: "المزيد",
     body: "حسابك وعضوية Pro (قلوب بلا حدود وبدون إعلانات) — ومن هنا تقدر تعيد هذي الجولة متى ما بغيت." },
-  { targets: null, final: true, mood: "cheer",
-    title: "جاهز! 🚀",
+  { targets: null, final: true, mood: "cheer", icon: "ready", tone: "orange",
+    title: "جاهز!",
     body: "ابدأ أول قاعدة الحين — أو إذا عندك خلفية بالإنجليزي، حدّد مستواك ونتخطّى اللي تعرفه. والبومة معك كل ما احتجت." },
 ];
 
@@ -195,7 +198,10 @@ export function OnboardingTour({ location, paused, navigate }: { location: strin
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", position: "relative" }}>
         <Owl mood={cur.mood ?? "idle"} size={cur.final ? 64 : 52} interactive={false} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 16.5, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 3 }}>{cur.title}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16.5, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
+            <FeatureTile name={cur.icon} size={28} color={FEATURE_COLORS[cur.tone][0]} dark={FEATURE_COLORS[cur.tone][1]} />
+            {cur.title}
+          </div>
           <div style={{ fontSize: 13.8, lineHeight: 1.65, color: "hsl(var(--muted-foreground))", fontWeight: 600 }}>{cur.body}</div>
         </div>
       </div>
@@ -214,17 +220,18 @@ export function OnboardingTour({ location, paused, navigate }: { location: strin
         )}
         {cur.final && canPlace && (
           <button data-nopress onClick={startPlacement}
-            style={{ background: "none", border: "none", color: "hsl(var(--primary))", fontWeight: 800, fontSize: 13, cursor: "pointer", padding: "8px 2px" }}>
-            عندي خلفية 🎯
+            style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "none", border: "none", color: "#C97A06", fontWeight: 800, fontSize: 13, cursor: "pointer", padding: "8px 2px" }}>
+            <FeatureTile name="target" size={22} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} radius={7} />
+            عندي خلفية
           </button>
         )}
         {cur.tap ? (
-          <span style={{ fontSize: 13, fontWeight: 900, color: "hsl(var(--primary))", padding: "8px 4px" }}>اضغط الخانة المضيئة ✨</span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: "hsl(var(--primary))", padding: "8px 4px" }}>اضغط الخانة المضيئة</span>
         ) : (
           <button onClick={cur.final ? startLearning : next}
             style={{ background: "hsl(var(--primary))", color: "#fff", border: "none", borderRadius: 13, padding: "9px 18px",
               fontWeight: 900, fontSize: 14.5, cursor: "pointer", boxShadow: "0 3px 0 hsl(var(--primary) / 0.55)" }}>
-            {cur.final ? "ابدأ التدريب 🚀" : "التالي ←"}
+            {cur.final ? "ابدأ التدريب ←" : "التالي ←"}
           </button>
         )}
       </div>

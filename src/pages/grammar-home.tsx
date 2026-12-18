@@ -6,6 +6,7 @@ import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
 import { RuleIcon } from "@/components/rule-icons";
+import { FeatureIcon, FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 import { useGrammarProgress, lessonCompleted, currentStage, lessonStars, stagePassed } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
 import { hapticError, hapticLight } from "@/lib/native";
@@ -117,7 +118,10 @@ export default function GrammarHome() {
                     border: "1.5px solid rgba(255,255,255,0.55)", padding: "9px 13px", fontWeight: 900, fontSize: 13.5, cursor: "pointer",
                     boxShadow: "0 3px 0 rgba(0,0,0,0.12)",
                   }}>
-                  🧠 اختبر كل ما تعلّمته
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <FeatureIcon name="quiz" size={22} ink="#0b6f7a" />
+                    اختبر كل ما تعلّمته
+                  </span>
                 </motion.button>
               )}
             </div>
@@ -138,8 +142,8 @@ export default function GrammarHome() {
               background: "linear-gradient(135deg, #8B5CF6 0%, #6D3FD6 100%)", borderRadius: 20, padding: "13px 14px", margin: "0 0 12px",
               cursor: "pointer", border: "none", boxShadow: "0 4px 0 #5530B8, 0 10px 24px rgba(109,63,214,0.28)",
             }}>
-            <span style={{ width: 42, height: 42, borderRadius: 14, background: "rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>
+            <span style={{ width: 46, height: 46, borderRadius: 14, background: "rgba(255,255,255,0.16)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <FeatureIcon name="review" size={40} ink="#6D3FD6" />
             </span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 15, fontWeight: 900, color: "#fff" }}>المراجعة الذكية</span>
@@ -155,7 +159,7 @@ export default function GrammarHome() {
               display: "flex", alignItems: "center", gap: 10, direction: "rtl", margin: "0 0 12px", padding: "10px 14px",
               background: "hsl(var(--card))", borderRadius: 16, border: "1.5px solid #8B5CF633",
             }}>
-            <span style={{ fontSize: 18 }}>🔁</span>
+            <FeatureTile name="review" size={28} color={FEATURE_COLORS.purple[0]} dark={FEATURE_COLORS.purple[1]} />
             <span style={{ flex: 1, fontSize: 12.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>
               <b style={{ color: "#6D3FD6" }}>المراجعة الذكية:</b> {srsTotal === 1 ? "نقطة ضعف وحدة" : `${srsTotal} نقاط ضعف`} تحت المتابعة — المراجعة الجاية {nextDue ? whenLabel(nextDue) : "قريباً"}
             </span>
@@ -173,7 +177,7 @@ export default function GrammarHome() {
             borderStyle: "solid", borderWidth: "1.5px 1.5px 3px 1.5px", borderColor: "#F5A52455",
             boxShadow: "0 4px 14px rgba(15,40,60,0.05)",
           }}>
-          <span style={{ width: 36, height: 36, borderRadius: 12, background: "#F5A5241f", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 19 }}>🎯</span>
+          <FeatureTile name="target" size={38} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: "hsl(var(--foreground))" }}>تعرف شي من الإنجليزي؟</span>
             <span style={{ display: "block", fontSize: 12, color: "hsl(var(--muted-foreground))" }}>حدّد مستواك بدقائق ونتخطّى اللي تعرفه</span>
@@ -296,7 +300,7 @@ export default function GrammarHome() {
                   <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1.5px dashed hsl(var(--border))" }}>
                     <StageTrack lesson={lesson} progress={progress} color={c} dark={cDark} compact />
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10, fontSize: 12, fontWeight: 800, color: "hsl(var(--muted-foreground))" }}>
-                      <span>{done ? "أتقنت هذه القاعدة 🎉" : `المرحلة ${Math.min(passedCount + 1, stages.length)} من ${stages.length}`}</span>
+                      <span>{done ? "أتقنت هذه القاعدة" : `المرحلة ${Math.min(passedCount + 1, stages.length)} من ${stages.length}`}</span>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, direction: "ltr" }}>
                         <StarIcon size={15} filled={stars > 0} /> {stars}/{stages.length * 3}
                       </span>
