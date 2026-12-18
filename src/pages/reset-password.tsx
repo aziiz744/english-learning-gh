@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff, Lock, Loader2, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 
 export default function ResetPassword({ onDone }: { onDone?: () => void } = {}) {
   const [, setLocation] = useLocation();
@@ -55,7 +56,7 @@ export default function ResetPassword({ onDone }: { onDone?: () => void } = {}) 
         {done ? (
           <div className="text-center space-y-4 py-4">
             <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
-            <p className="font-bold text-xl">تم تغيير كلمة المرور! 🎉</p>
+            <p className="font-bold text-xl">تم تغيير كلمة المرور!</p>
             <p className="text-sm text-muted-foreground">كلمة مرورك الجديدة جاهزة — سجّل دخولك الآن</p>
             <Button 
               className="w-full py-5 font-bold mt-4" 
@@ -66,8 +67,8 @@ export default function ResetPassword({ onDone }: { onDone?: () => void } = {}) 
           </div>
         ) : error && !ready ? (
           <div className="text-center space-y-4">
-            <p className="text-red-400 text-sm bg-red-500/10 px-4 py-3 rounded-xl border border-red-500/20">
-              ⚠️ {error}
+            <p className="flex items-center justify-center gap-2 text-red-400 text-sm bg-red-500/10 px-4 py-3 rounded-xl border border-red-500/20">
+              <FeatureTile name="warn" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} /> <span>{error}</span>
             </p>
             <Button variant="outline" className="w-full" onClick={() => setLocation("/")}>
               العودة للرئيسية
@@ -111,8 +112,8 @@ export default function ResetPassword({ onDone }: { onDone?: () => void } = {}) 
             </div>
 
             {error && (
-              <p className="text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
-                ⚠️ {error}
+              <p className="flex items-center gap-2 text-sm text-red-400 bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
+                <FeatureTile name="warn" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} /> <span>{error}</span>
               </p>
             )}
 

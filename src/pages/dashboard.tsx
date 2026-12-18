@@ -166,7 +166,7 @@ export default function Dashboard() {
       {!signedIn && (
         <button onClick={() => triggerLoginModal()}
           style={{ ...card({ padding: "11px 14px", marginBottom: 14 }), width: "100%", display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "right", direction: "rtl" }}>
-          <span style={{ fontSize: 20 }}>☁️</span>
+          <FeatureTile name="cloud" size={30} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={10} />
           <span style={{ flex: 1, fontSize: 13.5, fontWeight: 800, color: "hsl(var(--foreground))" }}>تقدّمك محفوظ على هذا الجهاز فقط — سجّل دخولك ليُحفظ في حسابك</span>
           <span style={{ fontSize: 13, fontWeight: 900, color: BRAND }}>دخول ←</span>
         </button>

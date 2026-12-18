@@ -1,4 +1,5 @@
 import type { GrammarLesson } from "@/grammar/types";
+import { FeatureTile } from "@/components/feature-icons";
 import { stagePassed, stageUnlocked, type Progress } from "@/lib/grammar-progress";
 
 // ════════════════════════════════════════════════════════════════
@@ -95,7 +96,7 @@ export function StageTrack({ lesson, progress, color, dark, compact = false, onS
                     : isCurrent ? `0 4px 0 ${color}66` : "0 4px 0 #C4CFD6, inset 0 2px 0 rgba(255,255,255,0.7)",
                 }}>
                 {isCurrent && <span className="gst-pulse" style={{ border: `2px solid ${color}` }} />}
-                {isPassed ? <CheckIcon size={compact ? 18 : 22} /> : isOpen ? <span>{s.icon}</span> : <LockIcon size={compact ? 15 : 18} color="#94A3B8" />}
+                {isPassed ? <CheckIcon size={compact ? 18 : 22} /> : isOpen ? <FeatureTile name={s.icon} size={compact ? 26 : 32} color={color} dark={dark} radius={compact ? 9 : 11} /> : <LockIcon size={compact ? 15 : 18} color="#94A3B8" />}
               </button>
               {/* النجوم */}
               <div style={{ display: "flex", gap: 1, height: 12, direction: "ltr" }}>

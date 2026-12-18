@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Mail, Lock, Loader2, Eye, EyeOff, UserPlus, LogIn, KeyRound, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 
 type Mode = "login" | "register" | "forgot";
 
@@ -48,7 +49,7 @@ export function LoginModal() {
       });
       setLoading(false);
       if (err) setError("حدث خطأ، تأكد من الإيميل");
-      else setSuccess("✅ تم الإرسال! راجع بريدك الإلكتروني");
+      else setSuccess("تم الإرسال! راجع بريدك الإلكتروني");
       return;
     }
 
@@ -90,7 +91,7 @@ export function LoginModal() {
         if (err.message.includes("already registered")) setError("هذا الإيميل مسجل مسبقاً");
         else setError("حدث خطأ: " + err.message);
       } else {
-        setSuccess("✅ تم إنشاء الحساب! يمكنك الدخول الآن.");
+        setSuccess("تم إنشاء الحساب! يمكنك الدخول الآن.");
         setTimeout(() => { setMode("login"); setSuccess(""); }, 2000);
       }
     }
@@ -112,9 +113,9 @@ export function LoginModal() {
   };
 
   const subtitles: Record<Mode, string> = {
-    login: "أهلاً بعودتك 👋",
-    register: "ابدأ رحلتك مع الإنجليزية 🚀",
-    forgot: "سنرسل لك رابط إعادة التعيين 📧",
+    login: "أهلاً بعودتك",
+    register: "ابدأ رحلتك مع الإنجليزية",
+    forgot: "سنرسل لك رابط إعادة التعيين على بريدك",
   };
 
   return (
@@ -173,12 +174,12 @@ export function LoginModal() {
                       <button type="button" onClick={() => setGender("male")}
                         className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-medium transition-all flex items-center justify-center gap-2
                           ${gender === "male" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}>
-                        👨‍🎓 ذكر
+                        <FeatureTile name="male" size={26} color={FEATURE_COLORS.blue[0]} dark={FEATURE_COLORS.blue[1]} radius={8} /> ذكر
                       </button>
                       <button type="button" onClick={() => setGender("female")}
                         className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-medium transition-all flex items-center justify-center gap-2
                           ${gender === "female" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}>
-                        👩‍🎓 أنثى
+                        <FeatureTile name="female" size={26} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={8} /> أنثى
                       </button>
                     </div>
                   </div>
@@ -223,8 +224,8 @@ export function LoginModal() {
                 {/* Error */}
                 {error && (
                   <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                    className="text-sm text-red-400 text-right bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
-                    ⚠️ {error}
+                    className="flex items-center gap-2 text-sm text-red-400 text-right bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
+                    <FeatureTile name="warn" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} /> <span>{error}</span>
                   </motion.p>
                 )}
 

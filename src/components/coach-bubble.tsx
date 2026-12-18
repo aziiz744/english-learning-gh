@@ -114,7 +114,7 @@ function CoachSheet({ msg, onClose }: { msg: CoachMsg; onClose: () => void }) {
           style={{ width: "100%", padding: "15px", borderRadius: 16, border: "none", cursor: "pointer",
             background: msg.kind === "hearts" ? `linear-gradient(135deg,#FF6B7A,${t.c})` : t.c, color: "#fff",
             fontWeight: 900, fontSize: 16.5, boxShadow: `0 4px 0 ${t.dark}` }}>
-          {msg.id === "hearts-1" ? "تمام، بركّز 💪" : "فهمت، يلا نكمل ←"}
+          {msg.id === "hearts-1" ? "تمام، بركّز" : "فهمت، يلا نكمل ←"}
         </motion.button>
       </motion.div>
     </motion.div>

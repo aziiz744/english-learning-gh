@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, Fragment } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
@@ -6,6 +6,7 @@ import { useProStatus, refreshPro } from "@/lib/pro";
 import { motion } from "framer-motion";
 import { Crown, Heart, BookOpen, Bell, CheckCircle, XCircle, Ban, Tv } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 
 interface ProData {
   is_pro: boolean;
@@ -14,7 +15,7 @@ interface ProData {
 
 // المزايا كما تعمل فعلاً في التطبيق (كلها تقرأ من src/lib/pro.ts)
 const BENEFITS = [
-  { icon: Heart, title: "قلوب لا نهائية ❤️", desc: "في كل الدروس والقواعد — تدرّب بلا توقّف ولا انتظار", pro: true },
+  { icon: Heart, title: "قلوب لا نهائية", desc: "في كل الدروس والقواعد — تدرّب بلا توقّف ولا انتظار", pro: true },
   { icon: Ban, title: "بدون إعلانات", desc: "لا تحتاج تشاهد أي إعلان لاستعادة القلوب", pro: true },
   { icon: BookOpen, title: "تدريب بلا حدود", desc: "مراحل وتدريب حر واختبارات شاملة متى ما بغيت — بدون ما توقفك القلوب", pro: true },
   { icon: Crown, title: "شارة Pro المميزة", desc: "شارة ذهبية بجانب اسم Owlio في أعلى التطبيق", pro: true },
@@ -77,13 +78,13 @@ export default function Pro() {
             <div className="flex items-center justify-between">
               <span className="font-bold text-lg">حالة اشتراكك</span>
               {isPro
-                ? <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 px-3 py-1">👑 Pro نشط</Badge>
+                ? <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 px-3 py-1 gap-1.5"><FeatureTile name="crown" size={20} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} radius={6} /> Pro نشط</Badge>
                 : <Badge variant="outline" className="px-3 py-1">مجاني</Badge>
               }
             </div>
 
             {isPro && pro.lifetime && (
-              <p className="text-sm text-center font-bold text-amber-500">عضوية دائمة 👑 — شكراً لدعمك</p>
+              <p className="text-sm text-center font-bold text-amber-500">عضوية دائمة — شكراً لدعمك</p>
             )}
 
             {isPro && daysLeft !== null && (
@@ -158,18 +159,18 @@ export default function Pro() {
             <div className="grid grid-cols-3 gap-2 text-center text-sm">
               <div className="font-medium text-muted-foreground">الميزة</div>
               <div className="font-bold">مجاني</div>
-              <div className="font-bold text-amber-400">👑 Pro</div>
-              {[
-                ["القلوب", "3 قلوب", "∞ لا نهائية 💙"],
-                ["القصص", "مقفولة 🔒", "كاملة ✅"],
-                ["مراجعة الأخطاء", "❌", "✅"],
-                ["شارة مميزة", "❌", "✅"],
-              ].map(([feat, free, pro], i) => (
-                <>
-                  <div key={`f${i}`} className="text-muted-foreground py-2 border-t border-border">{feat}</div>
-                  <div key={`fr${i}`} className="py-2 border-t border-border">{free}</div>
-                  <div key={`p${i}`} className="py-2 border-t border-border text-amber-400">{pro}</div>
-                </>
+              <div className="font-bold text-amber-400 flex items-center justify-center gap-1.5"><FeatureTile name="crown" size={20} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} radius={6} /> Pro</div>
+              {([
+                ["القلوب", "5 تتجدّد كل ساعة", "∞ لا نهائية"],
+                ["الإعلانات", "إعلان لاستعادة قلب", "بدون إعلانات"],
+                ["القواعد والمراجعة", "كاملة", "كاملة"],
+                ["شارة Pro", false, true],
+              ] as [string, string | boolean, string | boolean][]).map(([feat, free, pro], i) => (
+                <Fragment key={i}>
+                  <div className="text-muted-foreground py-2 border-t border-border flex items-center justify-center">{feat}</div>
+                  <div className="py-2 border-t border-border flex items-center justify-center">{typeof free === "boolean" ? (free ? <FeatureTile name="check" size={22} color={FEATURE_COLORS.green[0]} dark={FEATURE_COLORS.green[1]} radius={7} /> : <FeatureTile name="cross" size={22} color="#CBD5E1" dark="#94A3B8" radius={7} />) : free}</div>
+                  <div className="py-2 border-t border-border text-amber-400 flex items-center justify-center">{typeof pro === "boolean" ? (pro ? <FeatureTile name="check" size={22} color={FEATURE_COLORS.green[0]} dark={FEATURE_COLORS.green[1]} radius={7} /> : <FeatureTile name="cross" size={22} color="#CBD5E1" dark="#94A3B8" radius={7} />) : pro}</div>
+                </Fragment>
               ))}
             </div>
           </CardContent>

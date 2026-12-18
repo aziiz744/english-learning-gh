@@ -6,6 +6,13 @@ import { supabase } from "@/lib/supabase";
 import { proActive, refreshPro } from "@/lib/pro";
 import { computeStreak, dayKey, type DayRec } from "@/lib/learner-stats";
 import { GRAMMAR_LESSONS } from "@/grammar";
+import { BoltIcon, FlameIcon } from "@/components/reward-fx";
+import { FeatureTile, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
+
+/** أيقونة صغيرة بلون محدّد */
+const Ico = ({ n, tone, size = 22 }: { n: FeatureName; tone: keyof typeof FEATURE_COLORS; size?: number }) => (
+  <FeatureTile name={n} size={size} color={FEATURE_COLORS[tone][0]} dark={FEATURE_COLORS[tone][1]} radius={Math.round(size * 0.32)} />
+);
 
 // ════════════════════════════════════════════════════════════════
 //  لوحة الإدارة — بيانات النظام الحالي فقط:
@@ -253,22 +260,22 @@ export default function Admin() {
 
       {legacy && (
         <div style={{ ...card({ background: "#FFF7E6", borderColor: "#F5C451 #F5C451 #D9A21E #F5C451" }), marginBottom: 14, fontSize: 13.5, lineHeight: 1.8, color: "#7C4A03" }}>
-          <b>⚠️ بيانات التعلّم غير متاحة بعد.</b> شغّل الملف <code style={{ direction: "ltr", display: "inline-block" }}>supabase-admin-dashboard.sql</code> مرة واحدة في Supabase ← SQL Editor ← Run، ثم اضغط «تحديث».
+          <b style={{ display: "inline-flex", alignItems: "center", gap: 6, verticalAlign: "middle" }}><Ico n="warn" tone="gold" /> بيانات التعلّم غير متاحة بعد.</b> شغّل الملف <code style={{ direction: "ltr", display: "inline-block" }}>supabase-admin-dashboard.sql</code> مرة واحدة في Supabase ← SQL Editor ← Run، ثم اضغط «تحديث».
           حالياً تظهر الحسابات والعضوية فقط.
         </div>
       )}
 
       {/* الأرقام الرئيسية */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 10 }}>
-        <Kpi icon="👥" label="المستخدمون" value={num(kpi.total)} sub={`${num(kpi.newWeek)} جديد هذا الأسبوع`} color={BRAND} />
-        <Kpi icon="📚" label="تعلّموا اليوم" value={num(kpi.today)} sub={`${num(kpi.week)} خلال 7 أيام`} color="#16a34a" />
-        <Kpi icon="🟢" label="متصل الآن" value={num(kpi.online)} sub="آخر 5 دقائق" color="#0EA5E9" />
-        <Kpi icon="👑" label="مشتركو Pro" value={num(kpi.pro)} sub={kpi.total ? `${Math.round((kpi.pro / kpi.total) * 100)}% من المستخدمين` : "—"} color={GOLD} />
+        <Kpi icon={<Ico n="users" tone="teal" size={26} />} label="المستخدمون" value={num(kpi.total)} sub={`${num(kpi.newWeek)} جديد هذا الأسبوع`} color={BRAND} />
+        <Kpi icon={<Ico n="book" tone="green" size={26} />} label="تعلّموا اليوم" value={num(kpi.today)} sub={`${num(kpi.week)} خلال 7 أيام`} color="#16a34a" />
+        <Kpi icon={<Ico n="online" tone="blue" size={26} />} label="متصل الآن" value={num(kpi.online)} sub="آخر 5 دقائق" color="#0EA5E9" />
+        <Kpi icon={<Ico n="crown" tone="gold" size={26} />} label="مشتركو Pro" value={num(kpi.pro)} sub={kpi.total ? `${Math.round((kpi.pro / kpi.total) * 100)}% من المستخدمين` : "—"} color={GOLD} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, marginBottom: 14 }}>
-        <Kpi small icon="✍️" label="أسئلة مُجابة" value={num(kpi.answered)} />
-        <Kpi small icon="🎯" label="الدقّة" value={kpi.accuracy === null ? "—" : `${kpi.accuracy}%`} />
-        <Kpi small icon="🚀" label="بدأوا التعلّم" value={kpi.total ? `${Math.round((kpi.started / kpi.total) * 100)}%` : "—"} sub={`${num(kpi.started)} من ${num(kpi.total)}`} />
+        <Kpi small icon={<Ico n="pencil" tone="blue" />} label="أسئلة مُجابة" value={num(kpi.answered)} />
+        <Kpi small icon={<Ico n="target" tone="green" />} label="الدقّة" value={kpi.accuracy === null ? "—" : `${kpi.accuracy}%`} />
+        <Kpi small icon={<Ico n="ready" tone="orange" />} label="بدأوا التعلّم" value={kpi.total ? `${Math.round((kpi.started / kpi.total) * 100)}%` : "—"} sub={`${num(kpi.started)} من ${num(kpi.total)}`} />
       </div>
 
       {/* النشاط اليومي */}
@@ -327,11 +334,11 @@ export default function Admin() {
 }
 
 // ═════════ مكوّنات ═════════
-function Kpi({ icon, label, value, sub, color, small = false }: { icon: string; label: string; value: string; sub?: string; color?: string; small?: boolean }) {
+function Kpi({ icon, label, value, sub, color, small = false }: { icon: ReactNode; label: string; value: string; sub?: string; color?: string; small?: boolean }) {
   return (
     <div style={{ ...card({ padding: small ? "11px 13px" : 14 }), display: "flex", flexDirection: "column", gap: 2 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 800, color: "hsl(var(--muted-foreground))" }}>
-        <span style={{ fontSize: small ? 14 : 16 }}>{icon}</span>{label}
+        {icon}{label}
       </div>
       <div style={{ fontSize: small ? 20 : 27, fontWeight: 900, color: color ?? "hsl(var(--foreground))", lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>{value}</div>
       {sub && <div style={{ fontSize: 11.5, color: "hsl(var(--muted-foreground))" }}>{sub}</div>}
@@ -349,10 +356,10 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function Stat({ icon, value, label }: { icon: string; value: string; label: string }) {
+function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
   return (
     <div style={{ flex: 1, minWidth: 64, textAlign: "center", padding: "7px 4px", borderRadius: 12, background: "hsl(var(--muted) / 0.55)" }}>
-      <div style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))", fontVariantNumeric: "tabular-nums" }}>{icon} {value}</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 5, fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))", fontVariantNumeric: "tabular-nums" }}>{icon}{value}</div>
       <div style={{ fontSize: 10.5, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginTop: 1 }}>{label}</div>
     </div>
   );
@@ -393,17 +400,17 @@ function UserCard({ u, legacy, busy, self, onPro, onDelete }: {
         u.answered > 0 ? (
           <>
             <div style={{ display: "flex", gap: 6, marginTop: 11 }}>
-              <Stat icon="⚡" value={num(u.xp)} label="نقاط" />
-              <Stat icon="🔥" value={String(u.streak)} label="سلسلة" />
-              <Stat icon="🎯" value={u.accuracy === null ? "—" : `${u.accuracy}%`} label="دقّة" />
-              <Stat icon="📖" value={num(u.words)} label="كلمة" />
+              <Stat icon={<BoltIcon size={17} />} value={num(u.xp)} label="نقاط" />
+              <Stat icon={<FlameIcon size={17} />} value={String(u.streak)} label="سلسلة" />
+              <Stat icon={<Ico n="target" tone="green" size={18} />} value={u.accuracy === null ? "—" : `${u.accuracy}%`} label="دقّة" />
+              <Stat icon={<Ico n="words" tone="teal" size={18} />} value={num(u.words)} label="كلمة" />
             </div>
             <div style={{ marginTop: 9, fontSize: 12.5, lineHeight: 1.7 }}>
               <div style={{ fontWeight: 800, color: "hsl(var(--foreground))" }}>
-                {u.currentRule ? <>📍 {u.currentRule} — المرحلة {u.currentStage}</> : <>🏁 أنهى كل القواعد المتاحة</>}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{u.currentRule ? <><Ico n="pin" tone="rose" size={20} /> {u.currentRule} — المرحلة {u.currentStage}</> : <><Ico n="flag" tone="green" size={20} /> أنهى كل القواعد المتاحة</>}</span>
               </div>
               <div style={{ color: "hsl(var(--muted-foreground))" }}>
-                {u.stagesPassed} من {TOTAL_STAGES} مراحل · ⭐ {u.stars} نجمة · آخر تعلّم: {dayAgo(u.lastLearnDay)}
+                {u.stagesPassed} من {TOTAL_STAGES} مراحل · {u.stars} نجمة · آخر تعلّم: {dayAgo(u.lastLearnDay)}
               </div>
             </div>
           </>
@@ -417,7 +424,7 @@ function UserCard({ u, legacy, busy, self, onPro, onDelete }: {
       {/* العضوية والإجراءات */}
       <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 11, paddingTop: 10, borderTop: "1px dashed hsl(var(--border))", flexWrap: "wrap" }}>
         <span style={{ fontSize: 12.5, fontWeight: 800, color: u.isPro ? GOLD : "hsl(var(--muted-foreground))", flex: "1 1 120px", lineHeight: 1.5 }}>
-          {u.isPro ? (u.proExpires ? <>👑 Pro حتى {fmtDate(u.proExpires)}<br /><span style={{ fontWeight: 700, fontSize: 11.5 }}>باقي {proDays} يوم</span></> : "👑 Pro دائم") : "حساب مجاني"}
+          {u.isPro ? (u.proExpires ? <>Pro حتى {fmtDate(u.proExpires)}<br /><span style={{ fontWeight: 700, fontSize: 11.5 }}>باقي {proDays} يوم</span></> : "Pro دائم") : "حساب مجاني"}
         </span>
         {u.isPro ? (
           <>
@@ -425,9 +432,9 @@ function UserCard({ u, legacy, busy, self, onPro, onDelete }: {
             <ActBtn disabled={busy} onClick={() => onPro("revoke")} tone="plain">إلغاء Pro</ActBtn>
           </>
         ) : (
-          <ActBtn disabled={busy} onClick={() => onPro("grant")} tone="gold">👑 منح Pro (30 يوم)</ActBtn>
+          <ActBtn disabled={busy} onClick={() => onPro("grant")} tone="gold">منح Pro (30 يوم)</ActBtn>
         )}
-        {!self && <ActBtn disabled={busy} onClick={onDelete} tone="danger" aria="حذف الحساب">🗑</ActBtn>}
+        {!self && <ActBtn disabled={busy} onClick={onDelete} tone="danger" aria="حذف الحساب"><Ico n="trash" tone="rose" size={20} /></ActBtn>}
       </div>
     </div>
   );

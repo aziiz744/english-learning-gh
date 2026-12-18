@@ -34,11 +34,11 @@ type PathItem =
   | { kind: "lesson"; lesson: GrammarLesson }
   | { kind: "upcoming"; id: string; title: string; titleEn: string; emoji: string; summary: string };
 
-function greeting(): string {
+function greeting(): { text: string; icon: "sun" | "moon" } {
   const h = new Date().getHours();
-  if (h < 12) return "صباح الخير ☀️";
-  if (h < 18) return "مساء الخير 🌤️";
-  return "مساء الخير 🌙";
+  if (h >= 5 && h < 12) return { text: "صباح الخير", icon: "sun" };
+  if (h < 18 && h >= 12) return { text: "مساء الخير", icon: "sun" };
+  return { text: "مساء الخير", icon: "moon" };
 }
 
 export default function GrammarHome() {
@@ -97,7 +97,9 @@ export default function GrammarHome() {
         <div style={{ position: "absolute", width: 90, height: 90, borderRadius: "50%", background: "rgba(255,255,255,0.06)", left: 70, bottom: -40 }} />
 
         <div style={{ flex: 1, direction: "rtl", position: "relative" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.85)", marginBottom: 2 }}>{greeting()}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.85)", marginBottom: 2 }}>
+            {greeting().text}<FeatureIcon name={greeting().icon} size={20} ink="#0b6f7a" />
+          </div>
           <div style={{ fontSize: 20, fontWeight: 900, color: "#fff", lineHeight: 1.35, marginBottom: 12 }}>
             {activeStage && activeStage > 1 ? "جاهز تكمل من حيث توقّفت؟" : "جاهز تتقن قاعدة جديدة اليوم؟"}
           </div>
@@ -247,7 +249,7 @@ export default function GrammarHome() {
                 onClick={() => {
                   if (!unlocked) return onLocked(i);
                   if (lesson) { hapticLight(); setLocation(`/grammar/${lesson.id}`); }
-                  else { setToast("هذه القاعدة قيد الإعداد — قريباً جداً ✨"); setTimeout(() => setToast(null), 2400); }
+                  else { setToast("هذه القاعدة قيد الإعداد — قريباً جداً"); setTimeout(() => setToast(null), 2400); }
                 }}
                 style={{
                   position: "relative", cursor: "pointer", direction: "rtl", textAlign: "right",
@@ -311,7 +313,7 @@ export default function GrammarHome() {
                 {/* قيد الإعداد — قاعدة فُتحت لكن محتواها لم يُنشر بعد */}
                 {soon && (
                   <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: c, background: `${c}14`, padding: "5px 11px", borderRadius: 999 }}>
-                    ✨ فُتحت لك — المحتوى قيد الإعداد
+                    فُتحت لك — المحتوى قيد الإعداد
                   </div>
                 )}
 

@@ -30,7 +30,7 @@ export default function NotFound() {
           boxShadow: "0 4px 0 hsl(var(--primary-border))",
         }}
       >
-        العودة للرئيسية 🏠
+        العودة للرئيسية ←
       </button>
     </div>
   );

@@ -70,14 +70,14 @@ function AdOverlay({ onDone }: { onDone: (ok: boolean) => void }) {
       <div style={{ width: "100%", maxWidth: 360, borderRadius: 24, background: "linear-gradient(150deg,#16B6C6,#0B6F7A)", padding: "28px 20px", textAlign: "center", color: "#fff", boxShadow: "0 20px 50px rgba(0,0,0,0.35)" }}>
         <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, opacity: 0.8, marginBottom: 6 }}>إعلان</div>
         <div style={{ display: "flex", justifyContent: "center" }}><Owl mood="wave" size={96} interactive={false} /></div>
-        <div style={{ fontSize: 19, fontWeight: 900, marginTop: 8 }}>شكراً لأنك تدعمنا 💙</div>
+        <div style={{ fontSize: 19, fontWeight: 900, marginTop: 8 }}>شكراً لأنك تدعمنا</div>
         <div style={{ fontSize: 13.5, opacity: 0.92, marginTop: 6, lineHeight: 1.7 }}>
           مشاهدتك لهذا الإعلان تساعدنا نستمر ونطوّر Owlio،<br />ونبقيه مجانياً لك ولغيرك.
         </div>
       </div>
 
       <div style={{ marginTop: 18, color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: 700 }}>
-        {done ? "شكراً لدعمك! اضغط ✕ لاستلام قلبك ❤️" : `قلبك جاهز بعد ${left} ثوانٍ…`}
+        {done ? "شكراً لدعمك! اضغط ✕ لاستلام قلبك" : `قلبك جاهز بعد ${left} ثوانٍ…`}
       </div>
     </motion.div>
   );

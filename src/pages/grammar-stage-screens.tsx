@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import type { GrammarLesson, GrammarExercise } from "@/grammar/types";
 import { DEFAULT_MAX_MISTAKES, mistakesLabel } from "@/grammar/types";
 import { Owl } from "@/components/owl";
+import { FeatureTile, FeatureIcon, FEATURE_COLORS } from "@/components/feature-icons";
 import { Confetti } from "@/components/confetti";
 import { XpTotal, CountUp } from "@/components/reward-fx";
 import { StageTrack, StarIcon, LockIcon, CheckIcon, shortTitle } from "@/components/grammar-ui";
@@ -86,7 +87,7 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
                   background: open ? `linear-gradient(150deg, ${c}, ${cd})` : "linear-gradient(150deg,#EEF2F5,#D5DEE4)",
                   boxShadow: open ? `0 4px 0 ${cd}, inset 0 2px 0 rgba(255,255,255,0.35)` : "0 4px 0 #BFCAD1, inset 0 2px 0 rgba(255,255,255,0.7)",
                 }}>
-                  {open ? (passed ? <CheckIcon size={24} /> : s.icon) : <LockIcon size={20} color="#94A3B8" />}
+                  {open ? (passed ? <CheckIcon size={24} /> : <FeatureIcon name={s.icon} size={44} ink={cd} />) : <LockIcon size={20} color="#94A3B8" />}
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -126,14 +127,16 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
       {/* أزرار سفلية */}
       <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, paddingTop: 10, direction: "rtl" }}>
         <button onClick={onExplain}
-          style={{ padding: "13px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 14.5, cursor: "pointer",
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 14.5, cursor: "pointer",
             borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "hsl(var(--border))" }}>
-          📘 الشرح
+          <FeatureTile name="book" size={26} color={FEATURE_COLORS.blue[0]} dark={FEATURE_COLORS.blue[1]} radius={8} />
+          الشرح
         </button>
         <button onClick={onFreePractice}
-          style={{ padding: "13px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 14.5, cursor: "pointer",
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px", borderRadius: 16, background: "hsl(var(--card))", color: "hsl(var(--foreground))", fontWeight: 800, fontSize: 14.5, cursor: "pointer",
             borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "hsl(var(--border))" }}>
-          💪 تدريب حر
+          <FeatureTile name="practice" size={26} color={FEATURE_COLORS.purple[0]} dark={FEATURE_COLORS.purple[1]} radius={8} />
+          تدريب حر
         </button>
       </div>
     </div>
@@ -165,7 +168,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
         </div>
         <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
           style={{ fontSize: 27, fontWeight: 900, color: "hsl(var(--foreground))", margin: "8px 0 4px" }}>
-          أتقنت القاعدة! 🎉
+          أتقنت القاعدة!
         </motion.h1>
         <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 18, lineHeight: 1.6 }}>
           اجتزت المراحل الأربع في «{shortTitle(lesson.title)}»
@@ -186,7 +189,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
             </svg>
           </motion.div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>{nextReady ? "فُتحت القاعدة التالية" : "القاعدة التالية — قريباً ✨"}</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>{nextReady ? "فُتحت القاعدة التالية" : "القاعدة التالية — قريباً"}</div>
             <div style={{ fontSize: 16, fontWeight: 900, color: "hsl(var(--foreground))" }}>{nextLessonTitle ?? "القاعدة التالية"}</div>
           </div>
         </motion.div>
@@ -209,7 +212,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
 
       <div style={{ fontSize: 12.5, fontWeight: 800, color: primary }}>المرحلة {stage} · {st?.title}</div>
       <h1 style={{ fontSize: 25, fontWeight: 900, color: "hsl(var(--foreground))", margin: "2px 0 4px" }}>
-        {passed ? (stars === 3 ? "مرحلة مثالية! 🌟" : "اجتزت المرحلة!") : "قربت! حاول مرة ثانية"}
+        {passed ? (stars === 3 ? "مرحلة مثالية!" : "اجتزت المرحلة!") : "قربت! حاول مرة ثانية"}
       </h1>
       <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
         {passed
@@ -274,7 +277,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, direction: "rtl" }}>
           <button onClick={passed ? onRetry : onExplain}
             style={{ padding: "13px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 800, fontSize: 14.5, cursor: "pointer" }}>
-            {passed ? "أعد لتحسين النجوم" : "📘 راجع الشرح"}
+            {passed ? "أعد لتحسين النجوم" : <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, }}><FeatureTile name="book" size={22} color={FEATURE_COLORS.blue[0]} dark={FEATURE_COLORS.blue[1]} radius={7} />راجع الشرح</span>}
           </button>
           <button onClick={onHub}
             style={{ padding: "13px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 800, fontSize: 14.5, cursor: "pointer" }}>
@@ -306,7 +309,7 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
               <Owl mood="think" size={104} bounce />
             </div>
-            <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "0 0 6px" }}>خلّنا نراجع أخطاءك 💡</h1>
+            <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "0 0 6px" }}>خلّنا نراجع أخطاءك</h1>
             <p style={{ fontSize: 14, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, margin: 0, direction: "rtl" }}>
               أخطأت في <b style={{ color: "#dc2626" }}>{countLabel(mistakes.length)}</b> — {mistakes.length === 1 ? "نعيده" : "نعيدها"} الآن حتى تثبت المعلومة.
               <br />لازم {mistakes.length === 1 ? "تجاوبه" : "تجاوبها"} صح عشان تكمل.
@@ -318,7 +321,7 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
               style={{ background: "hsl(var(--card))", borderRadius: 18, padding: "12px 14px", direction: "rtl",
                 borderStyle: "solid", borderWidth: "2px 2px 4px 2px", borderColor: `${primary}40` }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8 }}>📘 تذكير سريع</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8 }}><FeatureTile name="book" size={22} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={7} />تذكير سريع</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {rows.map((r, i) => (
                   <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto 58px", alignItems: "center", gap: 10, direction: "ltr",
@@ -343,7 +346,7 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
             style={{ background: "#ef44440a", borderRadius: 18, padding: "12px 14px", direction: "rtl",
               borderStyle: "solid", borderWidth: "1.5px 1.5px 4px 1.5px", borderColor: "#ef444433" }}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: "#dc2626", marginBottom: 8 }}>🔁 الأسئلة التي سنعيدها</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 800, color: "#dc2626", marginBottom: 8 }}><FeatureTile name="review" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} />الأسئلة التي سنعيدها</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               {mistakes.map((m, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -360,10 +363,11 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
 
           {/* نصيحة */}
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.26 }}
-            style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, direction: "rtl", textAlign: "center", padding: "0 6px" }}>
-            💡 {lesson.isReviewAll || !lesson.explanation.tip
+            style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, direction: "rtl", padding: "0 6px" }}>
+            <FeatureTile name="tip" size={26} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={8} />
+            <span>{lesson.isReviewAll || !lesson.explanation.tip
               ? "اقرأ السؤال بتمهّل وتذكّر القاعدة قبل ما تجاوب."
-              : lesson.explanation.tip}
+              : lesson.explanation.tip}</span>
           </motion.div>
         </div>
       </div>

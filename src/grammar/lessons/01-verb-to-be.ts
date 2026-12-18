@@ -25,25 +25,25 @@ export const verbToBe: GrammarLesson = {
   ],
   stages: [
     {
-      id: 1, title: "البداية", icon: "🌱",
+      id: 1, title: "البداية", icon: "sprout",
       subtitle: "am / is / are مع الضمائر",
       subjects: "pronouns", count: 10, maxMistakes: 2,
       gens: ["chooseBe", "chooseBe", "judge", "chooseBe", "chooseSubject"],
     },
     {
-      id: 2, title: "الناس والأشياء", icon: "🏠",
+      id: 2, title: "الناس والأشياء", icon: "things",
       subtitle: "أسماء ومهن وأماكن، والمفرد والجمع",
       subjects: "all", fixedCount: 2, count: 10, maxMistakes: 2,
       gens: ["chooseBe", "chooseSubject", "judgeFix", "fill", "chooseBe", "fill"],
     },
     {
-      id: 3, title: "اصطد الخطأ", icon: "🎯",
+      id: 3, title: "اصطد الخطأ", icon: "hunt",
       subtitle: "الأخطاء التي يقع فيها العرب — اكتشفها وصحّحها",
       subjects: "all", count: 12, maxMistakes: 2,
       gens: ["correct", "judgeFix", "reorder", "correct", "fill", "judgeFix", "reorder"],
     },
     {
-      id: 4, title: "اختبار الإتقان", icon: "🏆",
+      id: 4, title: "اختبار الإتقان", icon: "mastered",
       subtitle: "كتابة فقط، ويشمل كل أجزاء القاعدة — خطأ واحد مسموح",
       subjects: "all", count: 12, maxMistakes: 1, mastery: true,
       gens: ["fill", "translate", "correct", "reorder", "fill", "correct", "reorder"],

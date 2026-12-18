@@ -9,6 +9,7 @@ import { generateExercises, buildLessonRun, generateStage } from "@/grammar/gene
 import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
+import { FeatureTile, FeatureIcon, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle, nextLessonReady, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
@@ -137,6 +138,12 @@ const STAGGER_CSS = `
 `;
 
 // نقاط الإجابة الصحيحة: 10، وتصبح 15 حين تكون ضمن سلسلة 3+ صحيحة
+/** أيقونة بيضاء داخل زر ملوّن (الزر نفسه هو الخلفية) */
+const IC_BTN = (name: FeatureName) => (
+  <span style={{ width: 28, height: 28, borderRadius: 9, background: "rgba(255,255,255,0.2)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+    <FeatureIcon name={name} size={24} ink="#0E8A96" />
+  </span>
+);
 const nextLevelName = (id: string) => {
   const i = CEFR_LEVELS.findIndex(l => l.id === id);
   const n = CEFR_LEVELS[i + 1];
@@ -429,7 +436,7 @@ export default function GrammarLessonPage() {
     const examples = lesson.explanation.examples.slice(0, tight ? 2 : 3);
     const contrast = lesson.explanation.contrast;
     const card = { background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: tight ? "12px 14px" : "14px 16px", boxShadow: "0 4px 14px rgba(15,40,60,0.05)" } as const;
-    const label = { fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8, direction: "rtl" } as const;
+    const label = { display: "flex", alignItems: "center", gap: 7, fontSize: 12.5, fontWeight: 800, color: primary, marginBottom: 8, direction: "rtl" } as const;
 
     return (
       <div style={{
@@ -464,7 +471,7 @@ export default function GrammarLessonPage() {
 
           {/* القاعدة — جدول بصري */}
           <div style={{ ...card, border: `2px solid ${primary}35` }}>
-            <div style={label}>📘 القاعدة</div>
+            <div style={label}><FeatureTile name="book" size={22} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={7} />القاعدة</div>
             {rows.length > 0 ? (
               <>
                 {caption && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginBottom: 8, direction: "rtl" }}>{caption}</div>}
@@ -498,12 +505,12 @@ export default function GrammarLessonPage() {
 
           {/* الأمثلة */}
           <div style={card}>
-            <div style={label}>💡 أمثلة</div>
+            <div style={label}><FeatureTile name="tip" size={22} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={7} />أمثلة</div>
             <div style={{ display: "flex", flexDirection: "column", gap: tight ? 8 : 10 }}>
               {examples.map((e, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, direction: "ltr" }}>
                   <button onClick={() => speak(e.en)} aria-label="استمع"
-                    style={{ background: `${primary}1f`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", fontSize: 14, flexShrink: 0 }}>🔊</button>
+                    style={{ background: `linear-gradient(150deg, ${primary}, #0E8A96)`, border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 0 #0E8A96", padding: 0 }}><FeatureIcon name="speaker" size={24} ink="#0E8A96" /></button>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <ClickableSentence text={e.en} color={primary} fontSize={15.5} align="start" />
                   </div>
@@ -516,7 +523,7 @@ export default function GrammarLessonPage() {
           {/* الخطأ الشائع — مقارنة مختصرة */}
           {contrast ? (
             <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
-              <div style={{ ...label, color: "#dc2626" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ ...label, color: "#dc2626" }}><FeatureTile name="warn" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} />احذر — خطأ شائع عند العرب</div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, direction: "ltr", marginBottom: 8 }}>
                 <div style={{ background: "#ef444418", borderRadius: 10, padding: "7px 10px", fontSize: 15, fontWeight: 700, color: "#dc2626", textAlign: "center" }}>
                   ✗ <span style={{ textDecoration: "line-through" }}>{contrast.wrong}</span>
@@ -529,7 +536,7 @@ export default function GrammarLessonPage() {
             </div>
           ) : lesson.explanation.arabPitfall ? (
             <div style={{ ...card, background: "#ef44440d", border: "1.5px solid #ef444438" }}>
-              <div style={{ ...label, color: "#dc2626" }}>⚠️ احذر — خطأ شائع عند العرب</div>
+              <div style={{ ...label, color: "#dc2626" }}><FeatureTile name="warn" size={22} color={FEATURE_COLORS.rose[0]} dark={FEATURE_COLORS.rose[1]} radius={7} />احذر — خطأ شائع عند العرب</div>
               <div style={{ fontSize: 13, color: "hsl(var(--foreground))", lineHeight: 1.6, direction: "rtl" }}>{lesson.explanation.arabPitfall}</div>
             </div>
           ) : null}
@@ -540,7 +547,7 @@ export default function GrammarLessonPage() {
         <div style={{ flexShrink: 0, paddingTop: 10 }}>
           <button onClick={startLessonRun}
             style={{ width: "100%", padding: "15px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 17, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-            {lesson.isReviewAll ? "ابدأ الاختبار 🚀" : "ابدأ التدريب 🚀"}
+            {lesson.isReviewAll ? "ابدأ الاختبار ←" : "ابدأ التدريب ←"}
           </button>
         </div>
       </div>
@@ -641,7 +648,7 @@ export default function GrammarLessonPage() {
           <h1 style={{ fontSize: 26, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 4 }}>
             {lesson.levelTest
               ? (levelPassed ? `ترقّيت إلى ${nextLevelName(lesson.levelTest.levelId)}!` : "ما وصلت للنسبة المطلوبة")
-              : pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي! 🌟" : "درس مثالي! 🌟") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
+              : pct === 100 ? (lesson.isReviewAll ? "اختبار مثالي!" : "درس مثالي!") : pct >= 70 ? "أحسنت!" : "تدرّب أكثر!"}
           </h1>
           <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", marginBottom: 12 }}>
             {lesson.levelTest
@@ -658,14 +665,14 @@ export default function GrammarLessonPage() {
           {/* بطاقات النتيجة */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
             {[
-              { label: "الدقّة", value: `${pct}%`, color: pct >= 70 ? "#16a34a" : "#d97706", icon: "🎯" },
-              { label: "صحيحة", value: `${correctCount}/${total}`, color: primary, icon: "✅" },
-              { label: "أطول سلسلة", value: `${bestStreak}`, color: "#f97316", icon: "🔥" },
+              { label: "الدقّة", value: `${pct}%`, color: pct >= 70 ? "#16a34a" : "#d97706", icon: "target" as FeatureName, tone: "green" as const },
+              { label: "صحيحة", value: `${correctCount}/${total}`, color: primary, icon: "done" as FeatureName, tone: "teal" as const },
+              { label: "أطول سلسلة", value: `${bestStreak}`, color: "#f97316", icon: "streak" as FeatureName, tone: "orange" as const },
             ].map((st, i) => (
               <motion.div key={st.label}
                 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.1 }}
                 style={{ background: `${st.color}14`, border: `1.5px solid ${st.color}45`, borderRadius: 16, padding: "10px 6px" }}>
-                <div style={{ fontSize: 16 }}>{st.icon}</div>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 2 }}><FeatureTile name={st.icon} size={28} color={FEATURE_COLORS[st.tone][0]} dark={FEATURE_COLORS[st.tone][1]} radius={9} /></div>
                 <div style={{ fontSize: 20, fontWeight: 900, color: st.color, direction: "ltr" }}>{st.value}</div>
                 <div style={{ fontSize: 11.5, color: "hsl(var(--muted-foreground))", fontWeight: 700 }}>{st.label}</div>
               </motion.div>
@@ -676,7 +683,7 @@ export default function GrammarLessonPage() {
           {learnedWords.length > 0 && (
             <div style={{ background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "18px", marginBottom: 20, textAlign: "right" }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: primary, marginBottom: 12, direction: "rtl" }}>
-                🔤 كلمات اكتسبتها ({learnedWords.length})
+                <span style={{ display: "flex", alignItems: "center", gap: 7 }}><FeatureTile name="words" size={24} color={FEATURE_COLORS.teal[0]} dark={FEATURE_COLORS.teal[1]} radius={8} />كلمات اكتسبتها ({learnedWords.length})</span>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, direction: "rtl" }}>
                 {learnedWords.map((w, i) => (
@@ -694,14 +701,17 @@ export default function GrammarLessonPage() {
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>
-              {lesson.levelTest ? "أعد اختبار المستوى" : lesson.isReviewAll ? "🧠 اختبار شامل جديد" : "💪 تدريب إضافي — جمل جديدة"}
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                {IC_BTN(lesson.levelTest ? "level" : lesson.isReviewAll ? "quiz" : "practice")}
+                {lesson.levelTest ? "أعد اختبار المستوى" : lesson.isReviewAll ? "اختبار شامل جديد" : "تدريب إضافي — جمل جديدة"}
+              </span>
             </button>
             <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", marginTop: -2, marginBottom: 4 }}>
               جمل مختلفة في كل مرّة لتقوية إتقانك
             </p>
             <button onClick={restartLesson}
               style={{ width: "100%", padding: "14px", borderRadius: 16, background: "hsl(var(--muted))", color: "hsl(var(--foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
-              📘 راجع الشرح من جديد
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}><FeatureTile name="book" size={24} color={FEATURE_COLORS.blue[0]} dark={FEATURE_COLORS.blue[1]} radius={8} />راجع الشرح من جديد</span>
             </button>
             <button onClick={backToHub}
               style={{ width: "100%", padding: "14px", borderRadius: 16, background: "transparent", color: "hsl(var(--muted-foreground))", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
@@ -938,14 +948,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
       {isReview && (
         <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
           <span style={{ fontSize: 11.5, fontWeight: 800, color: "#c2410c", background: "#fff1e6", border: "1px solid #fed7aa", padding: "3px 12px", borderRadius: 12 }}>
-            🔁 مراجعة الأخطاء — أجب صحيحاً لتكمل
+            مراجعة الأخطاء — أجب صحيحاً لتكمل
           </span>
         </div>
       )}
       {isExtra && !isReview && (
         <div style={{ textAlign: "center", marginTop: -8, marginBottom: 12, flexShrink: 0 }}>
           <span style={{ fontSize: 11, fontWeight: 700, color: primary, background: `${primary}15`, padding: "3px 12px", borderRadius: 12 }}>
-            💪 تدريب إضافي — جمل جديدة
+            تدريب إضافي — جمل جديدة
           </span>
         </div>
       )}
@@ -978,7 +988,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
             {ex.arabic && <div style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginTop: keyboardOpen ? 8 : 12, direction: "rtl" }}>{ex.arabic}</div>}
             {!keyboardOpen && (
               <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 6, direction: "rtl", opacity: 0.7 }}>
-                💡 اضغط على أي كلمة لمعرفة معناها
+                اضغط على أي كلمة لمعرفة معناها
               </div>
             )}
           </div>
@@ -1108,8 +1118,8 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
             )}
             {/* شرح الخطأ الشائع (إن وقع فيه) */}
             {hitCommonMistake && ex.commonMistake && (
-              <div style={{ fontSize: 13.5, color: "hsl(var(--foreground))", lineHeight: 1.7, background: "hsl(var(--card) / 0.5)", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
-                💡 {ex.commonMistake.why}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13.5, color: "hsl(var(--foreground))", lineHeight: 1.7, background: "hsl(var(--card) / 0.5)", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
+                <FeatureTile name="tip" size={24} color={FEATURE_COLORS.gold[0]} dark={FEATURE_COLORS.gold[1]} radius={8} /><span>{ex.commonMistake.why}</span>
               </div>
             )}
             {/* الشرح العام */}

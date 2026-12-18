@@ -28,25 +28,25 @@ export const subjectPronouns: GrammarLesson = {
   ],
   stages: [
     {
-      id: 1, title: "البداية", icon: "🌱",
+      id: 1, title: "البداية", icon: "sprout",
       subtitle: "I, you, he, she, we, they مع الناس",
       subjects: "people", count: 10, maxMistakes: 2,
       gens: ["pronArabic", "pronContext", "pronArabic", "pronJudge", "pronContext"],
     },
     {
-      id: 2, title: "الأشياء والحيوانات", icon: "📦",
+      id: 2, title: "الأشياء والحيوانات", icon: "things",
       subtitle: "it للمفرد و they للجمع",
       subjects: "singles", fixedCount: 2, count: 10, maxMistakes: 2,
       gens: ["pronContext", "pronArabic", "pronFill", "pronJudgeFix", "pronContext", "pronFill"],
     },
     {
-      id: 3, title: "اصطد الخطأ", icon: "🎯",
+      id: 3, title: "اصطد الخطأ", icon: "hunt",
       subtitle: "التكرار، الحذف، والضمير الخاطئ — ومعها Ahmed and I",
       subjects: "all", count: 12, maxMistakes: 2,
       gens: ["pronCorrect", "pronJudgeFix", "pronReorder", "pronCorrect", "pronFill", "pronJudgeFix", "pronContext"],
     },
     {
-      id: 4, title: "اختبار الإتقان", icon: "🏆",
+      id: 4, title: "اختبار الإتقان", icon: "mastered",
       subtitle: "كتابة فقط، ويشمل كل أنواع الضمائر — خطأ واحد مسموح",
       subjects: "all", count: 12, maxMistakes: 1, mastery: true,
       gens: ["pronFill", "pronTranslate", "pronCorrect", "pronReorder", "pronFill", "pronCorrect", "pronReorder"],

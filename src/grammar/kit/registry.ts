@@ -9,7 +9,7 @@ import { makeRuleGens, type RuleDef, type KitGen } from "./rule-kit";
 export interface CoachTip {
   title: string; body: string;
   examples?: { text: string; ok?: boolean }[];
-  patternTitle?: string; patternBody?: string;   // صيغة «لاحظت شي 👀» عند تكرار نفس الخطأ
+  patternTitle?: string; patternBody?: string;   // صيغة «لاحظت شي» عند تكرار نفس الخطأ
 }
 export interface RuleCoach {
   /** نوع الخطأ (مفتاح من tips) من السؤال وإجابة المتعلّم */

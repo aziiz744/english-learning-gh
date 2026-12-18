@@ -134,7 +134,7 @@ export async function scheduleDailyReminder(hour = 19, minute = 0) {
     await LocalNotifications.schedule({
       notifications: [{
         id: 1,
-        title: 'مسار الإنجليزية 📚',
+        title: 'Owlio',
         body: 'حان وقت درسك اليومي! واصل سلسلتك ولا تكسرها 🔥',
         schedule: { on: { hour, minute }, repeats: true },
       }],

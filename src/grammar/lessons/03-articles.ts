@@ -30,25 +30,25 @@ export const articles: GrammarLesson = {
   ],
   stages: [
     {
-      id: 1, title: "البداية", icon: "🌱",
+      id: 1, title: "البداية", icon: "sprout",
       subtitle: "a قبل الصوت الساكن، و an قبل المتحرّك",
       subjects: "all", scope: "basic", count: 10, maxMistakes: 2,
       gens: ["artChoose", "artArabic", "artChoose", "artJudge", "artArabic"],
     },
     {
-      id: 2, title: "الصوت والصفة", icon: "👂",
+      id: 2, title: "الصوت والصفة", icon: "ear",
       subtitle: "an hour · a university · an old car",
       subjects: "all", scope: "sound", count: 10, maxMistakes: 2,
       gens: ["artChoose", "artArabic", "artFill", "artJudgeFix", "artChoose", "artFill"],
     },
     {
-      id: 3, title: "اصطد الخطأ", icon: "🎯",
+      id: 3, title: "اصطد الخطأ", icon: "hunt",
       subtitle: "المهن تحتاجها، والجمع ما يأخذها",
       subjects: "all", scope: "all", count: 12, maxMistakes: 2,
       gens: ["artCorrect", "artJudgeFix", "artReorder", "artCorrect", "artFill", "artJudgeFix", "artArabic"],
     },
     {
-      id: 4, title: "اختبار الإتقان", icon: "🏆",
+      id: 4, title: "اختبار الإتقان", icon: "mastered",
       subtitle: "كتابة فقط، ويشمل كل حالات a / an — خطأ واحد مسموح",
       subjects: "all", scope: "all", count: 12, maxMistakes: 1, mastery: true,
       gens: ["artFill", "artTranslate", "artCorrect", "artReorder", "artFill", "artCorrect", "artReorder"],

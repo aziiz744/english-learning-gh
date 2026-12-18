@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Owl } from "@/components/owl";
+import { FeatureIcon } from "@/components/feature-icons";
 import { MAX_HEARTS } from "@/lib/learner-stats";
 
 // ════════════════════════════════════════════════════════════════
@@ -40,11 +41,11 @@ export function ProInvite({ onPro, compact = false }: { onPro: () => void; compa
         background: "linear-gradient(135deg,#FFF7E0,#FDE7B0)", borderStyle: "solid", borderWidth: "1.5px 1.5px 3.5px 1.5px",
         borderColor: "#F5C451 #F5C451 #D9A21E #F5C451" }}>
       <span style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-        background: "linear-gradient(150deg,#FBBF24,#D97706)", boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.15)", fontSize: 22 }}>👑</span>
+        background: "linear-gradient(150deg,#FBBF24,#D97706)", boxShadow: "inset 0 -3px 0 rgba(0,0,0,0.15)" }}><FeatureIcon name="crown" size={36} ink="#B45309" /></span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "#7C4A03" }}>جرّب Owlio Pro</span>
         <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "#92600A", lineHeight: 1.6, marginTop: 1 }}>
-          قلوب لا نهائية ❤️ وبدون إعلانات — تدرّب بلا توقّف
+          قلوب لا نهائية وبدون إعلانات — تدرّب بلا توقّف
         </span>
       </span>
       <span style={{ fontSize: 18, fontWeight: 900, color: "#B7791F" }}>‹</span>
@@ -92,7 +93,7 @@ export function OutOfHearts({ hearts, nextAt, started, onAd, onContinue, onBack,
      <div style={{ margin: "auto 0", width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
       <Owl mood={ready ? "cheer" : "sad"} size={116} bounce />
       <h1 style={{ fontSize: 24, fontWeight: 900, color: "hsl(var(--foreground))", margin: "8px 0 6px" }}>
-        {ready ? "رجعت قلوبك! ❤️" : "نفدت قلوبك"}
+        {ready ? "رجعت قلوبك!" : "نفدت قلوبك"}
       </h1>
       <p style={{ fontSize: 14.5, color: "hsl(var(--muted-foreground))", margin: "0 0 16px", lineHeight: 1.7, maxWidth: 320 }}>
         {ready
@@ -121,10 +122,10 @@ export function OutOfHearts({ hearts, nextAt, started, onAd, onContinue, onBack,
             <motion.button whileTap={{ y: 3 }} onClick={onAd}
               style={{ ...btnPrimary, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239",
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <span>🎬 شاهد إعلاناً واحصل على قلب</span>
+              <span style={{ width: 28, height: 28, borderRadius: 9, background: "rgba(255,255,255,0.2)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><FeatureIcon name="video" size={24} ink="#C81E45" /></span><span>شاهد إعلاناً واحصل على قلب</span>
             </motion.button>
             <div style={{ fontSize: 12, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginTop: -2 }}>
-              مشاهدتك للإعلان تدعمنا 💙
+              مشاهدتك للإعلان تدعمنا — شكراً لك
             </div>
             {onPro && <ProInvite onPro={onPro} />}
           </>
@@ -158,10 +159,10 @@ export function HeartsSheet({ open, hearts, nextAt, onClose, onAd, isPro = false
             <div style={{ width: 40, height: 4, borderRadius: 2, background: "hsl(var(--border))", margin: "0 auto 14px" }} />
             {isPro ? (
               <>
-                <div style={{ fontSize: 19, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 10 }}>قلوبك لا نهائية 👑</div>
+                <div style={{ fontSize: 19, fontWeight: 900, color: "hsl(var(--foreground))", marginBottom: 10 }}>قلوبك لا نهائية</div>
                 <div style={{ display: "flex", justifyContent: "center" }}><ProHeartBadge size={40} /></div>
                 <p style={{ fontSize: 13.5, color: "hsl(var(--muted-foreground))", margin: "14px auto 4px", lineHeight: 1.7, maxWidth: 340 }}>
-                  مع عضوية Pro تتدرّب بلا حدود وبدون إعلانات. شكراً لاشتراكك ودعمك 💛
+                  مع عضوية Pro تتدرّب بلا حدود وبدون إعلانات. شكراً لاشتراكك ودعمك.
                 </p>
               </>
             ) : (
@@ -181,8 +182,9 @@ export function HeartsSheet({ open, hearts, nextAt, onClose, onAd, isPro = false
               )}
               {hearts < MAX_HEARTS ? (
                 <motion.button whileTap={{ y: 3 }} onClick={onAd}
-                  style={{ ...btnPrimary, marginTop: 10, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239" }}>
-                  🎬 شاهد إعلاناً واحصل على قلب
+                  style={{ ...btnPrimary, marginTop: 10, background: "linear-gradient(135deg,#FF6B7A,#E11D48)", color: "#fff", boxShadow: "0 4px 0 #9F1239",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 9, background: "rgba(255,255,255,0.2)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><FeatureIcon name="video" size={24} ink="#C81E45" /></span>شاهد إعلاناً واحصل على قلب
                 </motion.button>
               ) : (
                 <div style={{ fontSize: 14, fontWeight: 800, color: "#16a34a", marginTop: 6 }}>قلوبك ممتلئة ✓</div>

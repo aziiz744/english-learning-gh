@@ -116,12 +116,12 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
     ({ id: `tip-${kind}`, kind: "tip", mood: "think", title, body, examples });
   switch (kind) {
     case "plural":
-      return mk(pattern ? "لاحظت شي 👀" : "انتبه للجمع",
+      return mk(pattern ? "لاحظت شي" : "انتبه للجمع",
         pattern ? "اخترت is مع فاعل جمع أكثر من مرة. أي فاعل يدلّ على أكثر من شخص أو شيء يأخذ are."
                 : "الفاعل في السؤال اللي فات كان جمعاً — والجمع دائماً يأخذ are.",
         [{ text: "They → are" }, { text: "We → are" }, { text: "The students → are" }]);
     case "singular":
-      return mk(pattern ? "لاحظت شي 👀" : "الفاعل كان مفرداً",
+      return mk(pattern ? "لاحظت شي" : "الفاعل كان مفرداً",
         pattern ? "اخترت are أو am مع فاعل مفرد أكثر من مرة. الشخص الواحد أو الشيء الواحد — he، she، أحمد، القطة — يأخذ is."
                 : "إذا كان الفاعل شخصاً واحداً أو شيئاً واحداً — he، she، أحمد، القطة — نستخدم is.",
         [{ text: "He → is" }, { text: "Sara → is" }, { text: "The cat → is" }]);
@@ -130,7 +130,7 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
         "You تأخذ are دائماً — حتى لو كنت تكلّم شخصاً واحداً.",
         [{ text: "You are kind.", ok: true }, { text: "You is kind.", ok: false }]);
     case "i":
-      return mk("I ما تشارك أحد 😄",
+      return mk("I ما تشارك أحد",
         "I لها فعل خاص فيها وحدها: am — لا is ولا are.",
         [{ text: "I am ready.", ok: true }, { text: "I is ready.", ok: false }]);
     case "drop":
@@ -147,12 +147,12 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
         [{ text: "They is happy.", ok: false }, { text: "They are happy.", ok: true }]);
     // ── الضمائر ──
     case "p-it":
-      return mk(pattern ? "لاحظت شي 👀" : "الأشياء = It",
+      return mk(pattern ? "لاحظت شي" : "الأشياء = It",
         pattern ? "استخدمت he أو she لشيء أو حيوان أكثر من مرة. بالعربي نقول «هو/هي» للأشياء، لكن بالإنجليزي كلها It."
                 : "بالعربي نقول «الكتاب… هو» و«السيارة… هي»، لكن بالإنجليزي أي شيء أو حيوان مفرد ضميره It.",
         [{ text: "The car… It is new.", ok: true }, { text: "The car… She is new.", ok: false }]);
     case "p-they":
-      return mk(pattern ? "لاحظت شي 👀" : "جمع الأشياء = They",
+      return mk(pattern ? "لاحظت شي" : "جمع الأشياء = They",
         "بالعربي نقول «الحقائب… هي ثقيلة»، لكن بالإنجليزي أي جمع — ناس أو أشياء — ضميره They.",
         [{ text: "The bags… They are heavy.", ok: true }, { text: "The bags… It is heavy.", ok: false }]);
     case "p-plural":
@@ -160,7 +160,7 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
         "إذا كان الكلام عن أكثر من شخص (ولست منهم) نستخدم They — والفعل معها are.",
         [{ text: "My friends → They" }, { text: "The girls → They" }, { text: "The students → They" }]);
     case "p-gender":
-      return mk(pattern ? "لاحظت شي 👀" : "ذكر ولا أنثى؟",
+      return mk(pattern ? "لاحظت شي" : "ذكر ولا أنثى؟",
         "He للذكر (أحمد، أبي، أخي)، وShe للأنثى (سارة، أمي، أختي). أما It فللأشياء والحيوانات فقط.",
         [{ text: "Sara → She" }, { text: "My father → He" }, { text: "The book → It" }]);
     case "p-we":
@@ -184,18 +184,18 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
         "اسأل نفسك عن الضمير: هل يناسب الكلام عنه؟ ولاحظ أيضاً إن الاسم ما يتكرّر مع ضميره.",
         [{ text: "The cups… They are clean.", ok: true }, { text: "Sara she is kind.", ok: false }]);
     case "p-general":
-      return { id: "tip-p-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
+      return { id: "tip-p-general", kind: "tip", mood: "think", title: "خذ نفَس",
         body: "حدّد أولاً: إنسان؟ شيء؟ واحد ولا أكثر؟",
         examples: [{ text: "Ahmed → He" }, { text: "Sara → She" }, { text: "The book → It" }, { text: "The bags → They" }] };
     default:
-      return { id: "tip-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
+      return { id: "tip-general", kind: "tip", mood: "think", title: "خذ نفَس",
         body: "اقرأ الفاعل أولاً — هو اللي يحدّد الفعل:",
         examples: [{ text: "I → am" }, { text: "he / she / it → is" }, { text: "you / we / they → are" }] };
   }
 }
 
 const heartsMsg = (left: number): CoachMsg => left <= 1
-  ? { id: "hearts-1", kind: "hearts", mood: "sad", title: "آخر قلب! ❤️", body: "ركّز في السؤال الجاي — تقدر تسويها 💪", hearts: left }
+  ? { id: "hearts-1", kind: "hearts", mood: "sad", title: "آخر قلب!", body: "ركّز في السؤال الجاي — تقدر تسويها.", hearts: left }
   : { id: "hearts-2", kind: "hearts", mood: "think", title: "انتبه لقلوبك", body: "باقي لك قلبين. خذ وقتك وراجع الجملة قبل ما تضغط «تحقّق».", hearts: left };
 
 export function startLowHeartsMsg(left: number): CoachMsg {
@@ -205,8 +205,8 @@ export function startLowHeartsMsg(left: number): CoachMsg {
 }
 
 const praiseMsg = (streak: number): CoachMsg => streak >= 8
-  ? { id: "praise-8", kind: "praise", mood: "cheer", title: "ثمانية ورا بعض! 🌟", body: "مستوى ممتاز — كمّل كذا.", autoHide: true }
-  : { id: "praise-5", kind: "praise", mood: "clap", title: "خمس صح ورا بعض! 🔥", body: "أنت ماشي صح.", autoHide: true };
+  ? { id: "praise-8", kind: "praise", mood: "cheer", title: "ثمانية ورا بعض!", body: "مستوى ممتاز — كمّل كذا.", autoHide: true }
+  : { id: "praise-5", kind: "praise", mood: "clap", title: "خمس صح ورا بعض!", body: "أنت ماشي صح.", autoHide: true };
 
 // ── قرار الظهور ──────────────────────────────────────────────────
 export interface CoachState {

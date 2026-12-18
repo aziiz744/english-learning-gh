@@ -10,7 +10,10 @@ import type { CSSProperties, ReactElement } from "react";
 
 export type FeatureName =
   | "review" | "memory" | "mastered" | "done" | "target" | "sprout" | "tip" | "tour" | "quiz"
-  | "hello" | "path" | "start" | "heart" | "streak" | "progress" | "more" | "ready" | "words" | "level";
+  | "hello" | "path" | "start" | "heart" | "streak" | "progress" | "more" | "ready" | "words" | "level"
+  | "things" | "ear" | "hunt" | "book" | "warn" | "practice" | "crown" | "users" | "pencil" | "pin" | "flag"
+  | "trash" | "cloud" | "video" | "home" | "mail" | "speaker" | "sun" | "moon" | "male" | "female" | "star"
+  | "online" | "check" | "cross" | "lock";
 
 const FONT = "'Outfit', 'Nunito', system-ui, sans-serif";
 
@@ -194,6 +197,185 @@ export function FeatureIcon({ name, size = 40, ink = "#0E8A96", style }: { name:
           <path d="M32 25l-16 4" stroke={c} strokeWidth="2" strokeLinecap="round" opacity="0.25" />
           <path d="M54 27v14" stroke={gold} strokeWidth="3" strokeLinecap="round" />
           <circle cx="54" cy="44" r="4" fill={gold} stroke="#fff" strokeWidth="1.6" />
+        </>);
+      // الأشياء والناس: بيت وصندوق
+      case "things":
+        return (<>
+          <rect x="34" y="30" width="24" height="24" rx="5" fill={soft} />
+          <path d="M34 38h24M46 30v8" stroke={c} strokeWidth="2" opacity="0.25" />
+          {lift(f => <path d="M8 30L24 16l16 14v24H8Z" fill={f} />)}
+          <rect x="19" y="40" width="10" height="14" rx="2.5" fill={c} opacity="0.75" />
+          <circle cx="24" cy="29" r="3" fill={gold} />
+        </>);
+      // الصوت: أذن وموجات
+      case "ear":
+        return (<>
+          <path d="M46 20a10 10 0 0 1 0 18M51 14a17 17 0 0 1 0 30" fill="none" stroke={gold} strokeWidth="3.5" strokeLinecap="round" />
+          {lift(f => <path d="M28 8c-10 0-17 7.5-17 17 0 6 3 9 5 12 2.5 3.5 1 6 3 10 2 3.5 5.5 5 9 5 6 0 9-4 9-8 0-5 6-7 6-19C43 15 36 8 28 8Z" fill={f} />)}
+          <path d="M22 26a6.5 6.5 0 0 1 13 0c0 4-3.5 5-4.5 8" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+        </>);
+      // اصطد الخطأ: عدسة مكبّرة عليها ×
+      case "hunt":
+        return (<>
+          <path d="M40 40l14 14" stroke={soft} strokeWidth="8" strokeLinecap="round" />
+          {lift(f => <circle cx="27" cy="27" r="18" fill={f} />)}
+          <circle cx="27" cy="27" r="12" fill="none" stroke={c} strokeWidth="2.5" opacity="0.2" />
+          <path d="M21 21l12 12M33 21L21 33" stroke="#EF4444" strokeWidth="4" strokeLinecap="round" />
+          <path d="M44 44l10 10" stroke={gold} strokeWidth="6" strokeLinecap="round" />
+        </>);
+      // الشرح: كتاب مغلق بعلامة
+      case "book":
+        return (<>
+          <rect x="18" y="8" width="34" height="46" rx="6" fill={soft} transform="rotate(6 35 31)" />
+          {lift(f => <path d="M12 12a6 6 0 0 1 6-6h30v46H18a6 6 0 0 0-6 6Z" fill={f} />)}
+          <path d="M12 58a6 6 0 0 1 6-6h30v6Z" fill={soft} />
+          <rect x="20" y="16" width="20" height="3.5" rx="1.75" fill={c} opacity="0.7" />
+          <rect x="20" y="24" width="14" height="3.5" rx="1.75" fill={c} opacity="0.4" />
+          <path d="M38 6v16l4-3 4 3V6Z" fill={gold} />
+        </>);
+      // تنبيه: مثلث بعلامة تعجّب
+      case "warn":
+        return (<>
+          {lift(f => <path d="M28.5 9a4 4 0 0 1 7 0l22 39a4 4 0 0 1-3.5 6H10a4 4 0 0 1-3.5-6Z" fill={f} />)}
+          <rect x="29.5" y="22" width="5" height="17" rx="2.5" fill={c} />
+          <circle cx="32" cy="45.5" r="3" fill={c} />
+        </>);
+      // تدريب: دمبل
+      case "practice":
+        return (<>
+          <rect x="22" y="28" width="20" height="8" rx="3" fill={soft} />
+          {lift(f => <rect x="10" y="16" width="12" height="32" rx="5" fill={f} />)}
+          {lift(f => <rect x="42" y="16" width="12" height="32" rx="5" fill={f} />)}
+          <rect x="4" y="24" width="7" height="16" rx="3" fill={gold} />
+          <rect x="53" y="24" width="7" height="16" rx="3" fill={gold} />
+        </>);
+      // Pro: تاج
+      case "crown":
+        return (<>
+          {lift(f => <path d="M8 22l12 10 12-16 12 16 12-10-5 26H13Z" fill={f} />)}
+          <rect x="13" y="50" width="38" height="6" rx="3" fill={gold} />
+          <circle cx="8" cy="20" r="4" fill={gold} /><circle cx="32" cy="13" r="4.5" fill={gold} /><circle cx="56" cy="20" r="4" fill={gold} />
+          <circle cx="32" cy="38" r="4" fill={c} opacity="0.6" />
+        </>);
+      // المستخدمون
+      case "users":
+        return (<>
+          <circle cx="45" cy="20" r="8" fill={soft} />
+          <path d="M31 46c0-9 6-14 14-14s14 5 14 14Z" fill={soft} />
+          {lift(f => <circle cx="24" cy="22" r="10" fill={f} />)}
+          {lift(f => <path d="M6 54c0-12 8-18 18-18s18 6 18 18Z" fill={f} />)}
+        </>);
+      // كتابة: قلم
+      case "pencil":
+        return (<>
+          <rect x="8" y="50" width="36" height="5" rx="2.5" fill={soft} />
+          {lift(f => <path d="M42 8l14 14-26 26H16V34Z" fill={f} />)}
+          <path d="M16 48V38l10 10Z" fill={c} opacity="0.6" />
+          <path d="M38 12l14 14" stroke={gold} strokeWidth="5" />
+        </>);
+      // الموقع: دبّوس
+      case "pin":
+        return (<>
+          <ellipse cx="32" cy="54" rx="14" ry="4.5" fill={soft} />
+          {lift(f => <path d="M32 6a17 17 0 0 0-17 17c0 13 17 30 17 30s17-17 17-30A17 17 0 0 0 32 6Z" fill={f} />)}
+          <circle cx="32" cy="23" r="7" fill={gold} />
+        </>);
+      // خط النهاية: علم
+      case "flag":
+        return (<>
+          <path d="M14 6v52" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+          {lift(f => <path d="M17 9h34l-7 11 7 11H17Z" fill={f} />)}
+          <path d="M24 9h7v7h-7ZM38 9h7v7h-7ZM31 16h7v8h-7ZM24 24h7v7h-7ZM38 24h6l1.5 4-1.5 3h-6Z" fill={c} opacity="0.7" />
+        </>);
+      // حذف: سلّة
+      case "trash":
+        return (<>
+          <rect x="10" y="12" width="44" height="7" rx="3.5" fill={soft} />
+          <rect x="25" y="6" width="14" height="7" rx="3" fill={soft} />
+          {lift(f => <path d="M14 22h36l-3 32a4 4 0 0 1-4 4H21a4 4 0 0 1-4-4Z" fill={f} />)}
+          <path d="M26 30v20M38 30v20" stroke={c} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+        </>);
+      // حفظ في الحساب: سحابة بعلامة صح
+      case "cloud":
+        return (<>
+          {lift(f => <path d="M19 48a12 12 0 0 1-1.5-23.9A15 15 0 0 1 46 22a11 11 0 0 1 1 26Z" fill={f} />)}
+          <path d="M24 35l6 6 11-12" fill="none" stroke={c} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="52" cy="12" r="4" fill={gold} />
+        </>);
+      // إعلان: شاشة بزر تشغيل
+      case "video":
+        return (<>
+          <path d="M24 56h16M32 48v8" stroke={soft} strokeWidth="5" strokeLinecap="round" />
+          {lift(f => <rect x="6" y="10" width="52" height="38" rx="9" fill={f} />)}
+          <path d="M27 21l13 8-13 8Z" fill={c} />
+          <circle cx="50" cy="18" r="3.5" fill="#EF4444" />
+        </>);
+      // الرئيسية: بيت
+      case "home":
+        return (<>
+          {lift(f => <path d="M8 30L32 9l24 21v22a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5Z" fill={f} />)}
+          <rect x="25" y="38" width="14" height="19" rx="3" fill={c} opacity="0.75" />
+          <rect x="42" y="12" width="7" height="12" rx="2" fill={gold} />
+        </>);
+      // البريد: ظرف
+      case "mail":
+        return (<>
+          {lift(f => <rect x="6" y="14" width="52" height="36" rx="8" fill={f} />)}
+          <path d="M9 18l23 18 23-18" fill="none" stroke={c} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+          <circle cx="52" cy="14" r="6" fill={gold} stroke="#fff" strokeWidth="2" />
+        </>);
+      // الاستماع: سمّاعة وموجات
+      case "speaker":
+        return (<>
+          <path d="M44 24a10 10 0 0 1 0 16M50 18a18 18 0 0 1 0 28" fill="none" stroke={soft} strokeWidth="4.5" strokeLinecap="round" />
+          {lift(f => <path d="M10 25h9l13-11v36L19 39h-9a3 3 0 0 1-3-3V28a3 3 0 0 1 3-3Z" fill={f} />)}
+        </>);
+      // صباح: شمس
+      case "sun":
+        return (<>
+          <path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M12 52l6-6" stroke={gold} strokeWidth="4" strokeLinecap="round" />
+          {lift(f => <circle cx="32" cy="32" r="14" fill={f} />)}
+        </>);
+      // مساء: هلال ونجمة
+      case "moon":
+        return (<>
+          <path d="M50 10l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8Z" fill={gold} />
+          {lift(f => <path d="M38 8a24 24 0 1 0 18 34A20 20 0 0 1 38 8Z" fill={f} />)}
+        </>);
+      // ذكر / أنثى: صورة رمزية
+      case "male":
+      case "female":
+        return (<>
+          {lift(f => <circle cx="32" cy="24" r="13" fill={f} />)}
+          {lift(f => <path d="M10 58c0-13 10-20 22-20s22 7 22 20Z" fill={f} />)}
+          {name === "male"
+            ? <path d="M19 21c2-9 9-12 13-12s11 3 13 12c-4-3-9-4-13-4s-9 1-13 4Z" fill={c} opacity="0.75" />
+            : <path d="M18 30c-2-14 5-21 14-21s16 7 14 21c-1-6-4-11-6-12-3 3-9 4-16 3-3 2-5 5-6 9Z" fill={c} opacity="0.75" />}
+        </>);
+      // نجمة
+      case "star":
+        return (<>{lift(f => <path d="M32 6l7.6 15.5 17 2.5-12.3 12 2.9 17L32 45l-15.2 8 2.9-17-12.3-12 17-2.5Z" fill={f} />)}
+          <circle cx="32" cy="32" r="5" fill={gold} /></>);
+      // متّصل الآن: نقطة نابضة
+      case "online":
+        return (<>
+          <circle cx="32" cy="32" r="24" fill={soft} opacity="0.6" />
+          <circle cx="32" cy="32" r="17" fill={soft} />
+          {lift(f => <circle cx="32" cy="32" r="10" fill={f} />)}
+          <circle cx="32" cy="32" r="5" fill="#22C55E" />
+        </>);
+      // صح / خطأ (للجداول)
+      case "check":
+        return (<>{lift(f => <circle cx="32" cy="32" r="22" fill={f} />)}
+          <path d="M22 32.5l7 7 13-14" fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></>);
+      case "cross":
+        return (<>{lift(f => <circle cx="32" cy="32" r="22" fill={f} />)}
+          <path d="M24 24l16 16M40 24L24 40" stroke={c} strokeWidth="5" strokeLinecap="round" /></>);
+      case "lock":
+        return (<>
+          <path d="M21 28v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#fff" strokeWidth="6" />
+          {lift(f => <rect x="12" y="27" width="40" height="30" rx="8" fill={f} />)}
+          <circle cx="32" cy="40" r="4.5" fill={c} /><rect x="30" y="42" width="4" height="8" rx="2" fill={c} />
         </>);
       // جاهز: صاروخ
       case "ready":

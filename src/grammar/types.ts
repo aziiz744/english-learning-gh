@@ -57,7 +57,7 @@ export interface GrammarStage {
   id: number;              // 1..4
   title: string;           // اسم المرحلة
   subtitle: string;        // ماذا تتعلّم فيها
-  icon: string;            // رمز المرحلة
+  icon: import("@/components/feature-icons").FeatureName;   // أيقونة المرحلة (رسمة خاصة)
   gens: GenName[];         // أنواع التمارين (تتكرّر بالتناوب)
   // نطاق الفاعلين: الضمائر الستة / الناس فقط / كل المفردات بلا مركّبات / الكل
   subjects: "pronouns" | "people" | "singles" | "all";
