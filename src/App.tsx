@@ -6,7 +6,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LoginModal } from "@/components/login-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
-import { WelcomeModal } from "@/components/welcome-modal";
 import { Layout } from "@/components/layout";
 import { SplashScreen } from "@/components/splash-screen";
 import { prefetch } from "@/lib/page-fx";
@@ -149,7 +148,6 @@ function App() {
             </Layout>
           </WouterRouter>
           <LoginModal />
-          <WelcomeModal />
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

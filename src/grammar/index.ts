@@ -41,8 +41,8 @@ export function buildReviewLesson(progress: ProgressLike): GrammarLesson | undef
   const parts = learned.map(l => {
     const passed = (l.stages ?? []).filter(st => (progress[l.id]?.[st.id]?.stars ?? 0) >= 1);
     const gens = Array.from(new Set(passed.flatMap(st => st.gens)));
-    const scope = passed[passed.length - 1]?.subjects ?? "all";
-    return { bank: l.bank ?? toBeBank, gens, scope };
+    const last = passed[passed.length - 1];
+    return { bank: l.bank ?? toBeBank, gens, scope: last?.subjects ?? "all", kitScope: last?.scope };
   });
   const total = learned.length === 1 ? 10 : learned.length === 2 ? 12 : 15;
   const regenerate = () => generateMixedReview(parts, total);

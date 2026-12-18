@@ -1,5 +1,6 @@
 import type { GrammarLesson } from "../types";
 import { articlesBank } from "../banks/articles-bank";
+import "../rules/articles";   // يسجّل مولّدات القاعدة ونصائح البومة في القالب
 
 // ════════════════════════════════════════════════════════════════
 //  الدرس 3: أداة النكرة a / an
@@ -31,25 +32,25 @@ export const articles: GrammarLesson = {
     {
       id: 1, title: "البداية", icon: "🌱",
       subtitle: "a قبل الصوت الساكن، و an قبل المتحرّك",
-      subjects: "pronouns", count: 10, maxMistakes: 2,
+      subjects: "all", scope: "basic", count: 10, maxMistakes: 2,
       gens: ["artChoose", "artArabic", "artChoose", "artJudge", "artArabic"],
     },
     {
       id: 2, title: "الصوت والصفة", icon: "👂",
       subtitle: "an hour · a university · an old car",
-      subjects: "singles", count: 10, maxMistakes: 2,
+      subjects: "all", scope: "sound", count: 10, maxMistakes: 2,
       gens: ["artChoose", "artArabic", "artFill", "artJudgeFix", "artChoose", "artFill"],
     },
     {
       id: 3, title: "اصطد الخطأ", icon: "🎯",
       subtitle: "المهن تحتاجها، والجمع ما يأخذها",
-      subjects: "all", count: 12, maxMistakes: 2,
+      subjects: "all", scope: "all", count: 12, maxMistakes: 2,
       gens: ["artCorrect", "artJudgeFix", "artReorder", "artCorrect", "artFill", "artJudgeFix", "artArabic"],
     },
     {
       id: 4, title: "اختبار الإتقان", icon: "🏆",
       subtitle: "كتابة فقط، ويشمل كل حالات a / an — خطأ واحد مسموح",
-      subjects: "all", count: 12, maxMistakes: 1, mastery: true,
+      subjects: "all", scope: "all", count: 12, maxMistakes: 1, mastery: true,
       gens: ["artFill", "artTranslate", "artCorrect", "artReorder", "artFill", "artCorrect", "artReorder"],
     },
   ],

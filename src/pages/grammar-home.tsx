@@ -92,7 +92,7 @@ export default function GrammarHome() {
           </div>
           {active && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <motion.button data-zoom whileTap={{ y: 2 }} onClick={resume}
+              <motion.button data-zoom data-tour="start" whileTap={{ y: 2 }} onClick={resume}
                 style={{
                   background: "#fff", color: "#0b6f7a", border: "none", borderRadius: 14,
                   padding: "10px 16px", fontWeight: 900, fontSize: 14.5, cursor: "pointer",
@@ -174,6 +174,7 @@ export default function GrammarHome() {
               <motion.div
                 role="button"
                 data-zoom={unlocked && lesson ? "" : undefined}
+                data-tour={i === 0 ? "rule-card" : undefined}
                 whileTap={{ y: 3 }}
                 onClick={() => {
                   if (!unlocked) return onLocked(i);

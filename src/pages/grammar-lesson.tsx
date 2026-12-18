@@ -144,10 +144,17 @@ const xpFor = (streakAfter: number) => (streakAfter >= 3 ? 15 : 10);
 export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
-  const { progress } = useGrammarProgress();
+  const { progress, loaded: progressLoaded } = useGrammarProgress();
   // «اختبر كل ما تعلّمته»: درس افتراضي يُبنى مرة واحدة عند الفتح من القواعد التي تعلّمها
-  const [reviewLesson] = useState(() =>
-    id === REVIEW_ALL_ID ? buildReviewLesson(progress) : id?.startsWith("level-") ? buildLevelTest(progress, id) : undefined);
+  const isVirtual = id === REVIEW_ALL_ID || !!id?.startsWith("level-");
+  const buildVirtual = (p: typeof progress) =>
+    id === REVIEW_ALL_ID ? buildReviewLesson(p) : id?.startsWith("level-") ? buildLevelTest(p, id) : undefined;
+  const [reviewLesson, setReviewLesson] = useState(() => buildVirtual(progress));
+  // فتح الرابط مباشرة (أو تحديث الصفحة) قبل وصول تقدّم الحساب: نبنيه لحظة وصوله
+  useEffect(() => {
+    if (isVirtual && !reviewLesson) { const v = buildVirtual(progress); if (v) setReviewLesson(v); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress]);
   const lesson = reviewLesson ?? (id ? getLesson(id) : undefined);
 
   // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
@@ -237,9 +244,22 @@ export default function GrammarLessonPage() {
   }, []);
 
   if (!lesson) {
+    // التقدّم ما زال يُحمَّل من الحساب: مؤشّر تحميل بدل «غير موجود»
+    if (isVirtual && !progressLoaded) {
+      return (
+        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: 32, height: 32, borderRadius: "50%", border: "3px solid hsl(var(--muted))", borderTopColor: BRAND, animation: "spin 0.8s linear infinite" }} />
+          <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
+        </div>
+      );
+    }
     return (
       <div style={{ textAlign: "center", padding: 40 }}>
-        <p style={{ color: "hsl(var(--muted-foreground))" }}>الدرس غير موجود</p>
+        <p style={{ color: "hsl(var(--muted-foreground))" }}>
+          {id === REVIEW_ALL_ID ? "أكمل المرحلة الأولى من أي قاعدة أولاً — بعدها تقدر تختبر كل ما تعلّمته"
+            : id?.startsWith("level-") ? "اختبار المستوى غير متاح لك الآن — تابع تقدّمك من صفحة «تقدّمي»"
+            : "الدرس غير موجود"}
+        </p>
         <button onClick={() => setLocation("/")} style={{ marginTop: 16, color: "hsl(var(--primary))" }}>
           رجوع
         </button>

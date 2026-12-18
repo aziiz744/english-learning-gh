@@ -10,7 +10,7 @@ import type { GrammarExercise, GrammarStage, GenName } from "./types";
 
 import { pick, shuffle, makeSentence, full, arabicOf, type GeneratorBank, type SubjectWord } from "./gen-core";
 import { PRONOUN_GENS, pronSkill, pronOf } from "./gen-pronouns";
-import { ARTICLE_GENS } from "./gen-articles";
+import { GEN_REGISTRY } from "./kit/registry";
 export type { Kind, Agree, SubjectWord, AdjWord, NounWord, PlaceWord, GeneratorBank } from "./gen-core";
 
 // سبب اختيار am/is/are بلغة واضحة للعربي
@@ -198,7 +198,7 @@ const MIX: ((b: GeneratorBank) => GrammarExercise | null)[] = [
 ];
 
 export function generateExercises(bank: GeneratorBank, count: number, gens?: GenName[]): GrammarExercise[] {
-  return generateWith(bank, count, gens?.length ? gens.map(g => GENS[g]) : MIX);
+  return generateWith(bank, count, gens?.length ? gens.map(genOf) : MIX);
 }
 
 function generateWith(bank: GeneratorBank, count: number, mix: ((b: GeneratorBank) => GrammarExercise | null)[], remember = true): GrammarExercise[] {
@@ -254,16 +254,14 @@ const GENS = {
   chooseBe: genChooseBe, chooseSubject: genChooseSubject, judge: genJudge, judgeFix: genJudgeFix,
   fill: genFillBe, correct: genCorrect, reorder: genReorder, translate: genTranslate,
   ...PRONOUN_GENS,
-  ...ARTICLE_GENS,
-} as Record<GenName, (b: GeneratorBank) => GrammarExercise | null>;
+} as Record<string, (b: GeneratorBank) => GrammarExercise | null>;
+// المولّد بالاسم: القواعد الأساسية أو المسجّلة بالقالب
+const genOf = (g: GenName) => GENS[g] ?? GEN_REGISTRY[g];
 const PRONOUNS = new Set(["I", "You", "He", "She", "We", "They"]);
 
-function scopeBank(bank: GeneratorBank, scope: GrammarStage["subjects"]): GeneratorBank {
-  // قاعدة a / an: النطاق يحدّد المهارات المسموحة لا الفاعلين
-  if (bank.articles) {
-    const sc = scope === "pronouns" ? "basic" : scope === "singles" || scope === "people" ? "sound" : "all";
-    return { ...bank, articles: { ...bank.articles, scope: sc } };
-  }
+function scopeBank(bank: GeneratorBank, scope: GrammarStage["subjects"], kitScope?: string): GeneratorBank {
+  // القواعد المبنية بالقالب: نطاق المرحلة يحدّد المهارات المسموحة (تفسّره القاعدة نفسها)
+  if (bank.kit) return { ...bank, kit: { ...bank.kit, scope: kitScope ?? "all" } };
   const keep = (f: (s: SubjectWord) => boolean) => ({ ...bank, subjects: bank.subjects.filter(f) });
   switch (scope) {
     case "pronouns": return keep(s => PRONOUNS.has(s.en));
@@ -275,11 +273,11 @@ function scopeBank(bank: GeneratorBank, scope: GrammarStage["subjects"]): Genera
 
 export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: GrammarExercise[] = [], skills: { id: string }[] = []): GrammarExercise[] {
   const count = stage.count ?? 10;
-  if (stage.mastery && skills.length) return generateMastery(scopeBank(bank, stage.subjects), stage, skills.map(s => s.id), count);
+  if (stage.mastery && skills.length) return generateMastery(scopeBank(bank, stage.subjects, stage.scope), stage, skills.map(s => s.id), count);
   // نطاق الفاعلين: الضمائر فقط في البداية، ثم كل شيء
-  const scoped = scopeBank(bank, stage.subjects);
+  const scoped = scopeBank(bank, stage.subjects, stage.scope);
   const core = shuffle(fixed).slice(0, Math.min(stage.fixedCount ?? 0, fixed.length));
-  const mix = stage.gens.map(g => GENS[g]);
+  const mix = stage.gens.map(genOf);
   // نولّد زيادة بسيطة ثم نستبعد ما يطابق التمارين الأساسية — فيبقى العدد كاملاً دائماً
   const gen = generateWith(scoped, count - core.length + 3, mix);
   const answers = new Set(core.map(c => c.answer + (c.sentence ?? "")));
@@ -292,7 +290,7 @@ export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: G
 // • كل مهارة من مهارات القاعدة تظهر مرتين على الأقل — فلا يجتاز من يجهل جزءاً منها
 // • أنواع متنوّعة بحدود (ترجمة ≤ 2، تصحيح وترتيب ≤ 3، كتابة الكلمة ≤ 4) حتى لا يطول ويملّ
 function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: string[], count: number): GrammarExercise[] {
-  const mix = stage.gens.map(g => GENS[g]);
+  const mix = stage.gens.map(genOf);
   const isPron = stage.gens.some(g => g.startsWith("pron"));
   const skillOfSubject = (s: SubjectWord) => isPron
     ? pronSkill({ topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound })
@@ -309,10 +307,10 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
 
   // مرتان لكل مهارة: نولّد من فاعلي المهارة نفسها حتى النادرة منها (مثل I + am)
   for (const sk of skillIds) {
-    const sub: GeneratorBank = bank.articles
-      ? { ...bank, articles: { ...bank.articles, force: sk } }       // a / an: نفرض المهارة على المولّد
+    const sub: GeneratorBank = bank.kit
+      ? { ...bank, kit: { ...bank.kit, force: sk } }       // قواعد القالب: نفرض المهارة على المولّد
       : { ...bank, subjects: bank.subjects.filter(s => skillOfSubject(s) === sk) };
-    if (!bank.articles && !sub.subjects.length) continue;
+    if (!bank.kit && !sub.subjects.length) continue;
     // نخلط المرشّحين (المولّد يرتّبهم بالصعوبة) حتى تظهر الترجمة والتصحيح لا الأسهل فقط
     const cands = shuffle(generateWith(sub, 8, mix, false).filter(e => (e.skill ?? sk) === sk));
     let got = 0; const types: string[] = [];
@@ -325,14 +323,17 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
       if (!chosen.includes(e) && fits(e)) { e.skill = sk; take(e); got++; }
     }
     // تغطية المهارة أهم من حدود الأنواع: إن لم تكفِ، نتجاوز الحد (والترجمة آخر خيار لأنها الأطول)
-    for (const e of [...cands].sort((a, b) => Number(a.type === "translate") - Number(b.type === "translate"))) {
+    const trFull = () => typeCount("translate") >= (caps.translate ?? 2);
+    for (const allowTr of [false, true]) for (const e of cands) {
       if (got >= 2 || chosen.length >= count) break;
+      if (!allowTr && e.type === "translate" && trFull()) continue;
       if (!chosen.includes(e) && fresh(e)) { e.skill = sk; take(e); got++; }
     }
   }
   // الباقي من كل الفاعلين
   const pool = shuffle(generateWith(bank, count * 4, mix, false));
   for (const e of pool) { if (chosen.length >= count) break; if (!chosen.includes(e) && fits(e)) take(e); }
+  for (const e of pool) { if (chosen.length >= count) break; if (!chosen.includes(e) && !(e.type === "translate" && typeCount("translate") >= 2)) take(e); }
   for (const e of pool) { if (chosen.length >= count) break; if (!chosen.includes(e)) take(e); }
   const final = chosen.slice(0, count);
   saveSeen([...loadSeen(), ...final.map(keyOf)]);
@@ -341,13 +342,13 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
 
 // ═════════ الاختبار الشامل ═════════
 // أسئلة من كل قاعدة تعلّمها المتعلّم، مخلوطة معاً (الخلط يدرّبه على تمييز القاعدة المطلوبة)
-export function generateMixedReview(parts: { bank: GeneratorBank; gens: GenName[]; scope: GrammarStage["subjects"] }[], total: number): GrammarExercise[] {
+export function generateMixedReview(parts: { bank: GeneratorBank; gens: GenName[]; scope: GrammarStage["subjects"]; kitScope?: string }[], total: number): GrammarExercise[] {
   if (!parts.length) return [];
   const per = Math.floor(total / parts.length);
   const out: GrammarExercise[] = [];
   parts.forEach((p, i) => {
     const n = i === parts.length - 1 ? total - per * (parts.length - 1) : per;
-    out.push(...generateWith(scopeBank(p.bank, p.scope), n, p.gens.map(g => GENS[g])));
+    out.push(...generateWith(scopeBank(p.bank, p.scope, p.kitScope), n, p.gens.map(genOf)));
   });
   return sortByDifficulty(out);
 }

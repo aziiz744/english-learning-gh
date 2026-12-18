@@ -50,7 +50,7 @@ export interface GrammarExercise {
 export type GenName =
   | "chooseBe" | "chooseSubject" | "judge" | "judgeFix" | "fill" | "correct" | "reorder" | "translate"      // to be
   | "pronContext" | "pronArabic" | "pronJudge" | "pronJudgeFix" | "pronFill" | "pronCorrect" | "pronReorder" | "pronTranslate" // الضمائر
-  | "artChoose" | "artArabic" | "artJudge" | "artJudgeFix" | "artFill" | "artCorrect" | "artReorder" | "artTranslate";   // a / an
+  | `${string}${import("./kit/rule-kit").KitKind}`;   // القواعد المبنية بالقالب: prefix + نوع (artChoose، artFill…)
 export interface GrammarStage {
   id: number;              // 1..4
   title: string;           // اسم المرحلة
@@ -58,13 +58,14 @@ export interface GrammarStage {
   icon: string;            // رمز المرحلة
   gens: GenName[];         // أنواع التمارين (تتكرّر بالتناوب)
   // نطاق الفاعلين: الضمائر الستة / الناس فقط / كل المفردات بلا مركّبات / الكل
-  // (في قاعدة a / an: pronouns = a و an الأساسية · singles = + الصوت والصفة · all = + المهن والجمع)
   subjects: "pronouns" | "people" | "singles" | "all";
   fixedCount?: number;     // كم تمريناً من تمارين الدرس الأساسية يُضاف
   count?: number;          // عدد أسئلة المرحلة (افتراضي 10)
   maxMistakes?: number;    // الأخطاء المسموحة من أول محاولة (افتراضي 2)
   // اختبار الإتقان: كل أسئلته إنتاج (كتابة/ترتيب) ويغطي كل مهارات القاعدة مرتين على الأقل
   mastery?: boolean;
+  // نطاق المرحلة للقواعد المبنية بالقالب (مثل a / an: basic → sound → all) — تفسّره القاعدة نفسها
+  scope?: string;
 }
 
 // ════════════════════════════════════════════════════════════════

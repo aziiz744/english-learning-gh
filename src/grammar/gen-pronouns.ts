@@ -114,6 +114,8 @@ function twoSentences(bank: GeneratorBank, subj: SubjectWord): [Sentence, Senten
     for (let i = 0; i < 10; i++) {
       const b = makeSentence(bank, subj);
       if (!b || b.predEn === a.predEn) continue;
+      // مهنتان لنفس الشخص تتناقضان («خالد مزارع. هو طيّار.») — نكتفي بمهنة واحدة
+      if (a.vocab && b.vocab && bank.nouns.some(n => n.en === a.vocab!.en) && bank.nouns.some(n => n.en === b.vocab!.en)) continue;
       if (isPlace(bank, a.predEn) && isPlace(bank, b.predEn) && !PLACE_PAIRS.has(`${a.predEn}>${b.predEn}`)) continue;
       return [a, b];
     }

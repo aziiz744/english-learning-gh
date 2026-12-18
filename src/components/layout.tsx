@@ -12,6 +12,7 @@ import { Mascot } from "@/components/mascot";
 import { useState, useEffect, useCallback, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { fxForNavigation, playEnter, installZoomCapture } from "@/lib/page-fx";
 import { hapticLight } from "@/lib/native";
+import { OnboardingTour, startTour } from "@/components/onboarding-tour";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { useLearner, gainHearts } from "@/lib/learner-stats";
@@ -113,6 +114,7 @@ function SidebarContent({ location, stats, user, authLoading, login, logout, onN
             const Icon = item.icon;
             return (
               <Link key={item.name} href={item.href} onClick={onNavClick}
+                data-tour={item.href === "/" ? "nav-rules" : item.href === "/dashboard" ? "nav-progress" : undefined}
                 className={cn(
                   isActive ? "bg-primary text-primary-foreground shadow-md" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
                   "group flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 gap-3"
@@ -185,6 +187,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
   user: AuthUser; stats: UserStats | undefined;
   login: () => void; logout: () => void;
 }) {
+  const [, navTo] = useLocation();
   const moreItems = [
     { name: "القراءة",    href: "/reading",       icon: BookMarked },
     { name: "عضوية Pro",  href: "/pro",           icon: Sparkles },
@@ -257,6 +260,15 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
                   </motion.div>
                 );
               })}
+            </div>
+
+            {/* إعادة الجولة التعريفية */}
+            <div className="px-4 mt-1.5">
+              <button onClick={() => { onClose(); if (location !== "/") navTo("/"); startTour(); }}
+                className="flex items-center gap-3 w-full px-4 py-3 rounded-2xl hover:bg-muted/60 transition-all">
+                <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 bg-muted/70" style={{ fontSize: 18 }}>🦉</div>
+                <span className="font-bold text-sm text-foreground">جولة تعريفية بالتطبيق</span>
+              </button>
             </div>
 
             {/* Auth buttons */}
@@ -371,7 +383,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {/* الإحصائيات المصغّرة (سلسلة الأيام · النقاط · القلوب) — بيانات حقيقية */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, direction: "ltr" }}>
             {/* القلوب — تفتح نافذة الاستعادة */}
-            <button onClick={() => setHeartsOpen(true)} aria-label={learner.isPro ? "قلوب لا نهائية" : `القلوب ${learner.hearts}`}
+            <button data-tour="hearts" onClick={() => setHeartsOpen(true)} aria-label={learner.isPro ? "قلوب لا نهائية" : `القلوب ${learner.hearts}`}
               style={{ display: "flex", alignItems: "center", gap: 3, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
               {learner.isPro ? <ProHeartBadge size={17} /> : (
                 <>
@@ -381,12 +393,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </button>
             {/* النقاط */}
-            <div style={{ display: "flex", alignItems: "center", gap: 3 }} aria-label="النقاط">
+            <div data-tour="xp" style={{ display: "flex", alignItems: "center", gap: 3 }} aria-label="النقاط">
               <svg width="15" height="15" viewBox="0 0 24 24"><path d="M13.6 1.8 4.4 13.4c-.4.5 0 1.2.6 1.2h5.6l-1.3 7.1c-.1.7.8 1.1 1.2.5l9.2-11.6c.4-.5 0-1.2-.6-1.2h-5.6l1.3-7.1c.1-.7-.8-1.1-1.2-.5Z" fill="#F59E0B" /></svg>
               <span style={{ color: "#D97706", fontWeight: 900, fontSize: 13.5 }}>{xpLabel}</span>
             </div>
             {/* سلسلة الأيام */}
-            <div style={{ display: "flex", alignItems: "center", gap: 2 }} aria-label="سلسلة الأيام">
+            <div data-tour="streak" style={{ display: "flex", alignItems: "center", gap: 2 }} aria-label="سلسلة الأيام">
               <svg width="16" height="16" viewBox="0 0 24 24" style={{ opacity: learner.streak > 0 ? 1 : 0.4 }}>
                 <path d="M12 2 C12 6 8 8 8 13 C8 16 10 19 12 19 C14 19 16 16 16 13 C16 11 15 10 15 10 C15 13 13 14 13 12 C13 9 12 6 12 2 Z" fill="#f97316"/>
                 <path d="M12 19 C10.5 19 9.5 17 9.5 15 C9.5 17 11 18 12 18 C13 18 14.5 17 14.5 15 C14.5 17 13.5 19 12 19 Z" fill="#fbbf24"/>
@@ -526,13 +538,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             if (isMore) {
               return (
-                <button key="more" data-nopress onClick={() => { hapticLight(); setMoreOpen(true); }} style={wrapStyle}>
+                <button key="more" data-nopress data-tour="nav-more" onClick={() => { hapticLight(); setMoreOpen(true); }} style={wrapStyle}>
                   {content}
                 </button>
               );
             }
             return (
-              <Link key={item.href} href={item.href} data-nopress style={wrapStyle} onClick={() => { if (!isActive) hapticLight(); }}>
+              <Link key={item.href} href={item.href} data-nopress data-tour={item.href === "/" ? "nav-rules" : "nav-progress"} style={wrapStyle} onClick={() => { if (!isActive) hapticLight(); }}>
                 {content}
               </Link>
             );
@@ -540,6 +552,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
       )}
+
+      {/* جولة تعريفية للمتعلّم الجديد (تتوقّف في الشاشات الغامرة وأثناء فتح «المزيد») */}
+      <OnboardingTour location={location} paused={isImmersive || moreOpen} />
 
       {/* More Sheet */}
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)}

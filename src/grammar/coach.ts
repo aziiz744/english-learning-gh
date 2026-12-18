@@ -1,4 +1,5 @@
 import type { GrammarExercise } from "./types";
+import { COACH_REGISTRY, KIND_TOPIC } from "./kit/registry";
 
 // ════════════════════════════════════════════════════════════════
 //  مدرّب Owlio — نصائح البومة أثناء التدريب
@@ -21,7 +22,7 @@ export type MistakeKind =
   | "plural" | "singular" | "you" | "i" | "drop" | "order" | "judge" | "general"             // to be
   | "p-it" | "p-they" | "p-plural" | "p-gender" | "p-we" | "p-you"                          // الضمائر
   | "p-double" | "p-drop" | "p-judge" | "p-general"
-  | "a-an" | "a-a" | "a-sound" | "a-adj" | "a-drop" | "a-plural" | "a-judge" | "a-general";   // a / an
+  | (string & {});   // أنواع القواعد المبنية بالقالب (تسجّلها كل قاعدة في kit/registry)
 
 export interface CoachMsg {
   id: string;                       // لمنع التكرار في الجولة
@@ -75,28 +76,11 @@ function classifyPronoun(ex: GrammarExercise, userAnswer: string): MistakeKind {
   return "p-general";
 }
 
-/** خطأ في قاعدة a / an: المهارة + ما كتبه المتعلّم فعلاً */
-function classifyArticle(ex: GrammarExercise, userAnswer: string): MistakeKind {
-  const m = ex.meta!;
-  if (ex.options?.length === 2 && ex.options[0].startsWith("صحيحة")) return "a-judge";
-  if (m.plural) return "a-plural";
-  const u = userAnswer.trim().toLowerCase();
-  const typedSentence = ex.type === "correct" || ex.type === "translate" || ex.type === "reorder";
-  // كتب الجملة بلا a / an (نقل حرفي من العربي) أو اختار «بدون a/an»
-  if ((typedSentence && u && !/\b(a|an)\b/.test(u)) || u.startsWith("بدون")) return "a-drop";
-  if (ex.type === "reorder") return "order";
-  // «صحيحة ✓» على جملة حُذفت منها الأداة
-  if (u.startsWith("صحيحة") && m.err === "drop") return "a-drop";
-  // الأداة الأخرى: السبب حسب نوع الكلمة (الصوت المخادع / الصفة / القاعدة الأساسية)
-  if (ex.skill === "sound") return "a-sound";
-  if (ex.skill === "adj") return "a-adj";
-  return m.art === "an" ? "a-an" : m.art === "a" ? "a-a" : "a-general";
-}
-
 /** يحدّد نوع الخطأ من السؤال وإجابة المتعلّم */
 export function classifyMistake(ex: GrammarExercise, userAnswer: string): MistakeKind {
   if (ex.meta?.topic === "pronouns") return classifyPronoun(ex, userAnswer);
-  if (ex.meta?.topic === "articles") return classifyArticle(ex, userAnswer);
+  const kitCoach = ex.meta?.topic ? COACH_REGISTRY[ex.meta.topic] : undefined;
+  if (kitCoach) return kitCoach.classify(ex, userAnswer);
   if (ex.type === "reorder") return "order";
   // «اكتشف الخطأ وصحّحه»: نعرف المهارة من السؤال نفسه
   if (ex.options && ex.options.length > 2 && ex.options[0].startsWith("صحيحة") && ex.skill) {
@@ -122,6 +106,12 @@ export function classifyMistake(ex: GrammarExercise, userAnswer: string): Mistak
 
 // ── نصوص النصائح ────────────────────────────────────────────────
 function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
+  // نصيحة مسجّلة مع قاعدة مبنية بالقالب
+  const topic = KIND_TOPIC[kind];
+  const reg = topic ? COACH_REGISTRY[topic]?.tips[kind] : undefined;
+  if (reg) return { id: `tip-${kind}`, kind: "tip", mood: "think",
+    title: pattern && reg.patternTitle ? reg.patternTitle : reg.title,
+    body: pattern && reg.patternBody ? reg.patternBody : reg.body, examples: reg.examples };
   const mk = (title: string, body: string, examples: CoachMsg["examples"]): CoachMsg =>
     ({ id: `tip-${kind}`, kind: "tip", mood: "think", title, body, examples });
   switch (kind) {
@@ -193,40 +183,6 @@ function tipFor(kind: MistakeKind, pattern: boolean): CoachMsg {
       return mk("اقرأها بتمهّل",
         "اسأل نفسك عن الضمير: هل يناسب الكلام عنه؟ ولاحظ أيضاً إن الاسم ما يتكرّر مع ضميره.",
         [{ text: "The cups… They are clean.", ok: true }, { text: "Sara she is kind.", ok: false }]);
-    // ── a / an ──
-    case "a-an":
-      return mk(pattern ? "لاحظت شي 👀" : "صوت متحرّك = an",
-        pattern ? "استخدمت a قبل كلمة تبدأ بصوت متحرّك أكثر من مرة. قبل a, e, i, o, u نقول an — عشان النطق يكون سلس."
-                : "إذا الكلمة اللي بعدها تبدأ بصوت متحرّك (a, e, i, o, u) نقول an.",
-        [{ text: "an apple", ok: true }, { text: "an engineer", ok: true }, { text: "a egg", ok: false }]);
-    case "a-a":
-      return mk(pattern ? "لاحظت شي 👀" : "صوت ساكن = a",
-        "an فقط قبل الصوت المتحرّك. باقي الكلمات — وهي الأغلب — تأخذ a.",
-        [{ text: "a car", ok: true }, { text: "a doctor", ok: true }, { text: "an book", ok: false }]);
-    case "a-sound":
-      return mk("اسمعها، لا تقرأها 👂",
-        "العبرة بأول صوت تنطقه، مو بأول حرف تكتبه: hour تُنطق «آوَر» فنقول an، وuniversity تُنطق «يونِي…» فنقول a.",
-        [{ text: "an hour", ok: true }, { text: "an honest man", ok: true }, { text: "a university", ok: true }, { text: "a useful book", ok: true }]);
-    case "a-adj":
-      return mk("الأداة تتبع الكلمة اللي بعدها",
-        "a / an تتحدّد بالكلمة اللي بعدها مباشرة — ولو كانت صفة، فالصفة هي اللي تحدّد.",
-        [{ text: "a car → an old car" }, { text: "an apple → a red apple" }]);
-    case "a-drop":
-      return mk(pattern ? "لاحظت شي 👀" : "لا تنسَ a / an",
-        "بالعربي نقول «أبي مهندس» بلا أداة، لكن بالإنجليزي أي مفرد — خصوصاً المهن — لازم قبله a أو an.",
-        [{ text: "My father is engineer.", ok: false }, { text: "My father is an engineer.", ok: true }]);
-    case "a-plural":
-      return mk("الجمع بدون a / an",
-        "a و an معناها «واحد» — فما تجي أبداً مع الجمع.",
-        [{ text: "They are a doctors.", ok: false }, { text: "They are doctors.", ok: true }]);
-    case "a-judge":
-      return mk("اقرأها بتمهّل",
-        "ركّز على ثلاث أسئلة: مفرد ولا جمع؟ إذا مفرد: موجودة a / an؟ وهل تناسب أول صوت في الكلمة اللي بعدها؟",
-        [{ text: "This is an egg.", ok: true }, { text: "She is doctor.", ok: false }]);
-    case "a-general":
-      return { id: "tip-a-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
-        body: "اسأل نفسك: مفرد ولا جمع؟ وإذا مفرد: أول صوت في الكلمة اللي بعد الأداة متحرّك ولا ساكن؟",
-        examples: [{ text: "a book" }, { text: "an apple" }, { text: "an hour" }, { text: "books (بدون)" }] };
     case "p-general":
       return { id: "tip-p-general", kind: "tip", mood: "think", title: "خذ نفَس 😊",
         body: "حدّد أولاً: إنسان؟ شيء؟ واحد ولا أكثر؟",
@@ -281,7 +237,8 @@ export function decide(s: CoachState, nextIdx: number, streak: number, wasCorrec
     const [a, b] = st.recentWrong.slice(-2);
     // النصيحة عن نوع الخطأ الأحدث، وبصيغة "لاحظت إنك…" إن تكرّر النوع نفسه
     const cand = tipFor(b, a === b);
-    const fallback = tipFor(b.startsWith("p-") ? "p-general" : b.startsWith("a-") ? "a-general" : "general", false);
+    const kitTopic = KIND_TOPIC[b];
+    const fallback = tipFor(b.startsWith("p-") ? "p-general" : kitTopic ? COACH_REGISTRY[kitTopic].general : "general", false);
     const pick = !st.shown.includes(cand.id) ? cand : !st.shown.includes(fallback.id) ? fallback : null;
     if (pick && gapOk) tip = pick;
   }

@@ -1,0 +1,202 @@
+import type { GrammarExercise } from "../types";
+import type { GeneratorBank } from "../gen-core";
+import { shuffle } from "../gen-core";
+
+// ════════════════════════════════════════════════════════════════
+//  قالب القواعد (Rule Kit) — كل قاعدة جديدة = بيانات + «كيف أبني جملة» فقط
+//
+//  القاعدة تعرّف دالة build تُرجع «جملة قابلة للتمرين» (KitItem):
+//   • الجملة الصحيحة مع «خانة» يتغيّر فيها شيء واحد (a/an، الضمير، is/are…)
+//   • الترجمة العربية، المهارة، سبب الإجابة، والخطأ الواقعي الذي يقع فيه العربي
+//  والقالب يصنع منها تلقائياً ٨ أنواع تمارين بنفس الجودة في كل القواعد:
+//   Choose (اختر) · Arabic (اختر الترجمة) · Judge (صحيحة/خاطئة) · JudgeFix (اكتشف وصحّح)
+//   Fill (اكتب) · Correct (صحّح الجملة) · Reorder (رتّب) · Translate (ترجم)
+//  ونصائح البومة تُسجَّل مع القاعدة نفسها (coach) — فلا نعدّل ملفات عامة.
+//
+//  خطوات إضافة قاعدة جديدة:
+//   1) banks/<rule>-bank.ts  — الكلمات (مع التذكير/التأنيث والجمع)
+//   2) rules/<rule>.ts       — defineRule({ prefix, topic, build, texts, coach })
+//   3) lessons/NN-<rule>.ts  — الشرح + المراحل (gens بأسماء prefix+Kind) + المهارات
+//   4) grammar/index.ts      — إضافتها لـ GRAMMAR_LESSONS
+// ════════════════════════════════════════════════════════════════
+
+export type KitKind = "Choose" | "Arabic" | "Judge" | "JudgeFix" | "Fill" | "Correct" | "Reorder" | "Translate";
+export const KIT_KINDS: KitKind[] = ["Choose", "Arabic", "Judge", "JudgeFix", "Fill", "Correct", "Reorder", "Translate"];
+
+/** سياق التوليد: نطاق المرحلة، ومهارة مفروضة (اختبار الإتقان) */
+export interface KitCtx { scope?: string; force?: string }
+/** قيود يطلبها نوع التمرين من المولّد */
+export interface KitNeeds {
+  slot?: boolean;          // لازم يكون في الخانة شيء يُكتب/يُختار (لا «بدون»)
+  forTranslate?: boolean;  // الجملة ستُترجم (تجنّب ما له أكثر من ترجمة صحيحة)
+  forReorder?: boolean;
+}
+
+/** خطأ واقعي في الجملة: ما الذي ظهر في الخانة ونوعه */
+export interface KitWrong { token: string | null; err: string }
+
+export interface KitItem {
+  /** الجملة كاملة مع ما في الخانة (null = الخانة فارغة/محذوفة) */
+  render: (token: string | null) => string;
+  /** الجملة بفراغ مكان الخانة: "This is ___ apple." */
+  blank: string;
+  token: string | null;               // الصحيح في الخانة
+  ar: string;                          // الترجمة العربية (جملة كاملة)
+  skill: string;
+  why: string;                         // لماذا الصحيح صحيح
+  key: string;                         // مفتاح الجملة الأساسية (منع التكرار في الجولة)
+  vocab?: { en: string; ar: string };
+  meta?: GrammarExercise["meta"];
+  choices: string[];                   // خيارات «اختر» (تشمل الصحيح)
+  /** نسخة خاطئة واقعية — بالنوع الذي يقع فيه العربي فعلاً */
+  wrong: () => KitWrong;
+  /** سبب مختصر إن اختار/كتب هذا الخطأ (مختلف عن why حتى لا يتكرّر الكلام) */
+  wrongWhy: (w: KitWrong) => string;
+  /** خيارات «اكتشف وصحّح» بعد «صحيحة ✓» (بدون المعروض في الجملة) */
+  fixChoices: (shown: string | null) => string[];
+  /** تسمية الخانة الفارغة في الخيارات: «بدون a/an» */
+  label: (token: string | null) => string;
+  /** شرح «صحّح الجملة» حسب نوع الخطأ (افتراضي: why) */
+  correctWhy?: (w: KitWrong) => string;
+}
+
+export interface RuleTexts {
+  choose: string;                      // "اختر a أو an"
+  fill: string;                        // "اكتب a أو an"
+  arabic?: string;                     // "اختر الترجمة الصحيحة"
+  judge?: string;
+  judgeFix?: string;
+  reorder?: string;
+  translate: (it: KitItem) => string;  // "ترجم للإنجليزية — انتبه لـ a / an"
+  correct: (err: string) => string;    // سؤال التصحيح حسب نوع الخطأ
+}
+
+export interface RuleDef<D> {
+  prefix: string;                      // "art" → artChoose, artFill…
+  topic: NonNullable<NonNullable<GrammarExercise["meta"]>["topic"]>;
+  data: (bank: GeneratorBank) => (D & KitCtx) | undefined;
+  build: (data: D & KitCtx, needs: KitNeeds) => KitItem | null;
+  texts: RuleTexts;
+  difficulty?: Partial<Record<KitKind, number>>;
+  reorderMin?: number;                 // أقل عدد كلمات للترتيب (افتراضي 4)
+}
+
+export type KitGen = (b: GeneratorBank) => GrammarExercise | null;
+const OK = "صحيحة ✓", NO = "خاطئة ✗";
+const DIFF: Record<KitKind, number> = { Choose: 1, Arabic: 2, Judge: 2, JudgeFix: 3, Fill: 3, Correct: 4, Reorder: 3, Translate: 5 };
+
+/** يصنع أنواع التمارين الثمانية لقاعدة واحدة */
+export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
+  const d = (k: KitKind) => def.difficulty?.[k] ?? DIFF[k];
+  const item = (bank: GeneratorBank, needs: KitNeeds = {}): KitItem | null => {
+    const data = def.data(bank); if (!data) return null;
+    for (let t = 0; t < 8; t++) {
+      const it = def.build(data, needs);
+      if (it && (!needs.slot || it.token !== null)) return it;
+    }
+    return null;
+  };
+  const base = (it: KitItem, err?: string) => ({
+    vocab: it.vocab, skill: it.skill, coreKeys: [it.key],
+    meta: { ...(it.meta ?? {}), topic: def.topic, ...(err ? { err: err as never } : {}) },
+  });
+  const correctSentence = (it: KitItem) => it.render(it.token);
+
+  const gens: Record<KitKind, KitGen> = {
+    Choose: bank => {
+      const it = item(bank, { slot: true }); if (!it || it.token === null) return null;
+      const other = it.choices.find(c => c !== it.token);
+      return {
+        type: "choose", difficulty: d("Choose"), question: def.texts.choose,
+        sentence: it.blank, arabic: it.ar, options: it.choices, answer: it.token,
+        explanation: it.why,
+        commonMistake: other !== undefined ? { wrong: other, why: it.wrongWhy({ token: other, err: "wrong" }) } : undefined,
+        ...base(it),
+      };
+    },
+    Arabic: bank => {
+      const it = item(bank); if (!it) return null;
+      const right = correctSentence(it);
+      const pool = shuffle([...it.choices, null].filter(c => c !== it.token)).slice(0, 2);
+      const wrongs = pool.map(t => it.render(t)).filter(s => s !== right);
+      if (wrongs.length < 2) return null;
+      const dropped = pool.includes(null) ? it.render(null) : null;
+      return {
+        type: "choose", difficulty: d("Arabic"), question: def.texts.arabic ?? "اختر الترجمة الصحيحة",
+        arabic: it.ar, options: shuffle([right, ...wrongs]), answer: right,
+        explanation: it.why,
+        commonMistake: dropped && it.token !== null ? { wrong: dropped, why: it.wrongWhy({ token: null, err: "drop" }) } : undefined,
+        ...base(it),
+      };
+    },
+    Judge: bank => {
+      const it = item(bank); if (!it) return null;
+      const right = correctSentence(it);
+      const q = def.texts.judge ?? "هل هذه الجملة صحيحة؟";
+      if (Math.random() < 0.45) {
+        return { type: "choose", difficulty: d("Judge"), question: q, sentence: right, arabic: it.ar,
+          options: [OK, NO], answer: OK, explanation: `صحيحة: ${it.why}`, ...base(it) };
+      }
+      const w = it.wrong();
+      return { type: "choose", difficulty: d("Judge"), question: q, sentence: it.render(w.token), arabic: it.ar,
+        options: [OK, NO], answer: NO, explanation: `خاطئة — الصحيح: ${right} ${it.why}`, ...base(it, w.err) };
+    },
+    JudgeFix: bank => {
+      const it = item(bank); if (!it) return null;
+      const isRight = Math.random() < 0.38;
+      const w = isRight ? null : it.wrong();
+      const shown = isRight ? it.token : w!.token;
+      let fixes = it.fixChoices(shown);
+      if (!isRight && !fixes.includes(it.label(it.token))) fixes = [it.label(it.token), ...fixes].slice(0, 2);
+      return {
+        type: "choose", difficulty: d("JudgeFix"),
+        question: def.texts.judgeFix ?? "هل الجملة صحيحة؟ إذا فيها خطأ اختر التصحيح",
+        sentence: it.render(shown), arabic: it.ar,
+        options: [OK, ...fixes], answer: isRight ? OK : it.label(it.token),
+        explanation: isRight ? `صحيحة: ${it.why}` : `فيها خطأ — الصحيح: ${correctSentence(it)} ${it.why}`,
+        ...base(it, w?.err),
+      };
+    },
+    Fill: bank => {
+      const it = item(bank, { slot: true }); if (!it || it.token === null) return null;
+      const other = it.choices.find(c => c !== it.token);
+      return {
+        type: "fill", difficulty: d("Fill"), question: def.texts.fill,
+        sentence: it.blank, arabic: it.ar, answer: it.token, explanation: it.why,
+        commonMistake: other !== undefined ? { wrong: other, why: it.wrongWhy({ token: other, err: "wrong" }) } : undefined,
+        ...base(it),
+      };
+    },
+    Correct: bank => {
+      const it = item(bank); if (!it) return null;
+      const w = it.wrong();
+      const wrongS = it.render(w.token);
+      if (wrongS === correctSentence(it)) return null;
+      return {
+        type: "correct", difficulty: d("Correct"), question: def.texts.correct(w.err),
+        sentence: wrongS, arabic: it.ar, answer: correctSentence(it),
+        explanation: it.correctWhy?.(w) ?? it.why,
+        commonMistake: { wrong: wrongS, why: it.wrongWhy(w) },
+        ...base(it, w.err),
+      };
+    },
+    Reorder: bank => {
+      const it = item(bank, { slot: true, forReorder: true }); if (!it) return null;
+      const answer = correctSentence(it);
+      const words = answer.replace(/\.$/, "").split(" ");
+      if (words.length < (def.reorderMin ?? 4)) return null;
+      return {
+        type: "reorder", difficulty: d("Reorder"), question: def.texts.reorder ?? "رتّب الكلمات لتكوين جملة صحيحة",
+        arabic: it.ar, words, answer, explanation: it.why, ...base(it),
+      };
+    },
+    Translate: bank => {
+      const it = item(bank, { forTranslate: true }); if (!it) return null;
+      return {
+        type: "translate", difficulty: d("Translate"), question: def.texts.translate(it),
+        arabic: it.ar, answer: correctSentence(it), explanation: it.why, ...base(it),
+      };
+    },
+  };
+  return Object.fromEntries(KIT_KINDS.map(k => [`${def.prefix}${k}`, gens[k]]));
+}

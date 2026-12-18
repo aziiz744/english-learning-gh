@@ -21,6 +21,7 @@ const keyFor = (uid: string | null) => (uid ? `owlio.gp.${uid}` : KEY_GUEST);
 let userId: string | null = null;
 let state: Progress = read(KEY_GUEST);
 let syncing = false;
+let loaded = false;   // اكتمل أول تحميل (من الجهاز أو الحساب)
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach(l => l());
 
@@ -74,6 +75,7 @@ async function sync() {
   if (!uid) {
     userId = null;
     state = read(KEY_GUEST);
+    loaded = true;
     emit();
     return;
   }
@@ -107,6 +109,7 @@ async function sync() {
     console.warn("[grammar-progress] تعذّر التحميل من الحساب — نعمل بالنسخة المحلية:", (e as Error)?.message);
   } finally {
     syncing = false;
+    loaded = true;
     emit();
   }
 }
@@ -130,7 +133,7 @@ export function useGrammarProgress() {
     listeners.add(l);
     return () => { listeners.delete(l); };
   }, []);
-  return { progress: state, signedIn: !!userId, syncing };
+  return { progress: state, signedIn: !!userId, syncing, loaded };
 }
 
 /** يسجّل نتيجة مرحلة ويحفظها (محلياً فوراً + في الحساب). يعيد هل اجتازها ونجومها. */

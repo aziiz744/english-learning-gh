@@ -172,5 +172,5 @@ export const ARTICLE_DATA: ArticleData = {
   ],
 };
 
-/** بنك القاعدة بصيغة المولّد العامة — بيانات a/an في الحقل articles */
-export const articlesBank: GeneratorBank = { subjects: [], adjectives: [], nouns: [], places: [], articles: ARTICLE_DATA };
+/** بنك القاعدة بصيغة المولّد العامة — بيانات a/an في الحقل kit (قالب القواعد) */
+export const articlesBank: GeneratorBank = { subjects: [], adjectives: [], nouns: [], places: [], kit: { data: ARTICLE_DATA } };
