@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import {
   Route, Trophy, Flame, Zap,
   Shield, LogIn, LogOut, User, X,
-  Sparkles, BookMarked, MoreHorizontal, ChevronRight, Activity, Lock, Library,
+  Sparkles, BookMarked, MoreHorizontal, ChevronRight, Lock, Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type UserStats } from "@/lib/api-hooks";
@@ -129,16 +129,6 @@ function SidebarContent({ location, stats, user, authLoading, login, logout, onN
               لوحة الإدارة
             </Link>
           )}
-          {user?.isAdmin && (
-            <Link href="/admin-stats" onClick={onNavClick}
-              className={cn(
-                location.startsWith("/admin-stats") ? "bg-blue-500/20 text-blue-400" : "text-sidebar-foreground hover:bg-blue-500/10 hover:text-blue-400",
-                "group flex items-center px-4 py-3 text-sm font-semibold rounded-xl transition-all duration-200 gap-3"
-              )}>
-              <Activity className="h-5 w-5 shrink-0" />
-              إحصائيات الموقع
-            </Link>
-          )}
         </nav>
 
         {/* XP */}
@@ -199,7 +189,6 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
     { name: "سياسة الخصوصية", href: "/privacy",   icon: Lock },
   ];
   if (user?.isAdmin) moreItems.push({ name: "لوحة الإدارة", href: "/admin", icon: Shield });
-  if (user?.isAdmin) moreItems.push({ name: "إحصائيات الموقع", href: "/admin-stats", icon: Activity });
 
   return (
     <AnimatePresence>
