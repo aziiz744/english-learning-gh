@@ -361,7 +361,9 @@ export function ReviewIntro({ lesson, mistakes, onStart }: {
           {/* نصيحة */}
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.26 }}
             style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.7, direction: "rtl", textAlign: "center", padding: "0 6px" }}>
-            💡 انظر إلى الفاعل أولاً — هو الذي يحدّد am أو is أو are.
+            💡 {lesson.isReviewAll || !lesson.explanation.tip
+              ? "اقرأ السؤال بتمهّل وتذكّر القاعدة قبل ما تجاوب."
+              : lesson.explanation.tip}
           </motion.div>
         </div>
       </div>

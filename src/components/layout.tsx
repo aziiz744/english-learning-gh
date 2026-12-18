@@ -550,7 +550,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* جولة تعريفية للمتعلّم الجديد (تتوقّف في الشاشات الغامرة وأثناء فتح «المزيد») */}
-      <OnboardingTour location={location} paused={isImmersive || moreOpen} />
+      <OnboardingTour location={location} paused={isImmersive || moreOpen} navigate={navigate} />
 
       {/* More Sheet */}
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)}

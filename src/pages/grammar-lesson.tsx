@@ -13,10 +13,14 @@ import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle, nextLessonReady, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
 import { buildLevelTest, CEFR_LEVELS } from "@/grammar/levels";
+import { buildSmartReview, buildPlacement, placementOutcome, SMART_REVIEW_ID, PLACEMENT_ID } from "@/grammar/special";
+import { GRAMMAR_LESSONS } from "@/grammar";
+import { recordMistake, applyReview, markPlacementDone, type ReviewSummary } from "@/lib/smart-review";
+import { SmartReviewIntro, SmartReviewResult, PlacementIntro, PlacementResult } from "@/pages/grammar-special-screens";
 import { PASS_PCT, starsFor, stageOutcome as outcomeOf } from "@/grammar/types";
 import { useGrammarProgress, recordStageResult, lessonCompleted } from "@/lib/grammar-progress";
 import { StageHub, StageResult, ReviewIntro } from "@/pages/grammar-stage-screens";
-import { useLearner, loseHeart, gainHearts, currentHearts, recordRun } from "@/lib/learner-stats";
+import { useLearner, loseHeart, gainHearts, currentHearts, recordRun, MAX_HEARTS } from "@/lib/learner-stats";
 import { OutOfHearts } from "@/components/hearts-ui";
 import { useRewardedAd } from "@/components/rewarded-ad";
 import { CoachBubble } from "@/components/coach-bubble";
@@ -145,16 +149,21 @@ export default function GrammarLessonPage() {
   const { id } = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { progress, loaded: progressLoaded } = useGrammarProgress();
-  // «اختبر كل ما تعلّمته»: درس افتراضي يُبنى مرة واحدة عند الفتح من القواعد التي تعلّمها
-  const isVirtual = id === REVIEW_ALL_ID || !!id?.startsWith("level-");
+  const learner = useLearner();
+  // دروس افتراضية تُبنى مرة واحدة عند الفتح من حالة المتعلّم:
+  // «اختبر كل ما تعلّمته» · اختبار المستوى · المراجعة الذكية · تحديد المستوى
+  const isVirtual = id === REVIEW_ALL_ID || id === SMART_REVIEW_ID || id === PLACEMENT_ID || !!id?.startsWith("level-");
   const buildVirtual = (p: typeof progress) =>
-    id === REVIEW_ALL_ID ? buildReviewLesson(p) : id?.startsWith("level-") ? buildLevelTest(p, id) : undefined;
+    id === REVIEW_ALL_ID ? buildReviewLesson(p)
+      : id === SMART_REVIEW_ID ? buildSmartReview(learner.data)
+      : id === PLACEMENT_ID ? buildPlacement()
+      : id?.startsWith("level-") ? buildLevelTest(p, id) : undefined;
   const [reviewLesson, setReviewLesson] = useState(() => buildVirtual(progress));
   // فتح الرابط مباشرة (أو تحديث الصفحة) قبل وصول تقدّم الحساب: نبنيه لحظة وصوله
   useEffect(() => {
     if (isVirtual && !reviewLesson) { const v = buildVirtual(progress); if (v) setReviewLesson(v); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress]);
+  }, [progress, learner.data]);
   const lesson = reviewLesson ?? (id ? getLesson(id) : undefined);
 
   // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
@@ -187,12 +196,13 @@ export default function GrammarLessonPage() {
   const [reviewMode, setReviewMode] = useState(false);
   const [reviewQueue, setReviewQueue] = useState<GrammarExercise[]>([]);
   const [levelPassed, setLevelPassed] = useState<boolean | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);          // نتيجة المراجعة الذكية
+  const [placementResult, setPlacementResult] = useState<ReturnType<typeof placementOutcome> | null>(null);
   const [stageOutcome, setStageOutcome] = useState<{ pct: number; passed: boolean; stars: number; lessonJustCompleted: boolean } | null>(null);
   const [idx, setIdx] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [learnedWords, setLearnedWords] = useState<{ en: string; ar: string }[]>([]);
   // القلوب مشتركة على مستوى التطبيق (5) — مربوطة بالشريط العلوي وبحساب المستخدم
-  const learner = useLearner();
   const hearts = learner.hearts;
   const { showAd, adElement } = useRewardedAd();
   // نفاد القلوب: أين نكمل بعد الحصول على قلب (-1 = لم تبدأ الجولة بعد)
@@ -215,7 +225,9 @@ export default function GrammarLessonPage() {
   // نغمة النهاية لحظة ظهور شاشة النتيجة: فوز (70%+) أو تشجيع
   useEffect(() => {
     if (phase !== "done" || !lesson) return;
-    const tot = (practiceExercises ?? lesson.exercises).length || 1;
+    const runList = practiceExercises ?? lesson.exercises;
+    // تحديد المستوى قد يتوقّف مبكراً: المُجاب فعلاً = حتى السؤال الحالي
+    const tot = (lesson.placement ? idx + 1 : runList.length) || 1;
     const pct = Math.round((correctCount / tot) * 100);
     const st = stageId !== null ? lesson.stages?.find(x => x.id === stageId) : undefined;
     const oc = st ? outcomeOf(st, correctCount, tot) : null;
@@ -227,6 +239,24 @@ export default function GrammarLessonPage() {
       const lastStage = stageId === (lesson.stages?.length ?? 0);
       setStageOutcome({ pct, passed: oc.passed, stars: oc.stars, lessonJustCompleted: oc.passed && lastStage && !wasDone });
       recordStageResult(lesson.id, stageId, pct, xp, tot, { passed: oc.passed, stars: oc.stars });
+    }
+    // المراجعة الذكية: النقطة «ثبتت» إن أجاب كل أسئلتها صحيحاً من أول محاولة
+    if (lesson.smartReview) {
+      const results: Record<string, boolean> = {};
+      for (const it of lesson.smartReview.items) results[it.key] = !missed.some(m => m.srsKey === it.key);
+      setReviewSummary(applyReview(results));
+    }
+    // تحديد المستوى: القواعد المعروفة تُعتبر مجتازة (نجمة واحدة)، ويبدأ من أول قاعدة لا يتقنها
+    if (lesson.placement) {
+      const res = placementOutcome(lesson, runList.slice(0, idx + 1), missed);
+      for (const rid of res.known) {
+        const L = GRAMMAR_LESSONS.find(l => l.id === rid);
+        for (const s of L?.stages ?? []) {
+          if ((progress[rid]?.[s.id]?.stars ?? 0) < 1) recordStageResult(rid, s.id, 100, 0, 0, { passed: true, stars: 1 });
+        }
+      }
+      markPlacementDone();
+      setPlacementResult(res);
     }
     // اختبار المستوى: الترقية تحتاج النسبة المطلوبة (90٪) من أول محاولة
     if (lesson.levelTest) {
@@ -256,7 +286,8 @@ export default function GrammarLessonPage() {
     return (
       <div style={{ textAlign: "center", padding: 40 }}>
         <p style={{ color: "hsl(var(--muted-foreground))" }}>
-          {id === REVIEW_ALL_ID ? "أكمل المرحلة الأولى من أي قاعدة أولاً — بعدها تقدر تختبر كل ما تعلّمته"
+          {id === SMART_REVIEW_ID ? "ما عندك مراجعة اليوم 🎉 — نقاط ضعفك بترجع لك في موعدها"
+            : id === REVIEW_ALL_ID ? "أكمل المرحلة الأولى من أي قاعدة أولاً — بعدها تقدر تختبر كل ما تعلّمته"
             : id?.startsWith("level-") ? "اختبار المستوى غير متاح لك الآن — تابع تقدّمك من صفحة «تقدّمي»"
             : "الدرس غير موجود"}
         </p>
@@ -317,7 +348,7 @@ export default function GrammarLessonPage() {
 
   // لا قلوب = شاشة نفاد القلوب قبل البدء (ثم تبدأ الجولة المطلوبة بعد الإعلان/الانتظار)
   const needHearts = (start: NonNullable<typeof pendingStart>) => {
-    if (currentHearts() > 0) return false;
+    if (lesson.noHearts || currentHearts() > 0) return false;
     setPendingStart(start); setResumeIdx(-1); setPhase("failed");
     return true;
   };
@@ -378,6 +409,10 @@ export default function GrammarLessonPage() {
         onBack={() => setLocation("/")} />
     );
   }
+
+  // ═══════════ بداية المراجعة الذكية / تحديد المستوى ═══════════
+  if (phase === "intro" && lesson.smartReview) return <SmartReviewIntro lesson={lesson} onStart={startLessonRun} onBack={() => setLocation("/")} />;
+  if (phase === "intro" && lesson.placement) return <PlacementIntro lesson={lesson} onStart={startLessonRun} onBack={() => setLocation("/")} />;
 
   // ═══════════ مرحلة الشرح — شاشة واحدة ثابتة بلا تمرير ═══════════
   if (phase === "intro") {
@@ -574,6 +609,21 @@ export default function GrammarLessonPage() {
     );
   }
 
+  if (phase === "done" && lesson.smartReview) {
+    return <SmartReviewResult lesson={lesson} summary={reviewSummary} xp={xp}
+      missedKeys={new Set(missed.map(m => m.srsKey).filter(Boolean) as string[])} onHome={() => setLocation("/")} />;
+  }
+  if (phase === "done" && lesson.placement) {
+    // نحسبها مباشرة (لا ننتظر الحفظ) حتى لا تظهر نتيجة فارغة للحظة
+    const res = placementResult ?? placementOutcome(lesson, activeExercises.slice(0, idx + 1), missed);
+    return <PlacementResult lesson={lesson} known={res.known} start={res.start}
+      onGo={rid => {
+        // نفتح القاعدة التي يبدأ منها مباشرة على مرحلتها الأولى (مع الشرح لأنها أول مرة)
+        if (rid) { try { sessionStorage.setItem("owlio.autostart", `${rid}:1`); } catch { /* ignore */ } setLocation(`/grammar/${rid}`); }
+        else setLocation("/");
+      }} />;
+  }
+
   if (phase === "done") {
     const pct = Math.round((correctCount / total) * 100);
     return (
@@ -681,12 +731,19 @@ export default function GrammarLessonPage() {
       primary={primary}
       isExtra={isExtraPractice}
       hearts={hearts}
-      infiniteHearts={learner.isPro}
+      infiniteHearts={learner.isPro || !!lesson.noHearts}
       streak={streak}
       onBack={backToHub}
       holdFocus={!!coachMsg && !coachMsg.autoHide}
       onWrong={(answer) => {
         if (reviewMode) return;                       // المراجعة لا تُنقص القلوب ولا تُظهر نصائح
+        // نقطة ضعف للمراجعة الذكية (إلا في تحديد المستوى، وأسئلة المراجعة الذكية تُحسب عند النهاية)
+        if (!lesson.placement && !ex.srsKey) {
+          const rid = ex.origin ?? lesson.id;
+          if (GRAMMAR_LESSONS.some(l => l.id === rid)) recordMistake(rid, ex.skill);
+        }
+        if (lesson.placement) return;                 // تحديد المستوى: بلا قلوب ولا نصائح
+        if (lesson.noHearts) { setCoach(c => onMistake(c, classifyMistake(ex, answer), MAX_HEARTS)); return; }
         const left = loseHeart();
         if (left === 0) { setHeartsOut(true); return; }
         setCoach(c => onMistake(c, classifyMistake(ex, answer), left));
@@ -712,6 +769,15 @@ export default function GrammarLessonPage() {
         if (wasCorrect) { setCorrectCount(c => c + 1); setXp(x => x + xpFor(nextStreak)); }
         const allMissed = wasCorrect ? missed : [...missed, ex];
         if (!wasCorrect) setMissed(allMissed);
+        // تحديد المستوى: عند نهاية كتلة القاعدة، إن تجاوز الأخطاء المسموحة نتوقّف — هذه بدايته
+        if (lesson.placement) {
+          const last = idx >= total - 1;
+          const blockEnd = last || activeExercises[idx + 1]?.origin !== ex.origin;
+          const blockWrong = allMissed.filter(m => m.origin === ex.origin).length;
+          if (last || (blockEnd && blockWrong > lesson.placement.maxMistakes)) { setPhase("done"); return; }
+          setIdx(i => i + 1);
+          return;
+        }
         // نفدت القلوب بهذا الخطأ: شاشة النفاد، ونكمل لاحقاً من السؤال التالي
         if (heartsOut) { setResumeIdx(idx + 1); setPhase("failed"); return; }
         if (idx >= total - 1) {

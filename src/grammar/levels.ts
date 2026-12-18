@@ -144,7 +144,7 @@ export function buildLevelTest(p: ProgressLike, lvlId: string): GrammarLesson | 
   const lessons = lvl.rules.map(r => available(r.id)).filter(Boolean) as GrammarLesson[];
   const parts = lessons.map(l => {
     const hard = (l.stages ?? []).filter(s => s.id >= 3);
-    return { bank: l.bank ?? toBeBank, gens: Array.from(new Set(hard.flatMap(s => s.gens))), scope: "all" as const };
+    return { bank: l.bank ?? toBeBank, gens: Array.from(new Set(hard.flatMap(s => s.gens))), scope: "all" as const, origin: l.id };
   });
   const regenerate = (): GrammarExercise[] => generateMixedReview(parts, 20);
   return {

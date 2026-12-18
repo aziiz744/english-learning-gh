@@ -11,6 +11,7 @@ import { useLearner, dayKey, type DayRec } from "@/lib/learner-stats";
 import { levelStatus, CEFR_LEVELS, levelTestId } from "@/grammar/levels";
 import { useGrammarProgress, stagePassed, lessonStars, lessonCompleted } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
+import { dueItems, nextDueDay, whenLabel, SRS_DAYS } from "@/lib/smart-review";
 
 // ════════════════════════════════════════════════════════════════
 // تقدّمي — كل رقم هنا محسوب من بياناتك الفعلية:
@@ -251,6 +252,49 @@ export default function Dashboard() {
               })}
             </div>
           </motion.div>
+
+          {/* ── الذاكرة: المراجعة الذكية ── */}
+          {(Object.keys(data.srs).length > 0 || data.srsMastered > 0) && (() => {
+            const items = Object.values(data.srs);
+            const dueN = dueItems(data).length;
+            const next = nextDueDay(data);
+            // توزيع النقاط على فترات المراجعة (يوم/٣/أسبوع/أسبوعين/شهر)
+            const perBox = SRS_DAYS.map((_, b) => items.filter(it => it.box === b).length);
+            const maxBox = Math.max(1, ...perBox);
+            const labels = ["يوم", "٣ أيام", "أسبوع", "أسبوعين", "شهر"];
+            return (
+              <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.34 }} style={card()}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ fontSize: 15, fontWeight: 900, color: "hsl(var(--foreground))" }}>🔁 ذاكرتك</span>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: "#16a34a" }}>{data.srsMastered > 0 ? `ثبّتت ${data.srsMastered} نهائياً 🏆` : ""}</span>
+                </div>
+                <p style={{ fontSize: 12.5, color: "hsl(var(--muted-foreground))", margin: "0 0 12px", lineHeight: 1.6 }}>
+                  نقاط أخطأت فيها وتتابعها المراجعة الذكية — كل ما نجحت فيها تبعد مراجعتها لين تثبت.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6, alignItems: "end", height: 74, direction: "rtl" }}>
+                  {perBox.map((n, b) => (
+                    <div key={b} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                      <span style={{ fontSize: 12, fontWeight: 900, color: n ? "#6D3FD6" : "hsl(var(--muted-foreground))" }}>{n}</span>
+                      <div style={{ width: "100%", height: Math.max(4, (n / maxBox) * 40), borderRadius: 6,
+                        background: n ? `linear-gradient(180deg, #A78BFA, #7C3AED)` : "hsl(var(--muted))", opacity: 0.35 + 0.65 * ((b + 1) / SRS_DAYS.length) }} />
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6, direction: "rtl", marginTop: 4 }}>
+                  {labels.map(l => <span key={l} style={{ fontSize: 10.5, fontWeight: 700, color: "hsl(var(--muted-foreground))", textAlign: "center" }}>{l}</span>)}
+                </div>
+                {dueN > 0 ? (
+                  <button onClick={() => setLocation("/grammar/smart-review")}
+                    style={{ width: "100%", marginTop: 12, padding: "11px", borderRadius: 14, border: "none", cursor: "pointer",
+                      background: "linear-gradient(135deg, #8B5CF6, #6D3FD6)", color: "#fff", fontWeight: 900, fontSize: 14.5, boxShadow: "0 3px 0 #5530B8" }}>
+                    راجع الآن — {dueN} مستحقّة اليوم ←
+                  </button>
+                ) : next ? (
+                  <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 800, color: "#6D3FD6", textAlign: "center" }}>المراجعة الجاية {whenLabel(next)}</div>
+                ) : null}
+              </motion.div>
+            );
+          })()}
 
           {/* ── الكلمات المكتسبة ── */}
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }} style={card()}>

@@ -9,6 +9,9 @@ import { RuleIcon } from "@/components/rule-icons";
 import { useGrammarProgress, lessonCompleted, currentStage, lessonStars, stagePassed } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
 import { hapticError, hapticLight } from "@/lib/native";
+import { useLearner } from "@/lib/learner-stats";
+import { dueItems, nextDueDay, whenLabel, SESSION_ITEMS } from "@/lib/smart-review";
+import { SMART_REVIEW_ID, PLACEMENT_ID } from "@/grammar/special";
 
 // ════════════════════════════════════════════════════════════════
 // GrammarHome — ترحيب حيّ + مسار القواعد
@@ -42,6 +45,13 @@ export default function GrammarHome() {
   const { progress, signedIn } = useGrammarProgress();
   const [shake, setShake] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const { data: learnerData } = useLearner();
+  // المراجعة الذكية: المستحق اليوم، وإلا موعد أقرب مراجعة
+  const due = dueItems(learnerData);
+  const srsTotal = Object.keys(learnerData.srs).length;
+  const nextDue = nextDueDay(learnerData);
+  // تحديد المستوى: يظهر للمتعلّم الجديد فقط (بلا أي تقدّم) ولم يجرّبه بعد
+  const showPlacement = !learnerData.placementDone && Object.keys(progress).length === 0 && learnerData.answered === 0;
 
   const path: PathItem[] = [
     ...GRAMMAR_LESSONS.map(lesson => ({ kind: "lesson" as const, lesson })),
@@ -117,6 +127,60 @@ export default function GrammarHome() {
           <Owl mood="wave" size={104} bounce />
         </div>
       </motion.div>
+
+      {/* ── المراجعة الذكية ── */}
+      {srsTotal > 0 && (
+        due.length > 0 ? (
+          <motion.button data-zoom whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${SMART_REVIEW_ID}`); }}
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 12, direction: "rtl", textAlign: "right",
+              background: "linear-gradient(135deg, #8B5CF6 0%, #6D3FD6 100%)", borderRadius: 20, padding: "13px 14px", margin: "0 0 12px",
+              cursor: "pointer", border: "none", boxShadow: "0 4px 0 #5530B8, 0 10px 24px rgba(109,63,214,0.28)",
+            }}>
+            <span style={{ width: 42, height: 42, borderRadius: 14, background: "rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 15, fontWeight: 900, color: "#fff" }}>المراجعة الذكية</span>
+              <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,0.88)" }}>
+                {Math.min(due.length, SESSION_ITEMS) === 1 ? "نقطة ضعف وحدة" : `${Math.min(due.length, SESSION_ITEMS)} نقاط ضعف`} حان وقت مراجعتها
+              </span>
+            </span>
+            <span style={{ fontSize: 13.5, fontWeight: 900, color: "#6D3FD6", background: "#fff", borderRadius: 12, padding: "7px 12px", flexShrink: 0 }}>راجع ←</span>
+          </motion.button>
+        ) : (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
+            style={{
+              display: "flex", alignItems: "center", gap: 10, direction: "rtl", margin: "0 0 12px", padding: "10px 14px",
+              background: "hsl(var(--card))", borderRadius: 16, border: "1.5px solid #8B5CF633",
+            }}>
+            <span style={{ fontSize: 18 }}>🔁</span>
+            <span style={{ flex: 1, fontSize: 12.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>
+              <b style={{ color: "#6D3FD6" }}>المراجعة الذكية:</b> {srsTotal === 1 ? "نقطة ضعف وحدة" : `${srsTotal} نقاط ضعف`} تحت المتابعة — المراجعة الجاية {nextDue ? whenLabel(nextDue) : "قريباً"}
+            </span>
+          </motion.div>
+        )
+      )}
+
+      {/* ── تحديد المستوى (للمتعلّم الجديد) ── */}
+      {showPlacement && (
+        <motion.button whileTap={{ y: 2 }} data-zoom onClick={() => { hapticLight(); setLocation(`/grammar/${PLACEMENT_ID}`); }}
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 12, direction: "rtl", textAlign: "right",
+            background: "hsl(var(--card))", borderRadius: 18, padding: "11px 14px", margin: "0 0 12px", cursor: "pointer",
+            borderStyle: "solid", borderWidth: "1.5px 1.5px 3px 1.5px", borderColor: "#F5A52455",
+            boxShadow: "0 4px 14px rgba(15,40,60,0.05)",
+          }}>
+          <span style={{ width: 36, height: 36, borderRadius: 12, background: "#F5A5241f", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 19 }}>🎯</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: "hsl(var(--foreground))" }}>تعرف شي من الإنجليزي؟</span>
+            <span style={{ display: "block", fontSize: 12, color: "hsl(var(--muted-foreground))" }}>حدّد مستواك بدقائق ونتخطّى اللي تعرفه</span>
+          </span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: "#C97A06", flexShrink: 0 }}>ابدأ ←</span>
+        </motion.button>
+      )}
 
       {/* ── حفظ التقدّم في الحساب (للزائر) ── */}
       {!signedIn && (

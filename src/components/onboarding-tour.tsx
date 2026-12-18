@@ -56,7 +56,7 @@ const STEPS: Step[] = [
     body: "حسابك وعضوية Pro (قلوب بلا حدود وبدون إعلانات) — ومن هنا تقدر تعيد هذي الجولة متى ما بغيت." },
   { targets: null, final: true, mood: "cheer",
     title: "جاهز! 🚀",
-    body: "ابدأ أول قاعدة الحين. وتذكّر: الخطأ جزء من التعلّم، والبومة معك تساعدك كل ما احتجت." },
+    body: "ابدأ أول قاعدة الحين — أو إذا عندك خلفية بالإنجليزي، حدّد مستواك ونتخطّى اللي تعرفه. والبومة معك كل ما احتجت." },
 ];
 
 type Rect = { top: number; left: number; width: number; height: number; radius: number };
@@ -79,7 +79,7 @@ const isFixed = (el: HTMLElement) => {
   return false;
 };
 
-export function OnboardingTour({ location, paused }: { location: string; paused: boolean }) {
+export function OnboardingTour({ location, paused, navigate }: { location: string; paused: boolean; navigate: (to: string) => void }) {
   const { progress, loaded } = useGrammarProgress();
   const { data } = useLearner();
   const [step, setStep] = useState<number | null>(null);
@@ -159,6 +159,9 @@ export function OnboardingTour({ location, paused }: { location: string; paused:
 
   const next = () => { hapticLight(); setStep(s => (s === null ? null : s + 1 < STEPS.length ? s + 1 : null)); };
   const startLearning = () => { finish(); window.setTimeout(() => findTarget("start")?.click(), 120); };
+  // المتعلّم الجديد يقدر يحدّد مستواه بدل البدء من الصفر
+  const canPlace = !data.placementDone && Object.keys(progress).length === 0;
+  const startPlacement = () => { finish(); navigate("/grammar/placement"); };
 
   const W = vp.w || window.innerWidth, H = vp.h || window.innerHeight;
   const dim = "rgba(6, 22, 30, 0.74)";
@@ -207,6 +210,12 @@ export function OnboardingTour({ location, paused }: { location: string; paused:
           <button data-nopress onClick={finish}
             style={{ background: "none", border: "none", color: "hsl(var(--muted-foreground))", fontWeight: 700, fontSize: 13, cursor: "pointer", padding: "8px 4px" }}>
             تخطّي
+          </button>
+        )}
+        {cur.final && canPlace && (
+          <button data-nopress onClick={startPlacement}
+            style={{ background: "none", border: "none", color: "hsl(var(--primary))", fontWeight: 800, fontSize: 13, cursor: "pointer", padding: "8px 2px" }}>
+            عندي خلفية 🎯
           </button>
         )}
         {cur.tap ? (

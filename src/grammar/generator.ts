@@ -289,6 +289,26 @@ export function generateStage(bank: GeneratorBank, stage: GrammarStage, fixed: G
 // • أسئلة إنتاج فقط (كتابة/ترتيب) — لا تخمين
 // • كل مهارة من مهارات القاعدة تظهر مرتين على الأقل — فلا يجتاز من يجهل جزءاً منها
 // • أنواع متنوّعة بحدود (ترجمة ≤ 2، تصحيح وترتيب ≤ 3، كتابة الكلمة ≤ 4) حتى لا يطول ويملّ
+/** تمارين لمهارة واحدة بأنواع مختلفة (المراجعة الذكية وتحديد المستوى) — جمل جديدة كل مرة */
+export function generateForSkill(bank: GeneratorBank, gens: GenName[], skill: string, n: number): GrammarExercise[] {
+  const isPron = gens.some(g => g.startsWith("pron"));
+  let sub: GeneratorBank;
+  if (bank.kit) sub = { ...bank, kit: { ...bank.kit, scope: "all", force: skill } };
+  else {
+    const of = (s: SubjectWord) => isPron
+      ? pronSkill({ topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound })
+      : skillToBe(s);
+    const subs = bank.subjects.filter(s => of(s) === skill);
+    sub = { ...bank, subjects: subs.length ? subs : bank.subjects };
+  }
+  const cands = shuffle(generateWith(sub, n * 4, gens.map(genOf), false).filter(e => !e.skill || e.skill === skill));
+  const out: GrammarExercise[] = [];
+  const types = new Set<string>();
+  for (const e of cands) { if (out.length >= n) break; if (!types.has(e.type)) { out.push(e); types.add(e.type); } }
+  for (const e of cands) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
+  return out.map(e => ({ ...e, skill: e.skill ?? skill }));
+}
+
 function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: string[], count: number): GrammarExercise[] {
   const mix = stage.gens.map(genOf);
   const isPron = stage.gens.some(g => g.startsWith("pron"));
@@ -342,13 +362,13 @@ function generateMastery(bank: GeneratorBank, stage: GrammarStage, skillIds: str
 
 // ═════════ الاختبار الشامل ═════════
 // أسئلة من كل قاعدة تعلّمها المتعلّم، مخلوطة معاً (الخلط يدرّبه على تمييز القاعدة المطلوبة)
-export function generateMixedReview(parts: { bank: GeneratorBank; gens: GenName[]; scope: GrammarStage["subjects"]; kitScope?: string }[], total: number): GrammarExercise[] {
+export function generateMixedReview(parts: { bank: GeneratorBank; gens: GenName[]; scope: GrammarStage["subjects"]; kitScope?: string; origin?: string }[], total: number): GrammarExercise[] {
   if (!parts.length) return [];
   const per = Math.floor(total / parts.length);
   const out: GrammarExercise[] = [];
   parts.forEach((p, i) => {
     const n = i === parts.length - 1 ? total - per * (parts.length - 1) : per;
-    out.push(...generateWith(scopeBank(p.bank, p.scope, p.kitScope), n, p.gens.map(genOf)));
+    out.push(...generateWith(scopeBank(p.bank, p.scope, p.kitScope), n, p.gens.map(genOf)).map(e => ({ ...e, origin: p.origin })));
   });
   return sortByDifficulty(out);
 }

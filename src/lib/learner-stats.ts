@@ -35,11 +35,24 @@ export interface LearnerData {
   bestStreak: number;
   hearts: number;
   heartsAt: number;          // بداية مؤقّت استعادة القلوب (0 = ممتلئة)
+  srs: Record<string, SrsItem>;    // المراجعة الذكية: نقاط الضعف وموعد مراجعتها (lib/smart-review.ts)
+  srsMastered: number;       // نقاط ضعف ثبّتها نهائياً (اجتازت كل فترات المراجعة)
+  placementDone: boolean;    // أنهى اختبار تحديد المستوى
+}
+
+/** نقطة ضعف تحت المراجعة: مهارة في قاعدة، وصندوقها في جدول التكرار المتباعد */
+export interface SrsItem {
+  lesson: string;
+  skill: string;
+  box: number;               // 0 = جديدة/أُخطئ فيها للتو … وكل نجاح يرفعها صندوقاً
+  due: string;               // يوم المراجعة القادمة (YYYY-MM-DD محلي)
+  misses: number;            // كم مرة أخطأ فيها
 }
 
 const EMPTY: LearnerData = {
   xp: 0, answered: 0, correct: 0, sessions: 0, words: {}, daily: {}, bestStreak: 0,
   hearts: MAX_HEARTS, heartsAt: 0,
+  srs: {}, srsMastered: 0, placementDone: false,
 };
 
 const KEY_GUEST = "owlio.ls.guest";
@@ -49,7 +62,7 @@ const keyFor = (uid: string | null) => (uid ? `owlio.ls.${uid}` : KEY_GUEST);
 export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-function addDays(key: string, n: number): string {
+export function addDays(key: string, n: number): string {
   const [y, m, d] = key.split("-").map(Number);
   return dayKey(new Date(y, m - 1, d + n));
 }
@@ -91,6 +104,9 @@ function normalize(x: Partial<LearnerData> | null | undefined): LearnerData {
     daily: { ...(x?.daily ?? {}) },
     hearts: typeof x?.hearts === "number" ? Math.max(0, Math.min(MAX_HEARTS, x.hearts)) : MAX_HEARTS,
     heartsAt: typeof x?.heartsAt === "number" ? x.heartsAt : 0,
+    srs: { ...(x?.srs ?? {}) },
+    srsMastered: typeof x?.srsMastered === "number" ? x.srsMastered : 0,
+    placementDone: !!x?.placementDone,
   };
 }
 function read(key: string): LearnerData {
@@ -134,11 +150,18 @@ function addInto(base: LearnerData, extra: LearnerData): LearnerData {
     sessions: base.sessions + extra.sessions,
     words: { ...base.words, ...extra.words },
     daily,
+    // نقاط الضعف: نجمعها، وعند التعارض نأخذ الأضعف (الصندوق الأقل) — الأحوط للتعلّم
+    srs: Object.fromEntries(Object.entries({ ...base.srs, ...extra.srs }).map(([k]) => {
+      const a = base.srs[k], b = extra.srs[k];
+      return [k, !a ? b : !b ? a : a.box <= b.box ? a : b];
+    })),
+    srsMastered: base.srsMastered + extra.srsMastered,
+    placementDone: base.placementDone || extra.placementDone,
   };
   merged.bestStreak = Math.max(base.bestStreak, extra.bestStreak, computeStreak(daily));
   return merged;
 }
-const hasActivity = (d: LearnerData) => d.sessions > 0 || d.answered > 0;
+const hasActivity = (d: LearnerData) => d.sessions > 0 || d.answered > 0 || Object.keys(d.srs).length > 0;
 
 async function sync() {
   let uid: string | null = null;
@@ -233,6 +256,13 @@ export function currentHearts(): number {
   if (isProNow()) return MAX_HEARTS;
   return settleHearts(state).hearts;
 }
+
+/** تعديل بيانات المتعلّم من وحدة أخرى (المراجعة الذكية، تحديد المستوى) — يُحفظ ويُزامَن */
+export function updateLearner(fn: (d: LearnerData) => LearnerData) {
+  commit(fn(settleHearts(state)));
+}
+/** قراءة فورية (خارج React) */
+export const learnerSnapshot = () => state;
 
 /** تسجيل جولة منتهية (اكتملت أو نفدت قلوبها) */
 export function recordRun(run: { xp: number; answered: number; correct: number; words: { en: string; ar: string }[] }) {

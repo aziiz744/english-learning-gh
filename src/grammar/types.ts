@@ -14,6 +14,8 @@ export type ExerciseType =
 
 export interface GrammarExercise {
   type: ExerciseType;
+  origin?: string;         // القاعدة التي جاء منها السؤال (في الدروس المجمّعة: الشامل/المراجعة/تحديد المستوى)
+  srsKey?: string;         // المراجعة الذكية: نقطة الضعف التي يراجعها هذا السؤال
   question: string;        // السؤال/التعليمات بالعربي
   sentence?: string;       // الجملة (بها فراغ ___ أو كاملة)
   arabic?: string;         // الترجمة العربية (للسياق)
@@ -114,5 +116,10 @@ export interface GrammarLesson {
   // الاختبار الشامل (درس افتراضي يُبنى من القواعد التي تعلّمها المتعلّم)
   isReviewAll?: boolean;
   levelTest?: { levelId: string; passPct: number };  // «اختبار المستوى» للترقية
+  // المراجعة الذكية: نقاط الضعف المستحقّة اليوم (key → اسم القاعدة · المهارة)
+  smartReview?: { items: { key: string; rule: string; skill: string; box: number }[] };
+  // تحديد المستوى: كتلة أسئلة لكل قاعدة بالترتيب، ويتوقّف عند أول قاعدة لا يتقنها
+  placement?: { rules: { id: string; title: string; count: number }[]; maxMistakes: number };
+  noHearts?: boolean;       // لا تُنقص القلوب (المراجعة الذكية وتحديد المستوى)
   regenerate?: () => GrammarExercise[];
 }
