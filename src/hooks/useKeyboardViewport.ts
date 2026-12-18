@@ -43,6 +43,14 @@ export function useKeyboardViewport(): KeyboardViewport {
 
   useEffect(() => {
     let raf = 0;
+    // لوحة المفاتيح في iOS تظهر بحركة (~٣٠٠–٥٠٠ ملّي ثانية) وقد تصل آخر قراءة قبل الاستقرار؛
+    // لذلك نعيد القياس بعد انتهاء الحركة حتى لا يبقى ارتفاع/إزاحة قديمة
+    let settle: number[] = [];
+    const updateSettled = () => {
+      update();
+      settle.forEach(t => window.clearTimeout(t));
+      settle = [180, 420, 750].map(d => window.setTimeout(update, d));
+    };
     const update = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
@@ -55,21 +63,22 @@ export function useKeyboardViewport(): KeyboardViewport {
       });
     };
     const vv = window.visualViewport;
-    vv?.addEventListener("resize", update);
     vv?.addEventListener("scroll", update);
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);
-    document.addEventListener("focusin", update);
-    document.addEventListener("focusout", update);
+    document.addEventListener("focusin", updateSettled);
+    document.addEventListener("focusout", updateSettled);
+    vv?.addEventListener("resize", updateSettled);
     update();
     return () => {
       cancelAnimationFrame(raf);
-      vv?.removeEventListener("resize", update);
+      settle.forEach(t => window.clearTimeout(t));
+      vv?.removeEventListener("resize", updateSettled);
+      document.removeEventListener("focusin", updateSettled);
+      document.removeEventListener("focusout", updateSettled);
       vv?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       window.removeEventListener("orientationchange", update);
-      document.removeEventListener("focusin", update);
-      document.removeEventListener("focusout", update);
     };
   }, []);
 

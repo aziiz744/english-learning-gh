@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 // ملاحظة: أسماء الملفات لا تطابق الوضعيات الفعلية — الربط هنا حسب ما تُظهره الصورة
 import waveImg from "@/assets/owl/owl-idle.png";        // يلوّح بجناحه
@@ -56,17 +56,25 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
   injectCss();
   const pose = MOOD_POSE[mood];
   const crop = cropStyle(pose, size);
-  const [tapped, setTapped] = useState(0);
-  const timer = useRef<number>(0);
-
-  useEffect(() => () => window.clearTimeout(timer.current ?? 0), []);
+  // قفزة اللمس تُشغَّل على نفس العنصر (بدون إعادة تركيب الصورة) — فلا تختفي البومة لحظياً
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const tapAnim = useRef<Animation | null>(null);
+  useEffect(() => () => tapAnim.current?.cancel(), []);
 
   const onTap = () => {
     if (!interactive) return;
     hapticLight();
-    setTapped(t => t + 1);
-    window.clearTimeout(timer.current ?? 0);
-    timer.current = window.setTimeout(() => setTapped(0), 560);
+    const el = bodyRef.current;
+    if (!el || typeof el.animate !== "function") return;
+    try { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch { /* ignore */ }
+    tapAnim.current?.cancel();
+    tapAnim.current = el.animate([
+      { transform: "scale(1,1)" },
+      { transform: "translateY(0) scale(1.14,.84)", offset: 0.25 },
+      { transform: "translateY(-22%) scale(.92,1.1) rotate(-6deg)", offset: 0.55 },
+      { transform: "translateY(0) scale(1.08,.92)", offset: 0.8 },
+      { transform: "scale(1,1)" },
+    ], { duration: 550, easing: "cubic-bezier(.3,.7,.4,1)" });
   };
 
   const showSparks = mood === "clap" || mood === "cheer";
@@ -79,7 +87,7 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
       transition={{ type: "spring", stiffness: 360, damping: 15 }}
       onClick={onTap}
       aria-hidden="true"
-      className={`owlp m-${mood}${clip ? " clip" : ""}${tapped ? " tapped" : ""}`}
+      className={`owlp m-${mood}${clip ? " clip" : ""}`}
       style={{
         width: size, height: size, flexShrink: 0,
         cursor: interactive ? "pointer" : undefined,
@@ -88,8 +96,8 @@ export function Owl({ mood = "idle", size = 64, bounce = false, interactive = tr
       }}
     >
       <div className="owlp-shadow" />
-      {/* key = الوضعية: عند تبدّل المزاج تظهر الوضعية الجديدة بقفزة ناعمة */}
-      <div className="owlp-body" key={tapped ? `t${tapped}` : "b"}>
+      {/* الصورة نفسها تبقى مركّبة؛ عند تبدّل المزاج فقط تظهر الوضعية الجديدة بقفزة ناعمة */}
+      <div className="owlp-body" ref={bodyRef}>
         {clip ? (
           <motion.img
             key={`clip-${mood}`}

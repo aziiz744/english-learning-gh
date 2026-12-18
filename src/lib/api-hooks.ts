@@ -3,13 +3,13 @@
  * Uses Supabase for persistence + local lesson banks for content
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase, getCurrentUser, getStats, getAchievements, getLessonProgress, completeLesson as _completeLesson, getLevelTestResult, saveLevelTest } from "./supabase";
+import { supabase, getCurrentUser, getStats, getLessonProgress, completeLesson as _completeLesson, getLevelTestResult, saveLevelTest } from "./supabase";
 import { getLessonMeta } from "./lesson-meta";
 import { getLessonMiniExercises } from "./lesson-exercises";
 import type { ExObj } from "./lesson-banks/types";
 
 // ── Re-export types ──
-export type { AuthUser, Lesson, LessonDetail, Exercise, ExerciseResult, Achievement, UserStats, RoadmapLevel } from "./supabase";
+export type { AuthUser, Lesson, LessonDetail, Exercise, ExerciseResult, UserStats, RoadmapLevel } from "./supabase";
 
 // ─────────────────────────────────────────────
 // Raw lesson catalogue (static, no server needed)
@@ -273,7 +273,6 @@ export function useCompleteLesson() {
       qc.invalidateQueries({ queryKey: ["lessons"] });
       qc.invalidateQueries({ queryKey: ["stats"] });
       qc.invalidateQueries({ queryKey: ["roadmap"] });
-      qc.invalidateQueries({ queryKey: ["achievements"] });
     },
   });
 }
@@ -288,21 +287,6 @@ export function useGetStats() {
     queryFn: async () => {
       if (!user) return null;
       return getStats(user.id, user.email ?? undefined);
-    },
-    enabled: !!user,
-  });
-}
-
-// ─────────────────────────────────────────────
-// Achievements
-// ─────────────────────────────────────────────
-export function useGetAchievements() {
-  const { data: user } = useGetCurrentAuthUser();
-  return useQuery({
-    queryKey: ["achievements", user?.id],
-    queryFn: async () => {
-      if (!user) return [];
-      return getAchievements(user.id);
     },
     enabled: !!user,
   });

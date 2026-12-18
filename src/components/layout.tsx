@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import {
-  Route, Trophy, Flame, Zap,
+  Route, Flame, Zap,
   Shield, LogIn, LogOut, User, X,
   Sparkles, BookMarked, MoreHorizontal, ChevronRight, Lock, Library,
 } from "lucide-react";
@@ -30,7 +30,6 @@ const BOTTOM_NAV = [
 // ── Sidebar / drawer: full list ──
 const navigation = [
   { name: "خارطة التعلم",   href: "/",            icon: Route },
-  { name: "الإنجازات",      href: "/achievements",icon: Trophy },
   { name: "مكتبة المراجعة", href: "/review",      icon: Library },
   { name: "المسابقات",      href: "/competitions",icon: Zap },
   { name: "القراءة",        href: "/reading",     icon: BookMarked },
@@ -187,7 +186,6 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
   login: () => void; logout: () => void;
 }) {
   const moreItems = [
-    { name: "الإنجازات",  href: "/achievements", icon: Trophy },
     { name: "القراءة",    href: "/reading",       icon: BookMarked },
     { name: "عضوية Pro",  href: "/pro",           icon: Sparkles },
     { name: "سياسة الخصوصية", href: "/privacy",   icon: Lock },

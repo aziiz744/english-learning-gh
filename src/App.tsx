@@ -23,7 +23,6 @@ const Chapter = lazy(() => import("@/pages/chapter"));
 const Lessons = lazy(() => import("@/pages/lessons"));
 const LessonDetail = lazy(() => import("@/pages/lesson-detail"));
 const UnitLesson = lazy(() => import("@/pages/unit-lesson"));
-const Achievements = lazy(() => import("@/pages/achievements"));
 const LevelTest = lazy(() => import("@/pages/level-test"));
 const Admin = lazy(() => import("@/pages/admin"));
 const Reading = lazy(() => import("@/pages/reading"));
@@ -88,7 +87,6 @@ function Router() {
         <Route path="/lessons/:id" component={LessonDetail} />
         <Route path="/u/:id" component={UnitLesson} />
         <Route path="/jump/:unitId" component={UnitLesson} />
-        <Route path="/achievements" component={Achievements} />
         <Route path="/level-test/:level" component={LevelTest} />
         <Route path="/admin" component={Admin} />
         <Route path="/reading" component={Reading} />

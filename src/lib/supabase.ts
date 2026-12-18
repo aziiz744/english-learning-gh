@@ -55,17 +55,6 @@ export interface ExerciseResult {
   xpEarned: number;
 }
 
-export interface Achievement {
-  id: number;
-  name: string;
-  description: string;
-  icon: string;
-  condition: string;
-  xpRequired: number;
-  isEarned: boolean;
-  earnedAt?: string | null;
-}
-
 export interface UserStats {
   totalXp: number;
   streak: number;
@@ -326,49 +315,3 @@ export async function saveLevelTest(userId: string, level: string, score: number
   return { passed, score };
 }
 
-// ── Achievements ──
-const ACHIEVEMENT_DEFS = [
-  { id: 1, name: "الخطوة الأولى", description: "أكمل درسك الأول", icon: "🌱", condition: "first_lesson", xpRequired: 0 },
-  { id: 2, name: "متعلم نشيط", description: "أكمل 5 دروس", icon: "📚", condition: "lessons_5", xpRequired: 0 },
-  { id: 3, name: "نصف الطريق", description: "أكمل 10 دروس", icon: "🎯", condition: "lessons_10", xpRequired: 0 },
-  { id: 4, name: "جامع النجوم", description: "احصل على 3 نجوم في 5 دروس", icon: "⭐", condition: "stars_15", xpRequired: 0 },
-  { id: 5, name: "المواظب", description: "سلسلة 3 أيام متواصلة", icon: "🔥", condition: "streak_3", xpRequired: 0 },
-  { id: 6, name: "لا يتوقف", description: "سلسلة 7 أيام متواصلة", icon: "🏆", condition: "streak_7", xpRequired: 0 },
-  { id: 7, name: "جامع XP", description: "اجمع 500 XP", icon: "⚡", condition: "xp_500", xpRequired: 500 },
-  { id: 8, name: "ألفي XP", description: "اجمع 2000 XP", icon: "💎", condition: "xp_2000", xpRequired: 2000 },
-  { id: 9, name: "اجتاز المستوى", description: "اجتز اختبار مستوى", icon: "🎓", condition: "level_test", xpRequired: 0 },
-  { id: 10, name: "متفوق", description: "احصل على نتيجة 100% في درس", icon: "👑", condition: "perfect_score", xpRequired: 0 },
-];
-
-export async function getAchievements(userId: string): Promise<Achievement[]> {
-  const [progress, stats, tests] = await Promise.all([
-    getLessonProgress(userId),
-    getStats(userId),
-    supabase.from("level_tests").select("*").eq("user_id", userId).then(r => r.data ?? []),
-  ]);
-
-  const completedLessons = progress.length;
-  const threeStarLessons = progress.filter(p => p.stars === 3).length;
-  const hasPerfect = progress.some(p => p.score === 100);
-  const hasPassedTest = tests.some((t: any) => t.passed);
-
-  return ACHIEVEMENT_DEFS.map(def => {
-    let isEarned = false;
-    let earnedAt: string | null = null;
-
-    switch (def.condition) {
-      case "first_lesson": isEarned = completedLessons >= 1; break;
-      case "lessons_5": isEarned = completedLessons >= 5; break;
-      case "lessons_10": isEarned = completedLessons >= 10; break;
-      case "stars_15": isEarned = threeStarLessons >= 5; break;
-      case "streak_3": isEarned = stats.streak >= 3; break;
-      case "streak_7": isEarned = stats.streak >= 7; break;
-      case "xp_500": isEarned = stats.totalXp >= 500; break;
-      case "xp_2000": isEarned = stats.totalXp >= 2000; break;
-      case "level_test": isEarned = hasPassedTest; break;
-      case "perfect_score": isEarned = hasPerfect; break;
-    }
-
-    return { ...def, isEarned, earnedAt: isEarned ? new Date().toISOString() : null };
-  });
-}

@@ -132,6 +132,7 @@ const nextLevelName = (id: string) => {
   const n = CEFR_LEVELS[i + 1];
   return n ? `${n.name} ${n.id}` : "أعلى مستوى";
 };
+const isTypingEx = (e: GrammarExercise) => e.type === "fill" || e.type === "correct" || e.type === "translate";
 const xpFor = (streakAfter: number) => (streakAfter >= 3 ? 15 : 10);
 
 export default function GrammarLessonPage() {
@@ -707,8 +708,25 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
   // عبارة الرد تُختار مرة واحدة لكل سؤال
   const praise = useMemo(() => pickOne(PRAISE), []);
   const encourage = useMemo(() => pickOne(ENCOURAGE), []);
-  const { keyboardOpen } = useKeyboardViewport();
+  const { keyboardOpen, height: vvHeight } = useKeyboardViewport();
   const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // iOS يمرّر منطقة السؤال تلقائياً عند ظهور لوحة المفاتيح، وأحياناً يبالغ قبل أن
+  // يستقرّ حجم الشاشة فيرتفع النص أكثر من اللازم. بعد كل تغيّر نعيد ضبط التمرير
+  // لأقل قدر يُبقي حقل الكتابة ظاهراً — فيبقى السؤال في مكانه الصحيح من أول مرة.
+  useEffect(() => {
+    if (!isTypingEx(ex)) return;
+    const fit = () => {
+      const box = scrollRef.current, inp = inputRef.current;
+      if (!box) return;
+      if (!keyboardOpen || !inp) { box.scrollTop = 0; return; }
+      const need = inp.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 12;
+      box.scrollTop = Math.max(0, box.scrollTop + need);
+    };
+    const ts = [0, 120, 320, 650].map(d => window.setTimeout(fit, d));
+    return () => ts.forEach(t => window.clearTimeout(t));
+  }, [keyboardOpen, vvHeight, ex]);
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
 
   // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
@@ -828,7 +846,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
       )}
 
       {/* السؤال — متوسّط عمودياً، يتمرّر عند الحاجة */}
-      <div style={{ position: "relative", flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: keyboardOpen ? "flex-start" : "center" }}>
+      <div ref={scrollRef} style={{ position: "relative", flex: 1, overflowY: "auto", overflowX: "hidden", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: keyboardOpen ? "flex-start" : "center", overscrollBehavior: "contain" }}>
         {/* +نقاط تطير للأعلى لحظة الإجابة الصحيحة */}
         <AnimatePresence>
           {checked && isCorrect && (
