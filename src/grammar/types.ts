@@ -40,18 +40,22 @@ export interface GrammarExercise {
   strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
     plural?: boolean;
     compound?: "we" | "you" | "they";
-    err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"; // نوع الخطأ المعروض في "صحّح الخطأ"
+    err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"
+      | "subj" | "poss" | "apos" | "arg" | "thing" | "sing" | "there" | "gender"; // نوع الخطأ المعروض في "صحّح الخطأ"
     sing?: string;                 // قاعدة الجمع: المفرد (book)
     form?: string;                 // قاعدة الجمع: نوع الجمع (s / es / y / irr)
     num?: string;                  // قاعدة الجمع: ما قبل الاسم (two / twenty / these / one)
     adj?: string;                  // قاعدة الجمع: الصفة (red) — لا تُجمع
     single?: boolean;              // قاعدة الجمع: الصحيح مفرد (بعد one / a)
+    poss?: string;                 // قاعدة الملكية: الكلمة الصحيحة (his / its / he…)
+    slot?: number;                 // قاعدة الملكية: موقع الخانة في الجملة (لفهم ما كتبه المتعلّم)
+    owner?: string;                // قاعدة الملكية: صاحب الشي (person / self / thing / things / people)
   };
 }
 

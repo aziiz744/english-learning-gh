@@ -3,6 +3,7 @@ import { verbToBe } from "./lessons/01-verb-to-be";
 import { subjectPronouns } from "./lessons/02-subject-pronouns";
 import { articles } from "./lessons/03-articles";
 import { plurals } from "./lessons/04-plurals";
+import { possessives } from "./lessons/05-possessives";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -16,6 +17,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
   subjectPronouns,
   articles,
   plurals,
+  possessives,
   // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 
