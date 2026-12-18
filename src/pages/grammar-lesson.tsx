@@ -159,7 +159,12 @@ export default function GrammarLessonPage() {
     try {
       const k = sessionStorage.getItem("owlio.autostart");
       sessionStorage.removeItem("owlio.autostart");
-      if (!lesson?.stages?.length || k !== lesson.id) return null;
+      if (!lesson?.stages?.length || !k) return null;
+      // الصيغة: «القاعدة:المرحلة» — المرحلة نفسها التي ظهرت على زر «تابع المرحلة» في الرئيسية
+      const [lid, sid] = k.split(":");
+      if (lid !== lesson.id) return null;
+      const fromHome = Number(sid);
+      if (fromHome && lesson.stages.some(st => st.id === fromHome)) return fromHome;
       return lesson.stages.find(st => !((progress[lesson.id]?.[st.id]?.stars ?? 0) >= 1))?.id ?? null;
     } catch { return null; }
   });

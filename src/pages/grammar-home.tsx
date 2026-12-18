@@ -58,7 +58,7 @@ export default function GrammarHome() {
   // يدخل مباشرة للمرحلة التي توقّف عندها
   const resume = () => {
     hapticLight();
-    try { if (activeStage) sessionStorage.setItem("owlio.autostart", active.id); } catch { /* ignore */ }
+    try { if (activeStage) sessionStorage.setItem("owlio.autostart", `${active.id}:${activeStage}`); } catch { /* ignore */ }
     setLocation(`/grammar/${active.id}`);
   };
 
