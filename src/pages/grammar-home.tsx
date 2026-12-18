@@ -5,6 +5,7 @@ import { GRAMMAR_LESSONS, UPCOMING_LESSONS, learnedLessons, REVIEW_ALL_ID } from
 import type { GrammarLesson } from "@/grammar/types";
 import { Owl } from "@/components/owl";
 import { LockIcon, StageTrack, StarIcon, shortTitle } from "@/components/grammar-ui";
+import { RuleIcon } from "@/components/rule-icons";
 import { useGrammarProgress, lessonCompleted, currentStage, lessonStars, stagePassed } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
 import { hapticError, hapticLight } from "@/lib/native";
@@ -151,7 +152,7 @@ export default function GrammarHome() {
           const [c, cDark] = LESSON_COLORS[i % LESSON_COLORS.length];
           const unlocked = unlockedAt(i);
           const done = doneOf(it);
-          const emoji = it.kind === "lesson" ? it.lesson.emoji : it.emoji;
+          const ruleId = it.kind === "lesson" ? it.lesson.id : it.id;
           const title = titleOf(it);
           const titleEn = it.kind === "lesson" ? it.lesson.titleEn : it.titleEn;
           const summary = it.kind === "lesson" ? it.lesson.summary : it.summary;
@@ -195,9 +196,8 @@ export default function GrammarHome() {
                       boxShadow: unlocked
                         ? `0 5px 0 ${cDark}, inset 0 2px 0 rgba(255,255,255,0.35)`
                         : "0 5px 0 #B3C0C7, inset 0 2px 0 rgba(255,255,255,0.6)",
-                      display: "flex", alignItems: "center", justifyContent: "center", fontSize: 29,
-                      filter: unlocked ? "none" : "grayscale(1)", opacity: unlocked ? 1 : 0.75,
-                    }}>{emoji}</div>
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                    }}><RuleIcon id={ruleId} size={48} ink={cDark} locked={!unlocked} /></div>
                     {/* رقم القاعدة أو القفل */}
                     <span style={{
                       position: "absolute", top: -7, left: -7, width: 26, height: 26, borderRadius: "50%",

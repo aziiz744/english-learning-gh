@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { GRAMMAR_LESSONS } from "@/grammar";
 import { Owl } from "@/components/owl";
 import { StageTrack, StarIcon } from "@/components/grammar-ui";
+import { RuleIcon } from "@/components/rule-icons";
 import { BoltIcon, FlameIcon, REWARD_CSS } from "@/components/reward-fx";
 import { useLearner, levelFor, dayKey, type DayRec } from "@/lib/learner-stats";
 import { useGrammarProgress, stagePassed, lessonStars, lessonCompleted } from "@/lib/grammar-progress";
@@ -172,7 +173,10 @@ export default function Dashboard() {
                   <button key={l.id} onClick={() => setLocation(`/grammar/${l.id}`)}
                     style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "right", direction: "rtl" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                      <span style={{ fontSize: 18 }}>{l.emoji}</span>
+                      <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                        background: `linear-gradient(150deg, ${c}, ${cd})`, boxShadow: `0 2px 0 ${cd}` }}>
+                        <RuleIcon id={l.id} size={24} ink={cd} />
+                      </span>
                       <span style={{ fontSize: 14.5, fontWeight: 900, color: "hsl(var(--foreground))", flex: 1 }}>{l.title}</span>
                       {done && <span style={{ fontSize: 11, fontWeight: 900, color: "#92400E", background: "linear-gradient(135deg,#FDE68A,#FBBF24)", padding: "2px 8px", borderRadius: 999 }}>مكتملة</span>}
                     </div>
