@@ -40,7 +40,7 @@ export interface GrammarExercise {
   strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s" | "can";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";

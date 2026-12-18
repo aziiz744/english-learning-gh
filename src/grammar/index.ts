@@ -8,6 +8,7 @@ import { demonstratives } from "./lessons/06-demonstratives";
 import { thereIs } from "./lessons/07-there-is";
 import { presentSimple } from "./lessons/08-present-simple";
 import { thirdPerson } from "./lessons/09-third-person";
+import { can } from "./lessons/10-can";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -26,6 +27,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
   thereIs,
   presentSimple,
   thirdPerson,
+  can,
   // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 
@@ -38,7 +40,9 @@ export const UPCOMING_LESSONS = [
   { id: "there-is", title: "يوجد / هناك", titleEn: "There is / There are", emoji: "📍", summary: "نقولها لما نبي نذكر إن الشي موجود في مكان" },
   { id: "present-simple", title: "المضارع البسيط", titleEn: "Present simple", emoji: "⏰", summary: "للعادات والأشياء اللي تتكرّر كل يوم" },
   { id: "third-person-s", title: "إضافة s مع he / she / it", titleEn: "Third person -s", emoji: "➕", summary: "He works · She plays" },
-  { id: "can", title: "can / can't", titleEn: "Can / Can't", emoji: "💪", summary: "نقول فيها وش نقدر نسوي وش ما نقدر" },
+  { id: "can", title: "أستطيع / لا أستطيع", titleEn: "Can / Can't", emoji: "💪", summary: "نقول فيها وش نقدر نسوي ووش ما نقدر" },
+  { id: "prepositions-place", title: "حروف المكان", titleEn: "in / on / under", emoji: "📦", summary: "وين الشي؟ في · على · تحت" },
+  { id: "question-words", title: "أدوات السؤال", titleEn: "what / where / who", emoji: "❓", summary: "ماذا · أين · من" },
 ].filter(u => !GRAMMAR_LESSONS.some(l => l.id === u.id));
 
 // ═════════ الاختبار الشامل: «اختبر كل ما تعلّمته» ═════════

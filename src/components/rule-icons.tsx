@@ -140,6 +140,28 @@ export function RuleIcon({ id, size = 40, ink = "#0E8A96", locked = false }: {
             <text x="47" y="20" textAnchor="middle" fontSize="10" fontWeight="900" fill={locked ? "#94A3B8" : "#92400E"} fontFamily={FONT}>can</text>
           </>
         );
+      // حروف المكان: صندوق وكرة فوقه
+      case "prepositions-place":
+        return (
+          <>
+            <circle cx="40" cy="16" r="7" fill={gold} stroke="#fff" strokeWidth="2" />
+            <rect x="10" y="26" width="40" height="28" rx="6" fill={sh} transform="translate(0 3)" />
+            <rect x="10" y="26" width="40" height="28" rx="6" fill="#fff" />
+            <path d="M10 34h40" stroke={c} strokeWidth="2.5" opacity="0.35" />
+            <text x="30" y="49" textAnchor="middle" fontSize="11" fontWeight="900" fill={c} fontFamily={FONT}>on</text>
+          </>
+        );
+      // أدوات السؤال: فقاعة كلام فيها علامة سؤال
+      case "question-words":
+        return (
+          <>
+            <rect x="34" y="8" width="24" height="15" rx="6" fill={soft} />
+            <text x="46" y="19" textAnchor="middle" fontSize="8" fontWeight="900" fill={c} fontFamily={FONT} opacity="0.75">who</text>
+            <path d="M18 26h24a9 9 0 0 1 9 9v8a9 9 0 0 1-9 9H27l-7 5v-5.2A9 9 0 0 1 9 43v-8a9 9 0 0 1 9-9Z" fill={sh} transform="translate(0 3)" />
+            <path d="M18 26h24a9 9 0 0 1 9 9v8a9 9 0 0 1-9 9H27l-7 5v-5.2A9 9 0 0 1 9 43v-8a9 9 0 0 1 9-9Z" fill="#fff" />
+            <text x="30" y="46" textAnchor="middle" fontSize="18" fontWeight="900" fill={c} fontFamily={FONT}>?</text>
+          </>
+        );
       // الاختبار الشامل: نجمة داخل دائرة
       default:
         return (

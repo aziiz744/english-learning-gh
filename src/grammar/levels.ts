@@ -27,9 +27,9 @@ export const CEFR_LEVELS: CefrLevel[] = [
     { id: "there-is", title: "يوجد / هناك" },
     { id: "present-simple", title: "المضارع البسيط" },
     { id: "third-person-s", title: "إضافة s مع he / she / it" },
-    { id: "can", title: "can / can't" },
-    { id: "prepositions-place", title: "حروف المكان in / on / under" },
-    { id: "question-words", title: "أدوات السؤال what / where / who" },
+    { id: "can", title: "أستطيع / لا أستطيع" },
+    { id: "prepositions-place", title: "حروف المكان" },
+    { id: "question-words", title: "أدوات السؤال" },
   ] },
   { id: "A2", name: "أساسي", rules: [
     { id: "past-be", title: "الماضي من to be: was / were" },

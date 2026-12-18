@@ -99,6 +99,7 @@ function normalize(s: string): string {
     .replace(/\b(it|he|she|that|there|what|who|where)'s\b/g, "$1 is")
     .replace(/\bi'm\b/g, "i am")
     .replace(/\b(is|are|was|were|do|does)n't\b/g, "$1 not")     // isn't = is not
+    .replace(/\bcan't\b|\bcannot\b/g, "can not")               // can't = cannot = can not
     .replace(/\b(you|we|they)'re\b/g, "$1 are")
     .replace(/[.,!?;:'"]/g, "").replace(/\s+/g, " ")
     // الأرقام = الكلمات: 3 books = three books
