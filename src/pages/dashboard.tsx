@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { prefersReducedMotion } from "@/lib/page-fx";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { GRAMMAR_LESSONS } from "@/grammar";
@@ -40,6 +41,23 @@ function lastNDays(n: number) {
   return out;
 }
 
+// رقم يعدّ من الصفر لقيمته (مرة عند فتح الصفحة) — يحترم «تقليل الحركة»
+function NumUp({ to, suffix = "" }: { to: number; suffix?: string }) {
+  const [v, setV] = useState(() => (prefersReducedMotion() ? to : 0));
+  useEffect(() => {
+    if (prefersReducedMotion() || to === 0) { setV(to); return; }
+    let raf = 0; const start = performance.now() + 180; const dur = Math.min(1100, 500 + to * 2);
+    const step = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / dur));
+      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{v.toLocaleString("en-US")}{suffix}</>;
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { data, streak, accuracy, signedIn } = useLearner();
@@ -64,10 +82,10 @@ export default function Dashboard() {
   const empty = data.sessions === 0 && stagesPassed === 0;
 
   const stats = [
-    { icon: <BoltIcon size={22} />, value: data.xp.toLocaleString("en-US"), label: "نقطة XP", color: "#F59E0B" },
-    { icon: <FlameIcon size={22} flicker={streak > 0} />, value: `${streak}`, label: streak === 1 ? "يوم متتالٍ" : "أيام متتالية", sub: `أطول سلسلة: ${data.bestStreak}`, color: "#F97316" },
-    { icon: <span style={{ fontSize: 20 }}>🎯</span>, value: `${accuracy}%`, label: "دقّة الإجابات", sub: `${data.correct} صحيحة من ${data.answered}`, color: "#16a34a" },
-    { icon: <span style={{ fontSize: 20 }}>✅</span>, value: `${data.answered}`, label: "سؤالاً أجبت عليه", sub: `${data.sessions} جولة مكتملة`, color: BRAND },
+    { icon: <BoltIcon size={22} />, value: <NumUp to={data.xp} />, label: "نقطة XP", color: "#F59E0B" },
+    { icon: <FlameIcon size={22} flicker={streak > 0} />, value: <NumUp to={streak} />, label: streak === 1 ? "يوم متتالٍ" : "أيام متتالية", sub: `أطول سلسلة: ${data.bestStreak}`, color: "#F97316" },
+    { icon: <span style={{ fontSize: 20 }}>🎯</span>, value: <NumUp to={accuracy} suffix="%" />, label: "دقّة الإجابات", sub: `${data.correct} صحيحة من ${data.answered}`, color: "#16a34a" },
+    { icon: <span style={{ fontSize: 20 }}>✅</span>, value: <NumUp to={data.answered} />, label: "سؤالاً أجبت عليه", sub: `${data.sessions} جولة مكتملة`, color: BRAND },
   ];
 
   return (

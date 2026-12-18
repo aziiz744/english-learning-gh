@@ -9,7 +9,9 @@ import { type UserStats } from "@/lib/api-hooks";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot";
-import { useState, useEffect, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useCallback, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { fxForNavigation, playEnter, installZoomCapture } from "@/lib/page-fx";
+import { hapticLight } from "@/lib/native";
 import { motion, AnimatePresence } from "framer-motion";
 import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 import { useLearner, gainHearts } from "@/lib/learner-stats";
@@ -304,6 +306,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isImmersive = /^\/(u|jump|level-test|section-test|grammar)\//.test(location) ||
     location === "/section-test" || location === "/reset-password";
 
+  // ── حركة الانتقال بين الصفحات (اتجاه + نوع حسب مصدر التنقّل) ──
+  const pageRef = useRef<HTMLDivElement>(null);
+  const prevLoc = useRef<string | null>(null);
+  useEffect(() => { installZoomCapture(); }, []);
+  useLayoutEffect(() => {
+    const tabs = BOTTOM_NAV.map(i => i.href).filter(h => h.startsWith("/"));
+    const fx = fxForNavigation(prevLoc.current, location, tabs);
+    prevLoc.current = location;
+    playEnter(pageRef.current, fx);
+  }, [location]);
+
   return (
     <div className="min-h-screen text-foreground" dir="rtl"
       style={{
@@ -432,15 +445,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
           zIndex: 1,
         } : undefined}>
         <main className={cn("safe-x", isImmersive ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 px-3 py-4 md:p-8")} style={{ overflow: "hidden" }}>
-          <motion.div
+          <div
             key={location}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className={cn("mx-auto w-full", isImmersive ? "flex-1 min-h-0 flex flex-col" : "max-w-6xl")}
+            ref={pageRef}
+            data-page-root
+            className={cn("mx-auto w-full", isImmersive ? "flex-1 min-h-0 flex flex-col" : "max-w-6xl pg-stagger")}
           >
             {children}
-          </motion.div>
+          </div>
         </main>
       </div>
 
@@ -467,42 +479,45 @@ export function Layout({ children }: { children: React.ReactNode }) {
               : (location === item.href || (item.href !== "/" && location.startsWith(item.href)));
             const Icon = item.icon;
 
-            // العنصر النشط = كبسولة بارزة ملوّنة مع نص + لمعة فاخرة
-            const content = isActive ? (
-              <div
+            // كبسولة واحدة «تنزلق» بين التبويبات (layoutId) + النص يظهر بنعومة
+            const content = (
+              <motion.div layout transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                whileTap={{ scale: 0.9 }}
                 style={{
-                  display: "flex", alignItems: "center", gap: 7,
-                  background: "hsl(var(--primary))",
-                  borderRadius: 18, padding: "10px 16px",
-                  boxShadow: "0 4px 14px hsl(var(--primary) / 0.45)",
-                  position: "relative", overflow: "hidden",
-                }}
-              >
-                {/* لمعة متحركة */}
-                <motion.div
-                  initial={{ x: "-120%" }}
-                  animate={{ x: "220%" }}
-                  transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 2.5, ease: "easeInOut" }}
-                  style={{
-                    position: "absolute", top: 0, bottom: 0, width: "45%",
-                    background: "linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent)",
-                    pointerEvents: "none",
-                  }}
-                />
-                <Icon className="h-[21px] w-[21px]" style={{ color: "white", strokeWidth: 2.5, position: "relative" }} />
-                <span style={{ fontSize: 13, fontWeight: 800, color: "white", whiteSpace: "nowrap", position: "relative" }}>
-                  {isMore ? "المزيد" : item.name}
-                </span>
-              </div>
-            ) : (
-              <motion.div
-                whileTap={{ scale: 0.85 }}
-                style={{
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  padding: "11px", borderRadius: 16,
-                }}
-              >
-                <Icon className="h-[22px] w-[22px]" style={{ color: "hsl(var(--muted-foreground))", strokeWidth: 2 }} />
+                  position: "relative", display: "flex", alignItems: "center", gap: 7,
+                  borderRadius: 18, padding: isActive ? "10px 16px" : "11px",
+                }}>
+                {isActive && (
+                  <motion.div layoutId="nav-pill" transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                    style={{
+                      position: "absolute", inset: 0, borderRadius: 18, overflow: "hidden",
+                      background: "hsl(var(--primary))", boxShadow: "0 4px 14px hsl(var(--primary) / 0.45)",
+                    }}>
+                    {/* لمعة متحركة */}
+                    <motion.div
+                      initial={{ x: "-120%" }}
+                      animate={{ x: "220%" }}
+                      transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 2.5, ease: "easeInOut", delay: 0.6 }}
+                      style={{
+                        position: "absolute", top: 0, bottom: 0, width: "45%",
+                        background: "linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent)",
+                        pointerEvents: "none",
+                      }}
+                    />
+                  </motion.div>
+                )}
+                <motion.span layout="position" style={{ position: "relative", display: "flex" }}
+                  animate={{ scale: isActive ? 1 : 0.96 }} transition={{ type: "spring", stiffness: 500, damping: 30 }}>
+                  <Icon className={isActive ? "h-[21px] w-[21px]" : "h-[22px] w-[22px]"}
+                    style={{ color: isActive ? "white" : "hsl(var(--muted-foreground))", strokeWidth: isActive ? 2.5 : 2, transition: "color .2s" }} />
+                </motion.span>
+                {isActive && (
+                  <motion.span key="label" layout="position"
+                    initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22, delay: 0.06 }}
+                    style={{ fontSize: 13, fontWeight: 800, color: "white", whiteSpace: "nowrap", position: "relative" }}>
+                    {isMore ? "المزيد" : item.name}
+                  </motion.span>
+                )}
               </motion.div>
             );
 
@@ -513,13 +528,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             if (isMore) {
               return (
-                <button key="more" onClick={() => setMoreOpen(true)} style={wrapStyle}>
+                <button key="more" data-nopress onClick={() => { hapticLight(); setMoreOpen(true); }} style={wrapStyle}>
                   {content}
                 </button>
               );
             }
             return (
-              <Link key={item.href} href={item.href} style={wrapStyle}>
+              <Link key={item.href} href={item.href} data-nopress style={wrapStyle} onClick={() => { if (!isActive) hapticLight(); }}>
                 {content}
               </Link>
             );

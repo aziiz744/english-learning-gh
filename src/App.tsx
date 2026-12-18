@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { WelcomeModal } from "@/components/welcome-modal";
 import { Layout } from "@/components/layout";
 import { SplashScreen } from "@/components/splash-screen";
+import { prefetch } from "@/lib/page-fx";
 
 // الصفحات الأساسية (تُحمّل فوراً لأنها أول ما يُفتح)
 import Roadmap from "@/pages/roadmap";
@@ -65,6 +66,14 @@ function Router() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [location]);
+
+  // تحميل الصفحات الأساسية مسبقاً بعد فتح التطبيق — التنقّل يصير فورياً بلا شاشة تحميل
+  useEffect(() => {
+    prefetch([
+      () => import("@/pages/grammar-home"), () => import("@/pages/grammar-lesson"),
+      () => import("@/pages/dashboard"), () => import("@/pages/pro"),
+    ]);
+  }, []);
 
   return (
     <Suspense fallback={<PageLoader />}>

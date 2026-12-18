@@ -591,3 +591,36 @@ a[role="button"], nav button {
 p, h1, h2, h3, h4, span, div, button {
   overflow-wrap: break-word;
 }
+
+/* ════════ حركة الواجهة (انتقالات ناعمة) ════════ */
+/* محتوى الصفحة يدخل قطعة قطعة بفارق بسيط */
+@keyframes pgIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.pg-stagger > * > * { animation: pgIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pg-stagger > * > *:nth-child(2) { animation-delay: 45ms; }
+.pg-stagger > * > *:nth-child(3) { animation-delay: 90ms; }
+.pg-stagger > * > *:nth-child(4) { animation-delay: 135ms; }
+.pg-stagger > * > *:nth-child(5) { animation-delay: 180ms; }
+.pg-stagger > * > *:nth-child(6) { animation-delay: 220ms; }
+.pg-stagger > * > *:nth-child(n+7) { animation-delay: 260ms; }
+
+/* إحساس الضغط: الزر يصغر قليلاً ويرجع بارتداد خفيف */
+button:not([data-nopress]), a[href]:not([data-nopress]), [role="button"]:not([data-nopress]) {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+}
+button:not([data-nopress]):not(:disabled):active,
+a[href]:not([data-nopress]):active,
+[role="button"]:not([data-nopress]):active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+  transition-timing-function: ease-out;
+}
+
+/* «تقليل الحركة» في إعدادات الجوال: لا حركة إلا التلاشي */
+@media (prefers-reduced-motion: reduce) {
+  .pg-stagger > * > * { animation: none !important; }
+  button, a[href], [role="button"] { transition: none !important; }
+  button:active, a[href]:active, [role="button"]:active { transform: none !important; }
+}

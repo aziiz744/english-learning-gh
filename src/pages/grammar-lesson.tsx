@@ -22,6 +22,7 @@ import { useRewardedAd } from "@/components/rewarded-ad";
 import { CoachBubble } from "@/components/coach-bubble";
 import { classifyMistake, onMistake, decide, newCoachState, startLowHeartsMsg, type CoachMsg } from "@/grammar/coach";
 import { hapticSuccess, hapticError, hapticLight } from "@/lib/native";
+import { playPhase } from "@/lib/page-fx";
 
 // عبارات تشجيع متنوّعة — حتى لا يتكرّر نفس الرد في كل مرة
 const PRAISE = ["ممتاز!", "رائع!", "أحسنت!", "بالضبط!", "إجابة ذكية!", "أداء قوي!", "واصل!"];
@@ -145,6 +146,12 @@ export default function GrammarLessonPage() {
   // الدروس ذات المراحل تبدأ بشاشة المراحل، وغيرها بالشرح مباشرة
   const [phase, setPhase] = useState<Phase>(() => (lesson?.stages?.length ? "hub" : "intro"));
   const [stageId, setStageId] = useState<number | null>(null);      // المرحلة الجارية (null = تدريب حر)
+  // حركة انتقال ناعمة عند تغيّر المرحلة (المراحل ← الشرح ← التمارين ← النتيجة)
+  const firstPhase = useRef(true);
+  useEffect(() => {
+    if (firstPhase.current) { firstPhase.current = false; return; }
+    playPhase();
+  }, [phase]);
   const startStageRef = useRef<((id: number) => void) | null>(null);
   // «ابدأ/تابع التدريب» من الرئيسية: ندخل مباشرة للمرحلة التي توقّف عندها (بدل شاشة المراحل)
   const [autoStage] = useState<number | null>(() => {

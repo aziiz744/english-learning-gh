@@ -69,6 +69,7 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
               <motion.button key={s.id}
                 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.06 }}
                 whileTap={{ y: 3 }}
+                data-zoom={open ? "" : undefined}
                 onClick={() => { if (open) { hapticLight(); onStart(s.id); } else hapticError(); }}
                 style={{
                   display: "flex", alignItems: "center", gap: 13, direction: "rtl", textAlign: "right", cursor: "pointer",

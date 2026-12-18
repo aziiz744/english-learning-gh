@@ -92,7 +92,7 @@ export default function GrammarHome() {
           </div>
           {active && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <motion.button whileTap={{ y: 2 }} onClick={resume}
+              <motion.button data-zoom whileTap={{ y: 2 }} onClick={resume}
                 style={{
                   background: "#fff", color: "#0b6f7a", border: "none", borderRadius: 14,
                   padding: "10px 16px", fontWeight: 900, fontSize: 14.5, cursor: "pointer",
@@ -101,7 +101,7 @@ export default function GrammarHome() {
                 {activeStage && activeStage > 1 ? `تابع المرحلة ${activeStage} ←` : "ابدأ التدريب ←"}
               </motion.button>
               {learnedCount > 0 && (
-                <motion.button whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${REVIEW_ALL_ID}`); }}
+                <motion.button data-zoom whileTap={{ y: 2 }} onClick={() => { hapticLight(); setLocation(`/grammar/${REVIEW_ALL_ID}`); }}
                   style={{
                     background: "rgba(255,255,255,0.16)", color: "#fff", borderRadius: 14,
                     border: "1.5px solid rgba(255,255,255,0.55)", padding: "9px 13px", fontWeight: 900, fontSize: 13.5, cursor: "pointer",
@@ -173,6 +173,7 @@ export default function GrammarHome() {
               transition={shake === String(i) ? { duration: 0.45 } : { delay: 0.12 + i * 0.07, duration: 0.35 }}>
               <motion.div
                 role="button"
+                data-zoom={unlocked && lesson ? "" : undefined}
                 whileTap={{ y: 3 }}
                 onClick={() => {
                   if (!unlocked) return onLocked(i);
