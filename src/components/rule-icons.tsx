@@ -117,6 +117,18 @@ export function RuleIcon({ id, size = 40, ink = "#0E8A96", locked = false }: {
             <path d="M47 44l9-9m0 0h-7m7 0v7" fill="none" stroke={gold} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
           </>
         );
+      // there is / there are: دبّوس مكان فوق أرض، وبطاقة «is» صغيرة
+      case "there-is":
+        return (
+          <>
+            <ellipse cx="30" cy="54" rx="18" ry="4.5" fill={soft} />
+            <path d="M30 8c-9.4 0-16 7-16 15.6C14 35 30 50 30 50s16-15 16-26.4C46 15 39.4 8 30 8Z" fill={sh} transform="translate(0 3)" />
+            <path d="M30 8c-9.4 0-16 7-16 15.6C14 35 30 50 30 50s16-15 16-26.4C46 15 39.4 8 30 8Z" fill="#fff" />
+            <circle cx="30" cy="23.5" r="6" fill={c} />
+            <rect x="40" y="34" width="20" height="14" rx="5" fill={gold} stroke="#fff" strokeWidth="2" />
+            <text x="50" y="44.5" textAnchor="middle" fontSize="9" fontWeight="900" fill={locked ? "#94A3B8" : "#92400E"} fontFamily={FONT}>is</text>
+          </>
+        );
       // الاختبار الشامل: نجمة داخل دائرة
       default:
         return (

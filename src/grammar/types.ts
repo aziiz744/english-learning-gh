@@ -40,14 +40,15 @@ export interface GrammarExercise {
   strict?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
     plural?: boolean;
     compound?: "we" | "you" | "they";
     err?: "double" | "drop" | "wrong" | "plural" | "form" | "irr" | "extra" | "adj"
-      | "subj" | "poss" | "apos" | "arg" | "thing" | "sing" | "there" | "gender"; // نوع الخطأ المعروض في "صحّح الخطأ"
+      | "subj" | "poss" | "apos" | "arg" | "thing" | "sing" | "there" | "gender"
+      | "hadhihi" | "num" | "far" | "be" | "noun"; // نوع الخطأ المعروض في "صحّح الخطأ"
     sing?: string;                 // قاعدة الجمع: المفرد (book)
     form?: string;                 // قاعدة الجمع: نوع الجمع (s / es / y / irr)
     num?: string;                  // قاعدة الجمع: ما قبل الاسم (two / twenty / these / one)
@@ -56,6 +57,11 @@ export interface GrammarExercise {
     poss?: string;                 // قاعدة الملكية: الكلمة الصحيحة (his / its / he…)
     slot?: number;                 // قاعدة الملكية: موقع الخانة في الجملة (لفهم ما كتبه المتعلّم)
     owner?: string;                // قاعدة الملكية: صاحب الشي (person / self / thing / things / people)
+    dem?: string;                  // قاعدة الإشارة: الإشارة الصحيحة (this / that / these / those)
+    far?: boolean;                 // قاعدة الإشارة: بعيد؟
+    thing?: boolean;               // قاعدة الإشارة: شيء (لا إنسان)؟
+    arDem?: string;                // قاعدة الإشارة: الإشارة العربية (هذه / تلك تلخبط المفرد بالجمع)
+    agree?: string;                // قاعدة الإشارة: سؤال مطابقة (be / noun)
   };
 }
 
