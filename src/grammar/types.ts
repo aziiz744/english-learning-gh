@@ -45,9 +45,13 @@ export interface GrammarExercise {
   pics?: Record<string, SceneSpec>;
   // إجابات كتابية بديلة صحيحة أيضاً (The cat is beside the box = next to)
   alts?: string[];
+  // الجواب على السؤال (أدوات السؤال): يظهر كفقاعة محادثة تحت السؤال — هو اللي يحدد الأداة الصحيحة
+  reply?: string;
+  // رسمة توضيحية غير كلمة الدرس (أدوات السؤال: book في «What is this? — It is a book.»)
+  art?: { en: string; ar: string };
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s" | "can" | "prepositions-place";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s" | "can" | "prepositions-place" | "question-words";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
@@ -74,6 +78,8 @@ export interface GrammarExercise {
     naive?: string;                // قاعدة s: الكتابة الساذجة الخاطئة (watchs · studys)
     short?: boolean;               // سؤال إجابة مختصرة (Yes, he does)
     prep?: string;                 // قاعدة حروف المكان: الحرف الصحيح (on / in front of…)
+    qw?: string;                   // قاعدة أدوات السؤال: الأداة الصحيحة (What / Where / Who)
+    be?: string;                   // قاعدة أدوات السؤال: is / are في السؤال
   };
 }
 

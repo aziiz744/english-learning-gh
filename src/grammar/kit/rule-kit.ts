@@ -20,8 +20,8 @@ import { shuffle } from "../gen-core";
 //   4) grammar/index.ts      — إضافتها لـ GRAMMAR_LESSONS
 // ════════════════════════════════════════════════════════════════
 
-export type KitKind = "Choose" | "Arabic" | "Judge" | "JudgeFix" | "Fill" | "Correct" | "Reorder" | "Translate" | "Pick";
-export const KIT_KINDS: KitKind[] = ["Choose", "Arabic", "Judge", "JudgeFix", "Fill", "Correct", "Reorder", "Translate", "Pick"];
+export type KitKind = "Choose" | "Arabic" | "Judge" | "JudgeFix" | "Fill" | "Correct" | "Reorder" | "Translate" | "Pick" | "Answer";
+export const KIT_KINDS: KitKind[] = ["Choose", "Arabic", "Judge", "JudgeFix", "Fill", "Correct", "Reorder", "Translate", "Pick", "Answer"];
 
 /** سياق التوليد: نطاق المرحلة، ومهارة مفروضة (اختبار الإتقان) */
 export interface KitCtx { scope?: string; force?: string }
@@ -69,6 +69,14 @@ export interface KitItem {
   scene?: GrammarExercise["scene"];
   /** «اختر الصورة الصحيحة»: المشهد الصحيح أولاً ثم مشهدان خاطئان (مع سبب كل خطأ) */
   pics?: () => { id: string; scene: NonNullable<GrammarExercise["scene"]>; why?: string }[] | null;
+  /** الجواب اللي يرد على السؤال (فقاعة محادثة) */
+  reply?: string;
+  /** رسمة توضيحية للسؤال */
+  art?: { en: string; ar: string };
+  /** خطأ «اكتشف وصحّح» — لازم يكون خطأ تصلحه كلمة الخانة (افتراضي: wrong) */
+  wrongFix?: () => KitWrong;
+  /** «اختر الجواب المناسب»: الجواب الصحيح + جوابان لا يناسبان السؤال */
+  replies?: () => { right: string; wrongs: { text: string; why: string }[]; why: string } | null;
 }
 
 export interface RuleTexts {
@@ -94,7 +102,7 @@ export interface RuleDef<D> {
 
 export type KitGen = (b: GeneratorBank) => GrammarExercise | null;
 const OK = "صحيحة ✓", NO = "خاطئة ✗";
-const DIFF: Record<KitKind, number> = { Choose: 1, Arabic: 2, Judge: 2, JudgeFix: 3, Fill: 3, Correct: 4, Reorder: 3, Translate: 5, Pick: 2 };
+const DIFF: Record<KitKind, number> = { Choose: 1, Arabic: 2, Judge: 2, JudgeFix: 3, Fill: 3, Correct: 4, Reorder: 3, Translate: 5, Pick: 2, Answer: 2 };
 
 /** يصنع أنواع التمارين الثمانية لقاعدة واحدة */
 export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
@@ -109,6 +117,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
   };
   const base = (it: KitItem, err?: string) => ({
     vocab: it.vocab, skill: it.skill, coreKeys: [it.key], ...(it.strict ? { strict: it.strict } : {}), ...(it.scene ? { scene: it.scene } : {}),
+    ...(it.reply ? { reply: it.reply } : {}), ...(it.art ? { art: it.art } : {}),
     meta: { ...(it.meta ?? {}), topic: def.topic, ...(err ? { err: err as never } : {}) },
   });
   const correctSentence = (it: KitItem) => it.render(it.token);
@@ -160,7 +169,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
     JudgeFix: bank => {
       const it = item(bank); if (!it) return null;
       const isRight = Math.random() < 0.38;
-      const w = isRight ? null : it.wrong();
+      const w = isRight ? null : (it.wrongFix ?? it.wrong)();
       const shown = isRight ? it.token : w!.token;
       let fixes = it.fixChoices(shown);
       if (!isRight && !fixes.includes(it.label(it.token))) fixes = [it.label(it.token), ...fixes].slice(0, 2);
@@ -226,6 +235,19 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
         pics: Object.fromEntries(ps.map(p => [p.id, p.scene])),
         explanation: it.why,
         commonMistake: wrong.why ? { wrong: wrong.id, why: wrong.why } : undefined,
+        ...b,
+      };
+    },
+    // اختر الجواب المناسب: السؤال كامل + ٣ أجوبة — الفهم من الإنجليزي نفسه (بدون ترجمة ولا جواب ظاهر)
+    Answer: bank => {
+      const it = item(bank); if (!it?.replies) return null;
+      const r = it.replies(); if (!r || r.wrongs.length < 2) return null;
+      const { reply: _r, scene: _s, art: _a, ...b } = base(it) as ReturnType<typeof base> & { reply?: string; art?: unknown };
+      return {
+        type: "choose", difficulty: d("Answer"), question: "اختر الجواب المناسب للسؤال",
+        sentence: correctSentence(it), options: shuffle([r.right, ...r.wrongs.slice(0, 2).map(w => w.text)]), answer: r.right,
+        explanation: r.why,
+        commonMistake: { wrong: r.wrongs[0].text, why: r.wrongs[0].why },
         ...b,
       };
     },

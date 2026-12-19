@@ -612,7 +612,10 @@ export default function GrammarLessonPage() {
     const st = lesson.stages?.find(x => x.id === stageId);
     const oc = outcomeOf(st, correctCount, total);
     const o = stageOutcome ?? { pct: oc.pct, passed: oc.passed, stars: oc.stars, lessonJustCompleted: false };
-    const nextTitle = nextLessonTitle(lesson.id) ?? "القاعدة التالية";
+    // آخر قاعدة في المستوى: الخطوة التالية هي اختبار المستوى (يُتاح بعد يوم من إتقان كل القواعد)
+    const lvlOf = CEFR_LEVELS.find(l => l.rules[l.rules.length - 1]?.id === lesson.id);
+    const nextTitle = lvlOf && !nextLessonReady(lesson.id) ? `اختبار المستوى ${lvlOf.id}` : nextLessonTitle(lesson.id) ?? "القاعدة التالية";
+    const nextLabel = lvlOf && !nextLessonReady(lesson.id) ? `أكملت قواعد ${lvlOf.id} — الاختبار يفتح بعد يوم` : undefined;
     // نقاط الضعف: المهارات التي أخطأ فيها (تظهر عند عدم الاجتياز)
     const weak = Array.from(new Set(missed.map(m => m.skill).filter(Boolean) as string[]))
       .map(id => lesson.skills?.find(k => k.id === id)?.label).filter(Boolean) as string[];
@@ -620,7 +623,7 @@ export default function GrammarLessonPage() {
       <StageResult lesson={lesson} stage={stageId} pct={o.pct} correct={correctCount} total={total} xp={xp}
         mistakes={oc.mistakes} maxMistakes={oc.max} weakSkills={weak}
         bestStreak={bestStreak} passed={o.passed} stars={o.stars}
-        lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle} nextReady={nextLessonReady(lesson.id)}
+        lessonJustCompleted={o.lessonJustCompleted} nextLessonTitle={nextTitle} nextReady={nextLessonReady(lesson.id)} nextLabel={nextLabel}
         onNext={() => startStage(stageId + 1)}
         onRetry={() => startStage(stageId)}
         onHub={backToHub}
@@ -862,7 +865,9 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
   }, [keyboardOpen, vvHeight, ex]);
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
   // رسمة الكلمة: فقط للقواعد اللي يدور فيها السؤال حول الشي نفسه (a/an · الجمع · الإشارة · يوجد)
-  const showArt = !keyboardOpen && !!ex.vocab && ART_TOPICS.has(ex.meta?.topic ?? "") && hasVocabArt(ex.vocab.en, ex.vocab.ar);
+  // رسمة السؤال: art الخاصة (أدوات السؤال) أو كلمة الدرس في القواعد اللي كلماتها أشياء
+  const artW = ex.art ?? (ART_TOPICS.has(ex.meta?.topic ?? "") ? ex.vocab : undefined);
+  const showArt = !keyboardOpen && !!artW && !ex.scene && hasVocabArt(artW.en, artW.ar);
   const hideArtEn = ex.type === "translate" || exam;
 
   // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
@@ -1003,13 +1008,13 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         </div>
 
         {/* رسمة الكلمة اللي يدور حولها السؤال — في الترجمة والاختبارات نخفي الكلمة الإنجليزية حتى ما نعطيها جاهزة */}
-        {showArt && ex.vocab && (
+        {showArt && artW && (
           <div key={`art-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -4, marginBottom: 12 }}>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "5px 14px 5px 5px", direction: "rtl" }}>
-              <VocabArt word={ex.vocab.en} ar={ex.vocab.ar} size={50} />
+              <VocabArt word={artW.en} ar={artW.ar} size={50} />
               <div style={{ textAlign: "right", lineHeight: 1.25 }}>
-                {!hideArtEn && <div style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr", textAlign: "right" }}>{ex.vocab.en}</div>}
-                <div style={{ fontSize: hideArtEn ? 15 : 13, fontWeight: hideArtEn ? 800 : 600, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{ex.vocab.ar}</div>
+                {!hideArtEn && <div style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr", textAlign: "right" }}>{artW.en}</div>}
+                <div style={{ fontSize: hideArtEn ? 15 : 13, fontWeight: hideArtEn ? 800 : 600, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{artW.ar}</div>
               </div>
             </div>
           </div>
@@ -1045,6 +1050,24 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         {!ex.sentence && ex.arabic && (
           <div style={{ background: `${primary}10`, border: `2px solid ${primary}30`, borderRadius: 16, padding: keyboardOpen ? "12px 14px" : "20px", marginBottom: keyboardOpen ? 8 : 20, textAlign: "center", direction: "rtl" }}>
             <div style={{ fontSize: keyboardOpen ? 19 : 21, fontWeight: 800, color: "hsl(var(--foreground))" }}>{ex.arabic}</div>
+          </div>
+        )}
+
+        {/* جواب السؤال — فقاعة محادثة: هي اللي تحدد أداة السؤال (أدوات السؤال) */}
+        {ex.reply && (
+          <div key={`reply-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-end", gap: 6, marginTop: ex.sentence ? -2 : -8, marginBottom: keyboardOpen ? 8 : 14 }}>
+            <div style={{
+              direction: "ltr", maxWidth: "86%", display: "flex", alignItems: "center", gap: 8,
+              background: `linear-gradient(${primary}14, ${primary}14), hsl(var(--card))`, border: `2px solid ${primary}55`, borderRadius: "18px 18px 18px 5px",
+              boxShadow: `0 3px 0 ${primary}30`,
+              padding: keyboardOpen ? "7px 13px" : "10px 15px", fontSize: keyboardOpen ? 15 : 17, fontWeight: 700, color: "hsl(var(--foreground))",
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill={primary} opacity="0.9" />
+                <circle cx="9" cy="9.6" r="1.2" fill="#fff" /><circle cx="12" cy="9.6" r="1.2" fill="#fff" /><circle cx="15" cy="9.6" r="1.2" fill="#fff" />
+              </svg>
+              <span>{ex.reply}</span>
+            </div>
           </div>
         )}
 

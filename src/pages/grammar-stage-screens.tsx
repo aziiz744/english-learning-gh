@@ -147,11 +147,12 @@ export function StageHub({ lesson, progress, color, dark, onStart, onExplain, on
 const qCount = (n: number) => (n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? `${n} أسئلة` : `${n} سؤالاً`);
 
 export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak, passed, stars, lessonJustCompleted, nextLessonTitle, onNext, onRetry, onHub, onExplain,
-  mistakes, maxMistakes, weakSkills = [], nextReady = true }: {
+  mistakes, maxMistakes, weakSkills = [], nextReady = true, nextLabel }: {
   lesson: GrammarLesson; stage: number; pct: number; correct: number; total: number; xp: number; bestStreak: number;
   mistakes?: number; maxMistakes?: number; weakSkills?: string[];
   passed: boolean; stars: number; lessonJustCompleted: boolean; nextLessonTitle: string | null;
   nextReady?: boolean;   // القاعدة التالية جاهزة؟ (وإلا نقول «قريباً» بدل «فُتحت»)
+  nextLabel?: string;    // عنوان صغير بديل (آخر قاعدة في المستوى: «أكملت قواعد A1»)
   onNext: () => void; onRetry: () => void; onHub: () => void; onExplain: () => void;
 }) {
   const st = lesson.stages?.find(s => s.id === stage);
@@ -189,7 +190,7 @@ export function StageResult({ lesson, stage, pct, correct, total, xp, bestStreak
             </svg>
           </motion.div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>{nextReady ? "فُتحت القاعدة التالية" : "القاعدة التالية — قريباً"}</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#8B5CF6" }}>{nextLabel ?? (nextReady ? "فُتحت القاعدة التالية" : "القاعدة التالية — قريباً")}</div>
             <div style={{ fontSize: 16, fontWeight: 900, color: "hsl(var(--foreground))" }}>{nextLessonTitle ?? "القاعدة التالية"}</div>
           </div>
         </motion.div>
