@@ -618,9 +618,18 @@ a[href]:not([data-nopress]):active,
   transition-timing-function: ease-out;
 }
 
+/* بطاقة رسمة الكلمة: تنطّ بخفّة مع كل سؤال جديد */
+@keyframes pg-pop-in {
+  0% { opacity: 0; transform: scale(0.86) translateY(4px); }
+  60% { opacity: 1; transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+.pg-pop > * { animation: pg-pop-in 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+
 /* «تقليل الحركة» في إعدادات الجوال: لا حركة إلا التلاشي */
 @media (prefers-reduced-motion: reduce) {
   .pg-stagger > * > * { animation: none !important; }
+  .pg-pop > * { animation: none !important; }
   button, a[href], [role="button"] { transition: none !important; }
   button:active, a[href]:active, [role="button"]:active { transform: none !important; }
 }

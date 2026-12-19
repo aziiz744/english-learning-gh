@@ -10,6 +10,7 @@ import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
 import { FeatureTile, FeatureIcon, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
+import { VocabArt, hasVocabArt } from "@/components/vocab-art";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle, nextLessonReady, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
@@ -70,6 +71,9 @@ const CORE_WORDS = new Set([
   "we", "they", "my", "and", "to", "in", "on", "at", "of", "this", "that",
   "do", "does", "not", "no", "yes", "be", "was", "were", "has", "have",
 ]);
+
+/** القواعد اللي نعرض فيها رسمة الكلمة (السؤال يدور حول الشي) */
+const ART_TOPICS = new Set(["articles", "plurals", "demonstratives", "there-is"]);
 
 function fuzzyCompare(user: string, correct: string, strict?: string[]): "exact" | "close" | "wrong" {
   const u = normalize(user), c = normalize(correct);
@@ -694,9 +698,12 @@ export default function GrammarLessonPage() {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, direction: "rtl" }}>
                 {learnedWords.map((w, i) => (
-                  <div key={i} style={{ background: "hsl(var(--muted) / 0.5)", borderRadius: 12, padding: "6px 12px", fontSize: 13 }}>
-                    <span style={{ fontWeight: 700, color: "hsl(var(--foreground))", direction: "ltr", display: "inline-block" }}>{w.en}</span>
-                    <span style={{ color: "hsl(var(--muted-foreground))" }}> — {w.ar}</span>
+                  <div key={i} style={{ background: "hsl(var(--muted) / 0.5)", borderRadius: 12, padding: hasVocabArt(w.en, w.ar) ? "4px 12px 4px 4px" : "6px 12px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {hasVocabArt(w.en, w.ar) && <VocabArt word={w.en} ar={w.ar} size={28} />}
+                    <span>
+                      <span style={{ fontWeight: 700, color: "hsl(var(--foreground))", direction: "ltr", display: "inline-block" }}>{w.en}</span>
+                      <span style={{ color: "hsl(var(--muted-foreground))" }}> — {w.ar}</span>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -747,6 +754,7 @@ export default function GrammarLessonPage() {
       isReview={reviewMode}
       primary={primary}
       isExtra={isExtraPractice}
+      exam={(stageId !== null && !!lesson.stages?.find(x => x.id === stageId)?.mastery) || !!lesson.levelTest || !!lesson.placement}
       hearts={hearts}
       infiniteHearts={learner.isPro || !!lesson.noHearts}
       streak={streak}
@@ -815,8 +823,10 @@ export default function GrammarLessonPage() {
 // ════════════════════════════════════════════════════════════════
 // مكوّن التمرين الواحد — يتعامل مع كل الأنواع + التصحيح الذكي
 // ════════════════════════════════════════════════════════════════
-function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, hearts, infiniteHearts = false, streak, holdFocus = false, onNext, onWrong, onBack }: {
-  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean; hearts: number; infiniteHearts?: boolean; streak: number;
+function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, exam = false, hearts, infiniteHearts = false, streak, holdFocus = false, onNext, onWrong, onBack }: {
+  ex: GrammarExercise; idx: number; total: number; primary: string; isExtra?: boolean; isReview?: boolean;
+  exam?: boolean;        // اختبار (إتقان / مستوى / تحديد مستوى): نخفي الكلمة الإنجليزية من بطاقة الرسمة
+  hearts: number; infiniteHearts?: boolean; streak: number;
   holdFocus?: boolean;   // فقاعة البومة ظاهرة: لا نفتح لوحة المفاتيح خلفها
   onNext: (wasCorrect: boolean) => void; onWrong: (userAnswer: string) => void; onBack: () => void;
 }) {
@@ -850,6 +860,9 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
     return () => ts.forEach(t => window.clearTimeout(t));
   }, [keyboardOpen, vvHeight, ex]);
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
+  // رسمة الكلمة: فقط للقواعد اللي يدور فيها السؤال حول الشي نفسه (a/an · الجمع · الإشارة · يوجد)
+  const showArt = !keyboardOpen && !!ex.vocab && ART_TOPICS.has(ex.meta?.topic ?? "") && hasVocabArt(ex.vocab.en, ex.vocab.ar);
+  const hideArtEn = ex.type === "translate" || exam;
 
   // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
   // (ينتظر إغلاق فقاعة البومة إن كانت ظاهرة، ثم يفتح لوحة المفاتيح)
@@ -981,6 +994,19 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         <div style={{ fontSize: keyboardOpen ? 14 : 15, fontWeight: 700, color: "hsl(var(--muted-foreground))", marginBottom: keyboardOpen ? 8 : 16, direction: "rtl", textAlign: "center" }}>
           {ex.question}
         </div>
+
+        {/* رسمة الكلمة اللي يدور حولها السؤال — في الترجمة والاختبارات نخفي الكلمة الإنجليزية حتى ما نعطيها جاهزة */}
+        {showArt && ex.vocab && (
+          <div key={`art-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -4, marginBottom: 12 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "5px 14px 5px 5px", direction: "rtl" }}>
+              <VocabArt word={ex.vocab.en} ar={ex.vocab.ar} size={50} />
+              <div style={{ textAlign: "right", lineHeight: 1.25 }}>
+                {!hideArtEn && <div style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr", textAlign: "right" }}>{ex.vocab.en}</div>}
+                <div style={{ fontSize: hideArtEn ? 15 : 13, fontWeight: hideArtEn ? 800 : 600, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{ex.vocab.ar}</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* الجملة — كلمات قابلة للضغط لمعرفة المعنى */}
         {ex.sentence && (
