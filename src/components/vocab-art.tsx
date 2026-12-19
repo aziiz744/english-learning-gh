@@ -965,18 +965,56 @@ export function hasVocabArt(en: string, ar?: string): boolean {
 }
 
 /** رسمة الكلمة داخل مربع فئتها */
-export function VocabArt({ word, size = 52, ar }: { word: string; size?: number; ar?: string }) {
+export function VocabArt({ word, size = 52, ar, bare }: { word: string; size?: number; ar?: string; bare?: boolean }) {
   const key = ALIAS[word] ?? word;
   const a = ART[key];
   if (!a || (a.ar && ar && !a.ar.includes(ar))) return null;
   const [bg, sh] = CAT[a.cat];
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label={word} style={{ flexShrink: 0, display: "block" }}>
-      <rect x="2" y="2" width="56" height="56" rx="16" fill={bg} />
-      <ellipse cx="30" cy="49" rx="16" ry="3" fill={sh} />
+      {!bare && <rect x="2" y="2" width="56" height="56" rx="16" fill={bg} />}
+      <ellipse cx="30" cy="49" rx="16" ry="3" fill={bare ? "#0F2A3A" : sh} opacity={bare ? 0.08 : 1} />
       {a.draw()}
     </svg>
   );
+}
+
+/** مجموعة في مربع واحد: نفس الشي مكرر (الجمع: الأكواب = ٣ أكواب) أو أكثر من شخص (أبي وأخي) */
+export function GroupArt({ words, size = 52, bare }: { words: string[]; size?: number; bare?: boolean }) {
+  const list = words.map(w => ALIAS[w] ?? w).filter(k => ART[k]);
+  if (!list.length) return null;
+  if (list.length === 1) return <VocabArt word={list[0]} size={size} bare={bare} />;
+  const [bg, sh] = CAT[ART[list[0]].cat];
+  // أماكن القطع (الخلفية أولاً ثم الأمام) — حول مركز ٣٠،٣٠
+  const spots = list.length === 2
+    ? [{ x: 19.5, y: 31, s: 0.66 }, { x: 40.5, y: 31, s: 0.66 }]
+    : [{ x: 18, y: 27, s: 0.56 }, { x: 42, y: 27, s: 0.56 }, { x: 30, y: 33, s: 0.6 }];
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" role="img" aria-label={words.join(" ")} style={{ flexShrink: 0, display: "block" }}>
+      {!bare && <rect x="2" y="2" width="56" height="56" rx="16" fill={bg} />}
+      <ellipse cx="30" cy="49" rx="20" ry="3.2" fill={bare ? "#0F2A3A" : sh} opacity={bare ? 0.08 : 1} />
+      {list.slice(0, 3).map((k, i) => (
+        <g key={i} transform={`translate(${spots[i].x} ${spots[i].y}) scale(${spots[i].s}) translate(-30 -30)`}>{ART[k].draw()}</g>
+      ))}
+    </svg>
+  );
+}
+
+/** رسمة الفاعل في قاعدة الضمائر — «(الأكواب) هي نظيفة» يصير واضح إن الكلام عن الأكواب */
+const SUBJ_ART: Record<string, string[]> = {
+  "Ahmed": ["man"], "Khalid": ["man"], "My father": ["man"], "My uncle": ["man"], "My brother": ["brother"],
+  "Sara": ["woman"], "Noura": ["woman"], "My mother": ["woman"], "My grandmother": ["lady"], "My sister": ["sister"],
+  "The teacher": ["teacher"],
+  "My friends": ["friend"], "The students": ["student", "student", "student"],
+  "The girls": ["girl", "girl", "girl"], "The children": ["child", "child", "child"], "The boys": ["boy", "boy", "boy"],
+  "Ahmed and Sara": ["man", "woman"], "My mother and my sister": ["woman", "sister"], "My father and my brother": ["man", "brother"],
+  "The room": ["room"], "The car": ["car"], "The book": ["book"], "The phone": ["phone"], "The coffee": ["cup"],
+  "The cat": ["cat"], "The dog": ["dog"],
+  "The bags": ["bag", "bag", "bag"], "The cars": ["car", "car", "car"], "The cups": ["cup", "cup", "cup"], "The birds": ["bird", "bird", "bird"],
+};
+export function subjectArt(subj?: string): string[] | null {
+  const w = subj ? SUBJ_ART[subj] : undefined;
+  return w && w.every(k => ART[k]) ? w : null;
 }
 
 /** كل الكلمات المرسومة (لصفحة المراجعة والاختبارات) */

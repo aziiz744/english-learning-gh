@@ -10,7 +10,8 @@ import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
 import { FeatureTile, FeatureIcon, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
-import { VocabArt, hasVocabArt, verbArt } from "@/components/vocab-art";
+import { VocabArt, hasVocabArt, verbArt, GroupArt, subjectArt } from "@/components/vocab-art";
+import { pronounsBank } from "@/grammar/banks/pronouns-bank";
 import { SceneArt } from "@/components/scene-art";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
@@ -869,8 +870,12 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
   // رسمة السؤال: art الخاصة (أدوات السؤال) أو كلمة الدرس في القواعد اللي كلماتها أشياء
   // قواعد الأفعال (المضارع · s الغائب · can): رسمة الفعل نفسه
   const vArt = VERB_TOPICS.has(ex.meta?.topic ?? "") ? verbArt(ex.meta?.verb) : null;
-  const artW: { en: string; ar: string; key?: string } | undefined = vArt ?? ex.art ?? (ART_TOPICS.has(ex.meta?.topic ?? "") ? ex.vocab : undefined);
-  const showArt = !keyboardOpen && !!artW && !ex.scene && (!!artW.key || hasVocabArt(artW.en, artW.ar));
+  // قاعدة الضمائر: رسمة الفاعل الأصلي (٣ أكواب للأكواب · أبي وأخي معاً) — يتضح عن مين/وش الكلام
+  const sArt = ex.meta?.topic === "pronouns" ? subjectArt(ex.meta?.subj) : null;
+  const artW: { en: string; ar: string; key?: string; group?: string[] } | undefined = sArt
+    ? { en: ex.meta!.subj!, ar: pronounsBank.subjects.find(x => x.en === ex.meta!.subj)?.ar ?? "", group: sArt }
+    : vArt ?? ex.art ?? (ART_TOPICS.has(ex.meta?.topic ?? "") ? ex.vocab : undefined);
+  const showArt = !keyboardOpen && !!artW && !ex.scene && (!!artW.key || !!artW.group || hasVocabArt(artW.en, artW.ar));
   // الفعل بالإنجليزي ما نكتبه في قواعد الأفعال: ما نبي «drink» يوحي بالجواب لما المطلوب drinks
   const hideArtEn = ex.type === "translate" || exam || !!vArt;
 
@@ -1013,12 +1018,14 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
 
         {/* رسمة الكلمة اللي يدور حولها السؤال — في الترجمة والاختبارات نخفي الكلمة الإنجليزية حتى ما نعطيها جاهزة */}
         {showArt && artW && (
-          <div key={`art-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -4, marginBottom: 12 }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "5px 14px 5px 5px", direction: "rtl" }}>
-              <VocabArt word={artW.key ?? artW.en} ar={artW.key ? undefined : artW.ar} size={50} />
-              <div style={{ textAlign: "right", lineHeight: 1.25 }}>
-                {!hideArtEn && <div style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr", textAlign: "right" }}>{artW.en}</div>}
-                <div style={{ fontSize: hideArtEn ? 15 : 13, fontWeight: hideArtEn ? 800 : 600, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{artW.ar}</div>
+          <div key={`art-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -10, marginBottom: 10 }}>
+            {/* الرسمة لحالها بدون مربع — أكبر، وتحتها الكلمة */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, direction: "rtl" }}>
+              {artW.group ? <GroupArt words={artW.group} size={84} bare /> : <VocabArt word={artW.key ?? artW.en} ar={artW.key ? undefined : artW.ar} size={84} bare />}
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: -4 }}>
+                {!hideArtEn && <span style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr" }}>{artW.en}</span>}
+                {!hideArtEn && <span style={{ width: 4, height: 4, borderRadius: 4, background: "hsl(var(--muted-foreground) / 0.5)", alignSelf: "center" }} />}
+                <span style={{ fontSize: hideArtEn ? 16 : 14, fontWeight: hideArtEn ? 800 : 700, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{artW.ar}</span>
               </div>
             </div>
           </div>

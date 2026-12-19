@@ -52,7 +52,7 @@ export function pronSkill(m: NonNullable<GrammarExercise["meta"]>): string {
 
 const ck = (...ss: Sentence[]) => ss.map(x => `${x.subj.en}|${x.predEn}`);
 const meta = (s: SubjectWord, extra: Partial<NonNullable<GrammarExercise["meta"]>> = {}): GrammarExercise["meta"] => ({
-  topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound, ...extra,
+  topic: "pronouns", pron: pronOf(s), kind: s.kind, plural: !!s.plural, compound: s.compound, subj: s.en, ...extra,
 });
 
 /** لماذا هذا الضمير — بلغة واضحة للعربي */

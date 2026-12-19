@@ -78,6 +78,7 @@ export interface GrammarExercise {
     naive?: string;                // قاعدة s: الكتابة الساذجة الخاطئة (watchs · studys)
     short?: boolean;               // سؤال إجابة مختصرة (Yes, he does)
     prep?: string;                 // قاعدة حروف المكان: الحرف الصحيح (on / in front of…)
+    subj?: string;                 // قاعدة الضمائر: الفاعل الأصلي (The cups) — لرسمته
     qw?: string;                   // قاعدة أدوات السؤال: الأداة الصحيحة (What / Where / Who)
     be?: string;                   // قاعدة أدوات السؤال: is / are في السؤال
   };
