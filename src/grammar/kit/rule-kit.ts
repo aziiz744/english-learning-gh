@@ -20,8 +20,8 @@ import { shuffle } from "../gen-core";
 //   4) grammar/index.ts      — إضافتها لـ GRAMMAR_LESSONS
 // ════════════════════════════════════════════════════════════════
 
-export type KitKind = "Choose" | "Arabic" | "Judge" | "JudgeFix" | "Fill" | "Correct" | "Reorder" | "Translate";
-export const KIT_KINDS: KitKind[] = ["Choose", "Arabic", "Judge", "JudgeFix", "Fill", "Correct", "Reorder", "Translate"];
+export type KitKind = "Choose" | "Arabic" | "Judge" | "JudgeFix" | "Fill" | "Correct" | "Reorder" | "Translate" | "Pick";
+export const KIT_KINDS: KitKind[] = ["Choose", "Arabic", "Judge", "JudgeFix", "Fill", "Correct", "Reorder", "Translate", "Pick"];
 
 /** سياق التوليد: نطاق المرحلة، ومهارة مفروضة (اختبار الإتقان) */
 export interface KitCtx { scope?: string; force?: string }
@@ -63,6 +63,12 @@ export interface KitItem {
   fillQ?: string;
   /** كلمات لا نتساهل في إملائها عند التصحيح (boxs ≠ boxes) */
   strict?: string[];
+  /** جمل كاملة بديلة صحيحة (للكتابة: الترجمة والتصحيح) */
+  alts?: string[];
+  /** مشهد مرسوم يرافق السؤال (حروف المكان) */
+  scene?: GrammarExercise["scene"];
+  /** «اختر الصورة الصحيحة»: المشهد الصحيح أولاً ثم مشهدان خاطئان (مع سبب كل خطأ) */
+  pics?: () => { id: string; scene: NonNullable<GrammarExercise["scene"]>; why?: string }[] | null;
 }
 
 export interface RuleTexts {
@@ -88,7 +94,7 @@ export interface RuleDef<D> {
 
 export type KitGen = (b: GeneratorBank) => GrammarExercise | null;
 const OK = "صحيحة ✓", NO = "خاطئة ✗";
-const DIFF: Record<KitKind, number> = { Choose: 1, Arabic: 2, Judge: 2, JudgeFix: 3, Fill: 3, Correct: 4, Reorder: 3, Translate: 5 };
+const DIFF: Record<KitKind, number> = { Choose: 1, Arabic: 2, Judge: 2, JudgeFix: 3, Fill: 3, Correct: 4, Reorder: 3, Translate: 5, Pick: 2 };
 
 /** يصنع أنواع التمارين الثمانية لقاعدة واحدة */
 export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
@@ -102,7 +108,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
     return null;
   };
   const base = (it: KitItem, err?: string) => ({
-    vocab: it.vocab, skill: it.skill, coreKeys: [it.key], ...(it.strict ? { strict: it.strict } : {}),
+    vocab: it.vocab, skill: it.skill, coreKeys: [it.key], ...(it.strict ? { strict: it.strict } : {}), ...(it.scene ? { scene: it.scene } : {}),
     meta: { ...(it.meta ?? {}), topic: def.topic, ...(err ? { err: err as never } : {}) },
   });
   const correctSentence = (it: KitItem) => it.render(it.token);
@@ -184,7 +190,7 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
       if (wrongS === correctSentence(it)) return null;
       return {
         type: "correct", difficulty: d("Correct"), question: def.texts.correct(w.err),
-        sentence: wrongS, arabic: it.ar, answer: correctSentence(it),
+        sentence: wrongS, arabic: it.ar, answer: correctSentence(it), ...(it.alts ? { alts: it.alts } : {}),
         explanation: it.correctWhy?.(w) ?? it.why,
         commonMistake: { wrong: wrongS, why: it.wrongWhy(w) },
         ...base(it, w.err),
@@ -204,7 +210,23 @@ export function makeRuleGens<D>(def: RuleDef<D>): Record<string, KitGen> {
       const it = item(bank, { forTranslate: true }); if (!it) return null;
       return {
         type: "translate", difficulty: d("Translate"), question: def.texts.translate(it),
-        arabic: it.ar, answer: correctSentence(it), explanation: it.why, ...base(it),
+        arabic: it.ar, answer: correctSentence(it), ...(it.alts ? { alts: it.alts } : {}), explanation: it.why, ...base(it),
+      };
+    },
+    // اختر الصورة: الجملة الإنجليزية + ٣ مشاهد — بدون الترجمة (الفهم من الإنجليزي نفسه)
+    Pick: bank => {
+      const it = item(bank); if (!it?.pics) return null;
+      const ps = it.pics(); if (!ps || ps.length < 3) return null;
+      const opts = shuffle(ps.map(p => p.id));
+      const wrong = ps.find(p => p.id !== ps[0].id)!;
+      const { scene: _s, ...b } = base(it);
+      return {
+        type: "choose", difficulty: d("Pick"), question: "اختر الصورة اللي توصف الجملة",
+        sentence: correctSentence(it), options: opts, answer: ps[0].id,
+        pics: Object.fromEntries(ps.map(p => [p.id, p.scene])),
+        explanation: it.why,
+        commonMistake: wrong.why ? { wrong: wrong.id, why: wrong.why } : undefined,
+        ...b,
       };
     },
   };

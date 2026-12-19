@@ -9,6 +9,7 @@ import { thereIs } from "./lessons/07-there-is";
 import { presentSimple } from "./lessons/08-present-simple";
 import { thirdPerson } from "./lessons/09-third-person";
 import { can } from "./lessons/10-can";
+import { prepositions } from "./lessons/11-prepositions";
 import { generateMixedReview } from "./generator";
 import { toBeBank } from "./banks/to-be-bank";
 
@@ -28,6 +29,7 @@ export const GRAMMAR_LESSONS: GrammarLesson[] = [
   presentSimple,
   thirdPerson,
   can,
+  prepositions,
   // الدروس القادمة ستُضاف هنا: المضارع البسيط، he/she/it + s، ...
 ];
 

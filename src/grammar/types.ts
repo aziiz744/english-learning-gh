@@ -1,3 +1,4 @@
+import type { SceneSpec } from "./scene-types";
 import type { GeneratorBank } from "./gen-core";
 
 // ════════════════════════════════════════════════════════════════
@@ -38,9 +39,15 @@ export interface GrammarExercise {
   coreKeys?: string[];
   // كلمات لا نتساهل في إملائها عند التصحيح (قاعدة الجمع: boxs ≠ boxes)
   strict?: string[];
+  // مشهد مرسوم يوضح السؤال (حروف المكان) — الصورة هي الحقيقة اللي يُبنى عليها الجواب
+  scene?: SceneSpec;
+  // «اختر الصورة الصحيحة»: كل خيار (options) له مشهد
+  pics?: Record<string, SceneSpec>;
+  // إجابات كتابية بديلة صحيحة أيضاً (The cat is beside the box = next to)
+  alts?: string[];
   // معلومات للمدرّب (البومة) حتى تفهم نوع الخطأ بدقّة — تُملأ في القواعد التي تحتاجها
   meta?: {
-    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s" | "can";
+    topic?: "pronouns" | "articles" | "plurals" | "possessives" | "demonstratives" | "there-is" | "present-simple" | "third-person-s" | "can" | "prepositions-place";
     art?: string;                  // a / an / none (قاعدة a / an)
     pron?: string;                 // الضمير الصحيح (He / She / It / We / You / They / I)
     kind?: "person" | "thing" | "animal";
@@ -66,6 +73,7 @@ export interface GrammarExercise {
     the?: string;                  // قاعدة المضارع: «the coffee» — خطأ the للعموم
     naive?: string;                // قاعدة s: الكتابة الساذجة الخاطئة (watchs · studys)
     short?: boolean;               // سؤال إجابة مختصرة (Yes, he does)
+    prep?: string;                 // قاعدة حروف المكان: الحرف الصحيح (on / in front of…)
   };
 }
 

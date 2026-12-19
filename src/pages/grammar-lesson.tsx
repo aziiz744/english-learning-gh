@@ -11,6 +11,7 @@ import { ClickableSentence, type BlankState } from "@/components/clickable-sente
 import { Owl } from "@/components/owl";
 import { FeatureTile, FeatureIcon, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
 import { VocabArt, hasVocabArt } from "@/components/vocab-art";
+import { SceneArt } from "@/components/scene-art";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
 import { nextLessonTitle, nextLessonReady, buildReviewLesson, REVIEW_ALL_ID } from "@/grammar";
@@ -889,7 +890,13 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
     if (ex.type === "choose") {
       result = normalize(userAnswer) === normalize(ex.answer) ? "exact" : "wrong";
     } else {
-      result = fuzzyCompare(userAnswer, ex.answer, ex.strict);
+      // إجابات بديلة صحيحة (beside = next to) — نأخذ أفضل نتيجة
+      result = "wrong";
+      for (const a of [ex.answer, ...(ex.alts ?? [])]) {
+        const r = fuzzyCompare(userAnswer, a, ex.strict);
+        if (r === "exact") { result = r; break; }
+        if (r === "close") result = r;
+      }
     }
 
     const ok = result === "exact" || result === "close";
@@ -1008,6 +1015,15 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
           </div>
         )}
 
+        {/* مشهد حروف المكان — الصورة هي الحقيقة اللي يُبنى عليها الجواب (يصغر لما تنفتح لوحة المفاتيح) */}
+        {ex.scene && !ex.pics && (
+          <div key={`scene-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -6, marginBottom: keyboardOpen ? 8 : 12 }}>
+            <div style={{ width: "100%", maxWidth: keyboardOpen ? 180 : 330, transition: "max-width 0.25s ease", borderRadius: 18, boxShadow: "0 3px 0 hsl(var(--border))" }}>
+              <SceneArt spec={ex.scene} width="100%" tint={idx} />
+            </div>
+          </div>
+        )}
+
         {/* الجملة — كلمات قابلة للضغط لمعرفة المعنى */}
         {ex.sentence && (
           <div style={{ background: "hsl(var(--card))", border: `2px solid ${primary}25`, borderRadius: 16, padding: keyboardOpen ? "14px 14px 12px" : "22px 16px 16px", marginBottom: keyboardOpen ? 8 : 12, textAlign: "center" }}>
@@ -1033,7 +1049,38 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         )}
 
         {/* ── واجهة الإدخال حسب النوع ── */}
-        {ex.type === "choose" && ex.options && (
+        {/* اختر الصورة: كل خيار مشهد */}
+        {ex.type === "choose" && ex.options && ex.pics && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
+            {ex.options.map((opt, oi) => {
+              const sel = picked === opt;
+              const showCorrect = checked && opt === ex.answer;
+              const showWrong = checked && sel && opt !== ex.answer;
+              const last = oi === ex.options!.length - 1 && ex.options!.length % 2 === 1;
+              return (
+                <motion.button key={opt}
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: checked && !showCorrect && !showWrong ? 0.5 : 1, scale: 1 }}
+                  transition={{ delay: checked ? 0 : 0.08 + oi * 0.08, duration: 0.3, ease: "easeOut" }}
+                  onClick={() => { if (!checked) { setPicked(opt); hapticLight(); } }} disabled={checked}
+                  whileTap={checked ? undefined : { y: 3 }}
+                  aria-label={`الصورة ${oi + 1}`}
+                  style={{
+                    padding: 5, borderRadius: 20, cursor: checked ? "default" : "pointer",
+                    gridColumn: last ? "1 / -1" : undefined, justifySelf: last ? "center" : undefined, width: last ? "calc(50% - 5px)" : "100%",
+                    background: showCorrect ? "#22c55e22" : showWrong ? "#ef444422" : sel ? `${primary}22` : "hsl(var(--card))",
+                    borderStyle: "solid", borderWidth: "3px 3px 5px 3px",
+                    borderColor: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--border))",
+                    transition: "background 0.2s, border-color 0.2s",
+                  }}>
+                  <SceneArt spec={ex.pics![opt]} width="100%" tint={idx} />
+                </motion.button>
+              );
+            })}
+          </div>
+        )}
+
+        {ex.type === "choose" && ex.options && !ex.pics && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
             {ex.options.map((opt, oi) => {
               const sel = picked === opt;
@@ -1144,11 +1191,15 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
                 القاعدة صحيحة! الكتابة الصحيحة: <span style={{ fontWeight: 800, color: "#16a34a" }}>{ex.answer}</span>
               </div>
             )}
-            {!isCorrect && (
+            {!isCorrect && (ex.pics ? (
+              <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "rtl" }}>
+                الصورة الصحيحة هي المحدّدة <span style={{ fontWeight: 800, color: "#16a34a" }}>بالأخضر</span>
+              </div>
+            ) : (
               <div style={{ fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 8, direction: "ltr", textAlign: "left" }}>
                 الإجابة الصحيحة: <span style={{ fontWeight: 800, color: "#16a34a" }}>{ex.answer}</span>
               </div>
-            )}
+            ))}
             {/* شرح الخطأ الشائع (إن وقع فيه) */}
             {hitCommonMistake && ex.commonMistake && (
               <div style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13.5, color: "hsl(var(--foreground))", lineHeight: 1.7, background: "hsl(var(--card) / 0.5)", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
