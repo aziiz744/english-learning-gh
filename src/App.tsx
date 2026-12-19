@@ -36,7 +36,7 @@ function PageLoader() {
       minHeight: "70vh", display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", gap: 16,
     }}>
-      <img src="/logo.png" alt="مسار الإنجليزية" width={64} height={64}
+      <img src="/logo.png" alt="Owlio: قواعد الإنجليزية" width={64} height={64}
         style={{ width: 64, height: 64, borderRadius: 18, animation: "logoPulse 1.4s ease-in-out infinite" }} />
       <div style={{
         width: 32, height: 32, borderRadius: "50%",

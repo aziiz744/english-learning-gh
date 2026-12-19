@@ -95,7 +95,7 @@ function SidebarContent({ location, stats, user, authLoading, login, logout, onN
           />
           <div>
             <span className="font-bold text-lg text-primary tracking-tight leading-none block">Owlio</span>
-            <span className="text-xs text-muted-foreground">مسار الإنجليزية</span>
+            <span className="text-xs text-muted-foreground">قواعد الإنجليزية</span>
           </div>
         </div>
       </div>
