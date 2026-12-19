@@ -6,6 +6,11 @@ import { X, Mail, Lock, Loader2, Eye, EyeOff, UserPlus, LogIn, KeyRound, CheckCi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
+import { isNative } from "@/lib/native";
+
+// روابط الإيميل (تغيير كلمة المرور/التأكيد) تفتح دائماً على الموقع —
+// داخل تطبيق الجوال عنوان الصفحة capacitor://localhost وما يفتح من الإيميل
+const SITE_URL = isNative ? "https://english-learning-gh.vercel.app" : window.location.origin;
 
 type Mode = "login" | "register" | "forgot";
 
@@ -45,11 +50,16 @@ export function LoginModal() {
     if (mode === "forgot") {
       setLoading(true);
       const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${SITE_URL}/reset-password`,
       });
       setLoading(false);
-      if (err) setError("حدث خطأ، تأكد من الإيميل");
-      else setSuccess("تم الإرسال! راجع بريدك الإلكتروني");
+      if (err) {
+        const m = err.message.toLowerCase();
+        if (m.includes("rate limit") || err.status === 429) setError("طلبت رابط قبل شوي — انتظر دقائق وحاول مرة ثانية");
+        else if (m.includes("invalid") && m.includes("email")) setError("تأكد من كتابة الإيميل صح");
+        else setError("ما قدرنا نرسل الرابط الحين — حاول بعد قليل");
+      }
+      else setSuccess("أرسلنا لك رابط تغيير كلمة المرور — راجع بريدك، وإذا ما لقيته شوف مجلد «الرسائل غير المرغوبة» (Spam)");
       return;
     }
 
@@ -75,7 +85,7 @@ export function LoginModal() {
       const { data: signUpData, error: err } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: `${window.location.origin}/reset-password` },
+        options: { emailRedirectTo: `${SITE_URL}/reset-password` },
       });
       if (!err && signUpData?.user) {
         // Save gender to user_stats

@@ -49,7 +49,7 @@ export default function Privacy() {
         <p>
           لأي استفسار حول الخصوصية، تواصل معنا عبر البريد الإلكتروني:
           <br />
-          <span style={{ fontWeight: 700, direction: "ltr", display: "inline-block" }}>support@englishpath.app</span>
+          <span style={{ fontWeight: 700, direction: "ltr", display: "inline-block" }}>owlio.grammar@gmail.com</span>
         </p>
 
         <p style={{ marginTop: 32, color: "hsl(var(--muted-foreground))", fontSize: 13 }}>
