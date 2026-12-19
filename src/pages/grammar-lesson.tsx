@@ -1023,9 +1023,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         {/* مشهد حروف المكان — الصورة هي الحقيقة اللي يُبنى عليها الجواب (يصغر لما تنفتح لوحة المفاتيح) */}
         {ex.scene && !ex.pics && (
           <div key={`scene-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -6, marginBottom: keyboardOpen ? 8 : 12 }}>
-            <div style={{ width: "100%", maxWidth: keyboardOpen ? 180 : 330, transition: "max-width 0.25s ease", borderRadius: 18, boxShadow: "0 3px 0 hsl(var(--border))" }}>
-              <SceneArt spec={ex.scene} width="100%" tint={idx} />
-            </div>
+            <SceneArt spec={ex.scene} scale={keyboardOpen ? 0.95 : 1.4} />
           </div>
         )}
 
@@ -1089,14 +1087,16 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
                   whileTap={checked ? undefined : { y: 3 }}
                   aria-label={`الصورة ${oi + 1}`}
                   style={{
-                    padding: 5, borderRadius: 20, cursor: checked ? "default" : "pointer",
+                    padding: 8, borderRadius: 20, cursor: checked ? "default" : "pointer",
                     gridColumn: last ? "1 / -1" : undefined, justifySelf: last ? "center" : undefined, width: last ? "calc(50% - 5px)" : "100%",
                     background: showCorrect ? "#22c55e22" : showWrong ? "#ef444422" : sel ? `${primary}22` : "hsl(var(--card))",
                     borderStyle: "solid", borderWidth: "3px 3px 5px 3px",
                     borderColor: showCorrect ? "#22c55e" : showWrong ? "#ef4444" : sel ? primary : "hsl(var(--border))",
                     transition: "background 0.2s, border-color 0.2s",
                   }}>
-                  <SceneArt spec={ex.pics![opt]} width="100%" tint={idx} />
+                  <div style={{ height: 104, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+                    <SceneArt spec={ex.pics![opt]} fit={[148, 100]} />
+                  </div>
                 </motion.button>
               );
             })}

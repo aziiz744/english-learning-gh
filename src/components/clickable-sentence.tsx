@@ -68,8 +68,8 @@ export function ClickableSentence({
     const tone = blankState === "correct" ? GREEN : blankState === "wrong" ? RED : color;
     const hasValue = !!blankValue;
     return (
-      <span key={key} style={{ display: "inline-flex", alignItems: "flex-end", gap: 6 }}>
-        {prefix && <span style={{ ...BASE, fontWeight: 700, borderBottom: "2px solid transparent", color: "hsl(var(--foreground))" }}>{prefix}</span>}
+      <span key={key} style={{ display: "inline-flex", alignItems: "flex-end", gap: 6, flexShrink: 0, maxWidth: "100%" }}>
+        {prefix && <span style={{ ...BASE, fontWeight: 700, borderBottom: "2px solid transparent", color: "hsl(var(--foreground))", whiteSpace: "nowrap" }}>{prefix}</span>}
         <motion.span
           onClick={onBlankClick}
           // اهتزاز خفيف عند الخطأ، ونبضة عند الصواب
@@ -116,7 +116,7 @@ export function ClickableSentence({
             </motion.span>
           )}
         </AnimatePresence>
-        {suffix && <span style={{ ...BASE, fontWeight: 700, borderBottom: "2px solid transparent", color: "hsl(var(--foreground))", marginInlineStart: -4 }}>{suffix}</span>}
+        {suffix && <span style={{ ...BASE, fontWeight: 700, borderBottom: "2px solid transparent", color: "hsl(var(--foreground))", marginInlineStart: -4, whiteSpace: "nowrap" }}>{suffix}</span>}
       </span>
     );
   };
@@ -144,7 +144,7 @@ export function ClickableSentence({
           : "2px dotted hsl(var(--muted-foreground))";
 
         return (
-          <span key={i} style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+          <span key={i} style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
             {/* بطاقة المعنى — فوق الكلمة مباشرة (الإزاحة عبر x لأن framer يتحكّم في transform) */}
             <AnimatePresence>
               {active === i && meaning && (
@@ -177,7 +177,7 @@ export function ClickableSentence({
             <span
               onClick={() => hasMeaning && setActive(active === i ? null : i)}
               style={{
-                ...BASE, fontWeight: 700,
+                ...BASE, fontWeight: 700, whiteSpace: "nowrap", wordBreak: "keep-all",
                 color: "hsl(var(--foreground))",
                 cursor: hasMeaning ? "pointer" : "default",
                 borderBottom: underline,

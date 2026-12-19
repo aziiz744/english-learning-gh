@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type CSSProperties } from "react";
+import type { ReactNode, CSSProperties } from "react";
 
 // ════════════════════════════════════════════════════════════════
 //  محرّك مشاهد حروف المكان — يركّب المشهد من ٣ قطع:
@@ -154,50 +154,27 @@ export const REFS: Record<RefId, Ref> = {
 };
 
 // ═════════ المشهد ═════════
-const ZOOM = 1.3;
-
-
-/** خلفية الغرفة: جدار + أرضية خشب + نافذة ولوحة — هادئة حتى يبقى التركيز على الأشياء */
-function Room({ tint }: { tint: number }) {
-  const walls = ["#FBF3E6", "#EEF5FB", "#F3F0FC", "#EEF7EC"];
-  const wall = walls[tint % walls.length];
-  return (<>
-    <rect x="0" y="0" width="240" height="150" fill={wall} />
-    <rect x="0" y="88" width="240" height="4" fill="#fff" opacity=".7" />
-    <path d="M0 92h240" stroke="#E2D2BA" strokeWidth=".8" opacity=".7" />
-    <rect x="0" y="122" width="240" height="28" fill="#EBCF9F" />
-    <path d="M0 122h240" stroke="#fff" strokeWidth="3" />
-    {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M${12 + i * 46} 126l-6 24`} stroke="#DDBB84" strokeWidth="1" />)}
-    <path d="M0 136h240" stroke="#DDBB84" strokeWidth=".8" opacity=".7" />
-    {/* نافذة */}
-    <g transform="translate(26 18)">
-      <rect x="0" y="0" width="40" height="34" rx="3" fill="#CFE6F8" stroke="#fff" strokeWidth="3" />
-      <path d="M20 0v34M0 17h40" stroke="#fff" strokeWidth="2" />
-      <circle cx="30" cy="9" r="4" fill="#FAC775" opacity=".9" />
-      <path d="M-4-3c6 8 6 30 0 40h8c-2-10-2-30 0-40Z" fill="#F0997B" opacity=".85" /><path d="M44-3c-6 8-6 30 0 40h-8c2-10 2-30 0-40Z" fill="#F0997B" opacity=".85" />
-      <rect x="-6" y="-5" width="52" height="3" rx="1.5" fill="#C9935A" />
-    </g>
-    {/* لوحة */}
-    <g transform="translate(184 22)">
-      <rect x="0" y="0" width="30" height="24" rx="2" fill="#fff" stroke="#E3C3A0" strokeWidth="2" />
-      <path d="M4 19l7-8 5 5 4-4 6 7Z" fill="#97C459" /><circle cx="21" cy="7" r="3" fill="#EF9F27" />
-    </g>
-  </>);
-}
-
 const at = (x: number, y: number, s: number, node: ReactNode, key?: string) => <g key={key} transform={`translate(${x} ${y}) scale(${s})`}>{node}</g>;
 
 /** يرسم المشهد كامل — y=122 هو الأرض */
-export function SceneArt({ spec, width = 300, tint = 0 }: { spec: SceneSpec; width?: number | string; tint?: number }) {
-  const clip = `sc${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+export function SceneArt({ spec, width, scale, fit }: { spec: SceneSpec; width?: number | string; scale?: number; tint?: number;
+  /** يملأ مساحة [عرض، ارتفاع] قدر الإمكان (خيارات «اختر الصورة») — مع حدّ أعلى للتكبير */
+  fit?: [number, number] }) {
   const T = TARGETS[spec.target], R = REFS[spec.ref];
   const FLOOR = 122;
   const layers: ReactNode[] = [];
+  // حدود المحتوى — نقصّ المشهد عليها (بدون غرفة ولا إطار: الأثاث والشي فقط)
+  const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: FLOOR + 4 };
+  const grow = (cx: number, w: number, top: number, bottom = FLOOR + 4) => {
+    box.x0 = Math.min(box.x0, cx - w / 2); box.x1 = Math.max(box.x1, cx + w / 2);
+    box.y0 = Math.min(box.y0, top); box.y1 = Math.max(box.y1, bottom);
+  };
   const s = 1;                                     // مقياس المرجع
   const ts = spec.target === "ball" ? 1 : 0.95;    // مقياس الشي
-  const tgt = (x: number, y: number, sc = ts, key = "t") => at(x, y, sc, <>{shadow(T.w * 1.1)}{T.draw({})}</>, key);
+  const tgt = (x: number, y: number, sc = ts, key = "t") => { grow(x, T.w * 1.2 * sc, y - T.h * sc, y + 4); return at(x, y, sc, <>{shadow(T.w * 1.1)}{T.draw({})}</>, key); };
   const ref = (id: RefId, x: number, key: string, open = false) => {
     const r = REFS[id];
+    grow(x, r.w + 6, FLOOR - r.h);
     return at(x, FLOOR, s, <>{shadow(r.w * 0.95)}{r.back?.({ open })}{r.draw({ open })}</>, key);
   };
 
@@ -207,6 +184,7 @@ export function SceneArt({ spec, width = 300, tint = 0 }: { spec: SceneSpec; wid
       const dx = spec.ref === "bed" ? 18 : spec.ref === "sofa" ? 14 : 0;
       // ظل تلامس صغير على السطح — يثبّت الشي فوقه بدل ما يبان طاير
       layers.push(at(120 + dx, FLOOR - (R.top ?? R.h), ts, <>{shadow(T.w * 0.9)}{T.draw({})}</>, "t"));
+      grow(120 + dx, T.w * ts, FLOOR - (R.top ?? R.h) - T.h * ts);
       break;
     }
     case "under": {
@@ -217,11 +195,13 @@ export function SceneArt({ spec, width = 300, tint = 0 }: { spec: SceneSpec; wid
     case "in": {
       const r = REFS[spec.ref];
       layers.push(at(120, FLOOR, s, <>{shadow(r.w * 0.95)}{r.back?.({ open: true })}</>, "rb"));
+      grow(120, r.w + 6, FLOOR - r.h - 6);
       // يرتفع الشي داخل الوعاء بقدر يكفي لظهور رأسه فوق الحافة (والباقي مخفي داخله)
       const sc = ts * (spec.ref === "bag" ? 0.9 : 1);
       const rim = r.inside?.rim ?? 40;
       const show = spec.target === "book" ? 0.55 : spec.target === "ball" ? 0.6 : 0.62;
       layers.push(at(120, FLOOR - (rim - T.h * sc * (1 - show)), sc, T.draw({}), "t"));
+      grow(120, T.w * sc, FLOOR - (rim - T.h * sc * (1 - show)) - T.h * sc);
       layers.push(at(120, FLOOR, s, r.draw({ open: true }), "rf"));
       break;
     }
@@ -235,6 +215,7 @@ export function SceneArt({ spec, width = 300, tint = 0 }: { spec: SceneSpec; wid
       // الشي أبعد: أعلى قليلاً وأصغر، ويطلّ من خلف المرجع (يظهر رأسه)
       const lift = Math.max(0, R.h - T.h * ts * 0.92 * 0.55);     // نصف الشي تقريباً يطلّ فوق المرجع
       layers.push(at(126, FLOOR - 6 - lift, ts * 0.92, <>{T.draw({})}</>, "t"));
+      grow(126, T.w * ts, FLOOR - 6 - lift - T.h * ts * 0.92);
       layers.push(ref(spec.ref, 120, "r"));
       break;
     }
@@ -254,14 +235,15 @@ export function SceneArt({ spec, width = 300, tint = 0 }: { spec: SceneSpec; wid
     }
   }
 
+  // قصّ المشهد على المحتوى مع هامش — والوحدة ثابتة بين الأسئلة (scale = بكسل لكل وحدة) فما يكبر شي على حساب شي
+  const P = 6;
+  const vb = [box.x0 - P, box.y0 - P, box.x1 - box.x0 + 2 * P, box.y1 - box.y0 + 2 * P].map(v => Math.round(v * 10) / 10);
+  const k = fit ? Math.min(fit[0] / vb[2], fit[1] / vb[3], 1.25) : scale;
+  const w = width ?? (k ? Math.round(vb[2] * k) : "100%");
   return (
-    <svg width={width} viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${T.en} ${spec.prep} ${R.en}`} style={{ display: "block", borderRadius: 18 }}>
-      <defs><clipPath id={clip}><rect x="0" y="0" width="240" height="150" rx="18" /></clipPath></defs>
-      <g clipPath={`url(#${clip})`}>
-        <Room tint={tint} />
-        {/* «الكاميرا» مقرّبة على الأرض حتى تكون الأشياء هي البطل، والغرفة خلفية هادئة */}
-        <g transform={`translate(120 ${FLOOR}) scale(${ZOOM}) translate(-120 -${FLOOR})`}>{layers}</g>
-      </g>
+    <svg width={w} viewBox={vb.join(" ")} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${T.en} ${spec.prep} ${R.en}`}
+      style={{ display: "block", maxWidth: "100%", height: "auto", overflow: "visible" }}>
+      {layers}
     </svg>
   );
 }
