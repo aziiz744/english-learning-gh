@@ -1,11 +1,11 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  // معرّف التطبيق الفريد (Bundle ID) — غيّره لاسم نطاقك العكسي
-  // مثال: com.yourname.englishpath — يجب أن يكون فريداً على App Store
-  appId: 'com.englishpath.app',
+  // معرّف التطبيق الفريد (Bundle ID) — نفس اللي تسجّله في App Store Connect بالضبط
+  // يتغيّر بسهولة قبل أول رفع للمتجر، وبعدها يصير ثابت للأبد
+  appId: 'com.owlio.english',
   // اسم التطبيق كما يظهر تحت الأيقونة
-  appName: 'مسار الإنجليزية',
+  appName: 'Owlio',
   // مجلد ملفات الويب بعد البناء (Vite يبني في dist)
   webDir: 'dist',
   // إعدادات إضافية
@@ -14,8 +14,9 @@ const config: CapacitorConfig = {
     backgroundColor: '#F3F9FA',
     // السماح بالتمرير المرن (bounce) — إحساس أصلي
     scrollEnabled: true,
-    // منع التكبير بالإصبعين (يبقى التطبيق ثابت المقاس)
-    contentInset: 'always',
+    // المسافات الآمنة (النوتش وشريط الهوم) تتعامل معها الواجهة بنفسها عبر env(safe-area-inset-*)
+    // — 'always' هنا يضاعف المسافة فوق وتحت
+    contentInset: 'never',
   },
   android: {
     backgroundColor: '#F3F9FA',
@@ -34,6 +35,11 @@ const config: CapacitorConfig = {
     StatusBar: {
       style: 'LIGHT',            // نص داكن فوق خلفية فاتحة
       backgroundColor: '#F3F9FA',
+    },
+    // لوحة المفاتيح: تصغّر الصفحة فوقها (مثل سفاري) — الواجهة مبنية على هذا
+    Keyboard: {
+      resize: 'native',
+      resizeOnFullScreen: true,
     },
     // الإشعارات المحلية (تذكير الدراسة اليومي)
     LocalNotifications: {

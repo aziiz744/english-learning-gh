@@ -8,7 +8,7 @@ import type { ReactNode, CSSProperties } from "react";
 //  • كل رسمة لشي واحد دائماً — حتى لو الجواب جمع (ما نكشف الجواب)
 // ════════════════════════════════════════════════════════════════
 
-export type ArtCat = "vehicle" | "food" | "nature" | "thing" | "study" | "place" | "people";
+export type ArtCat = "vehicle" | "food" | "nature" | "thing" | "study" | "place" | "people" | "action";
 const CAT: Record<ArtCat, [string, string]> = {          // [خلفية، ظل]
   vehicle: ["#E1F5EE", "#9FE1CB"],
   food: ["#FAECE7", "#F5C4B3"],
@@ -17,6 +17,7 @@ const CAT: Record<ArtCat, [string, string]> = {          // [خلفية، ظل]
   study: ["#E6F1FB", "#B5D4F4"],
   place: ["#FAEEDA", "#FAC775"],
   people: ["#FBEAF0", "#F4C0D1"],
+  action: ["#E4F4F7", "#A8DCE6"],
 };
 
 // ── ألوان ثابتة ──
@@ -701,6 +702,259 @@ const ART: Record<string, Art> = {
     front: <path d="M37 41l2-1.4 2 1.4v2.8l-2 1.2-2-1.2Z" fill={GOLD} /> }) },
 };
 
+// ═════════ الأفعال (قواعد المضارع · s الغائب · can) — مفتاحها "v:الفعل" حتى ما تتعارض مع الأسماء (watch = ساعة) ═════════
+const ACT: ArtCat = "action";
+const footprint = (x: number, y: number, r: number, key: string) => (
+  <g key={key} transform={`translate(${x} ${y}) rotate(${r})`}>
+    <S w={2.5}><ellipse cx="0" cy="0" rx="3.4" ry="5.2" fill={C.brownL} /></S>
+    <circle cx="-2.2" cy="-6.6" r="1.1" fill={C.brownL} /><circle cx="0" cy="-7.4" r="1.2" fill={C.brownL} /><circle cx="2.2" cy="-6.6" r="1.1" fill={C.brownL} />
+  </g>
+);
+const note = (x: number, y: number, fill: string) => (<>
+  <path d={`M${x + 3.2} ${y}v-10l5 1.6`} stroke={fill} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  <ellipse cx={x} cy={y} rx="3.4" ry="2.6" fill={fill} stroke="#fff" strokeWidth="1.5" style={{ paintOrder: "stroke" } as CSSProperties} />
+</>);
+const VERB_ART: Record<string, Art> = {
+  "v:swim": { cat: ACT, draw: () => (<>
+    <path d="M33 33c3-6 7-11 12-12" stroke="#fff" strokeWidth="8" strokeLinecap="round" fill="none" />
+    <path d="M33 33c3-6 7-11 12-12" stroke={C.skin} strokeWidth="4.5" strokeLinecap="round" fill="none" />
+    <S><circle cx="25" cy="31" r="7" fill={C.skin} /></S>
+    <path d="M18 30a7 7 0 0 1 14 0Z" fill={C.red} />
+    <rect x="19.5" y="30.2" width="11" height="3" rx="1.5" fill={C.blueD} /><circle cx="22.4" cy="31.7" r="1.2" fill={C.blueL} /><circle cx="27.6" cy="31.7" r="1.2" fill={C.blueL} />
+    <S w={3}><path d="M7 38c4-3.5 7.5-3.5 11.5 0s7.5 3.5 11.5 0 7.5-3.5 11.5 0 7.5 3.5 11.5 0V47H7Z" fill={C.blue} /></S>
+    <path d="M10 42.5c3-2 5.5-2 8.5 0M25 42.5c3-2 5.5-2 8.5 0M40 42.5c3-2 5.5-2 8.5 0" stroke={C.blueL} strokeWidth="1.5" strokeLinecap="round" fill="none" />
+  </>) },
+  "v:drive": { cat: ACT, draw: () => (<>
+    <circle cx="30" cy="29" r="15.5" stroke="#fff" strokeWidth="10" fill="none" />
+    <circle cx="30" cy="29" r="15.5" stroke={C.dark} strokeWidth="5.5" fill={C.blueXL} />
+    <path d="M30 29 15.5 33M30 29l14.5 4M30 29v15" stroke={C.dark} strokeWidth="4.5" strokeLinecap="round" />
+    <circle cx="30" cy="29" r="5.5" fill={GOLD} stroke="#fff" strokeWidth="2" />
+    <path d="M19 19.5c2.5-2.6 6-4.2 9.5-4.4" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity=".7" />
+  </>) },
+  "v:speak": { cat: ACT, draw: () => (<>
+    <S><path d="M17 11h17a7 7 0 0 1 7 7v4a7 7 0 0 1-7 7H22l-6 5v-5.4A7 7 0 0 1 10 22v-4a7 7 0 0 1 7-7Z" fill={C.blue} /></S>
+    <path d="M17 18h17M17 23h11" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    <S><path d="M30 27h14a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6v4.5L39 42h-9a6 6 0 0 1-6-6v-3a6 6 0 0 1 6-6Z" fill={GOLD} /></S>
+    <circle cx="32" cy="34.5" r="1.6" fill="#fff" /><circle cx="37" cy="34.5" r="1.6" fill="#fff" /><circle cx="42" cy="34.5" r="1.6" fill="#fff" />
+  </>) },
+  "v:cook": { cat: ACT, draw: () => (<>
+    <path d="M22 17c-2.2-2.6 2-4.6 0-8M30 16c-2.2-2.6 2-4.6 0-8M38 17c-2.2-2.6 2-4.6 0-8" stroke={C.grayL} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    <S><path d="M14 27h32v12a7 7 0 0 1-7 7H21a7 7 0 0 1-7-7Z" fill={C.red} /><rect x="8" y="29" width="7" height="4" rx="2" fill={C.dark} /><rect x="45" y="29" width="7" height="4" rx="2" fill={C.dark} /></S>
+    <rect x="12" y="22.5" width="36" height="5" rx="2.5" fill={C.redD} stroke="#fff" strokeWidth="2" />
+    <rect x="27" y="18.5" width="6" height="4.5" rx="2" fill={C.dark} />
+    <path d="M18 33v6" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".6" />
+  </>) },
+  "v:play": { cat: ACT, draw: () => (<>
+    <g transform="rotate(35 40 21)">
+      <rect x="38.2" y="29" width="3.6" height="13" rx="1.8" fill={C.dark} stroke="#fff" strokeWidth="2" style={{ paintOrder: "stroke" } as CSSProperties} />
+      <ellipse cx="40" cy="19" rx="8" ry="10.5" fill={C.yellowL} stroke="#fff" strokeWidth="6" />
+      <ellipse cx="40" cy="19" rx="8" ry="10.5" fill={C.yellowL} stroke={C.coral} strokeWidth="2.6" />
+      <path d="M36 11v16M40 9v20M44 11v16M33 15h14M32.5 19.5h15M33 24h14" stroke={C.coral} strokeWidth=".8" opacity=".6" />
+    </g>
+    <S><circle cx="23" cy="34" r="11" fill="#fff" /></S>
+    <path d="M23 29.2l4.4 3.2-1.7 5.2h-5.4l-1.7-5.2Z" fill={C.dark} />
+    <path d="M23 23v6.2M27.4 32.4l5.4-2M25.7 37.6l3.4 4.8M20.3 37.6l-3.4 4.8M18.6 32.4l-5.4-2" stroke={C.dark} strokeWidth="1.2" />
+    <circle cx="23" cy="34" r="11" fill="none" stroke={C.grayL} strokeWidth="1" />
+  </>) },
+  "v:read": { cat: ACT, draw: () => (<>
+    <S><path d="M8 17v28c8-2 15-1 22 3 7-4 14-5 22-3V17c-8-2-15-1-22 3-7-4-14-5-22-3Z" fill={C.blue} /></S>
+    <path d="M11 15.5v26.5c7-1.6 13-.6 19 3V19c-6-3.6-12-4.6-19-3.5Z" fill="#fff" />
+    <path d="M49 15.5v26.5c-7-1.6-13-.6-19 3V19c6-3.6 12-4.6 19-3.5Z" fill={C.grayXL} />
+    <path d="M14 21.5c4-.6 8-.1 12 1.6M14 26.5c4-.6 8-.1 12 1.6M14 31.5c4-.6 8-.1 12 1.6M34 23.1c4-1.7 8-2.2 12-1.6M34 28.1c4-1.7 8-2.2 12-1.6M34 33.1c4-1.7 8-2.2 12-1.6" stroke={C.blueL} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    <path d="M30 19v26" stroke={C.grayL} strokeWidth="1" />
+  </>) },
+  "v:write": { cat: ACT, draw: () => (<>
+    <S><rect x="11" y="11" width="27" height="35" rx="3" fill="#fff" /></S>
+    <path d="M16 18h17M16 23.5h17M16 29h12" stroke={C.blueL} strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M16 36c2-2.4 3.4-2.4 4.4 0s2.4 2.4 4.4 0 2.6-2 4 .6" stroke={C.blueD} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    <g transform="rotate(38 40 28)">
+      <S w={3}><rect x="36.5" y="10" width="7" height="25" rx="1.2" fill={C.yellow} /></S>
+      <rect x="36.5" y="10" width="7" height="4" rx="1.2" fill={C.pink} /><rect x="36.5" y="14" width="7" height="2" fill={C.grayL} />
+      <path d="M36.5 35 40 42l3.5-7Z" fill={C.skin} /><path d="M39 40l1 2 1-2Z" fill={C.dark} />
+      <path d="M40 16v18" stroke={C.orange} strokeWidth="1" />
+    </g>
+  </>) },
+  "v:run": { cat: ACT, draw: () => (<>
+    <path d="M4 25h7M2 31h8M4 37h6" stroke={C.blueL} strokeWidth="2.4" strokeLinecap="round" />
+    <S><path d="M13 39c0-7 2.6-13 7.6-15.6l6 4.2c4 2.8 10 4.2 16 5 4 .6 6.4 3 6.4 6.4V41H13Z" fill={C.orange} /></S>
+    <path d="M12.5 40h37v2.6a3 3 0 0 1-3 3h-31a3 3 0 0 1-3-3Z" fill="#fff" stroke={C.grayL} strokeWidth="1.2" />
+    <path d="M24 29l3 2M27 26.6l3 2M30.4 28.6l2.6 2" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M19 36c6 1.6 13 1.4 20-1" stroke={C.orangeD} strokeWidth="2" strokeLinecap="round" fill="none" />
+  </>) },
+  "v:jump": { cat: ACT, draw: () => (<>
+    <path d="M26.5 24 19 13.5M33.5 24 41 13.5" stroke="#fff" strokeWidth="7.5" strokeLinecap="round" />
+    <path d="M26.5 24 19 13.5M33.5 24 41 13.5" stroke={C.skin} strokeWidth="4" strokeLinecap="round" />
+    <path d="M27 34.5l-6 3.4 3.6 5M33 34.5l6 3.4-3.6 5" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M27 34.5l-6 3.4 3.6 5M33 34.5l6 3.4-3.6 5" stroke={C.blueD} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <S><rect x="24" y="21" width="12" height="15" rx="5" fill={C.orange} /><circle cx="30" cy="15" r="6" fill={C.skin} /></S>
+    <path d="M24 14.6c0-4 2.8-6.4 6-6.4s6 2.4 6 6.4c-1.6-1.8-3.6-2.6-6-2.6s-4.4.8-6 2.6Z" fill={C.dark} />
+    {eyes(15.6, 2.2)}{smile(18.2)}
+    <path d="M13 26l-3-1M13 31H9.5M47 26l3-1M47 31h3.5" stroke={GOLD} strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M22 47.5h16" stroke={C.purpleL} strokeWidth="1.8" strokeLinecap="round" />
+  </>) },
+  "v:sing": { cat: ACT, draw: () => (<>
+    <S><rect x="26" y="26" width="8" height="18" rx="3.5" fill={C.dark} /><circle cx="30" cy="19" r="9" fill={C.grayL} /></S>
+    <path d="M23 16h14M22 20h16M24 24h12M27 11v16M33 11v16" stroke={C.gray} strokeWidth=".9" opacity=".7" />
+    <rect x="25" y="26.5" width="10" height="3" rx="1.5" fill={GOLD} />
+    {note(13, 27, C.blue)}{note(44, 21, C.pink)}
+  </>) },
+  "v:draw": { cat: ACT, draw: () => (<>
+    <S><path d="M29 12c-10 0-18 7-18 16 0 8 6 15 13 15 3.4 0 4.6-2 4.6-4.4s1.2-4 4-4H38c5 0 8-3.2 8-7.4C46 19 38.6 12 29 12Z" fill={C.yellowL} /></S>
+    <circle cx="21" cy="22" r="3" fill={C.red} /><circle cx="29.5" cy="18.5" r="3" fill={C.blue} /><circle cx="38" cy="21.5" r="3" fill={C.green} /><circle cx="19" cy="31" r="3" fill={GOLD} />
+    <circle cx="25" cy="37" r="2.4" fill={C.brownL} opacity=".5" />
+    <g transform="rotate(-40 44 36)">
+      <S w={3}><rect x="42" y="26" width="4.5" height="18" rx="2" fill={C.brown} /></S>
+      <rect x="42" y="23" width="4.5" height="4" fill={C.grayL} /><path d="M42 23c0-4 1.2-6.6 2.25-7.6 1.05 1 2.25 3.6 2.25 7.6Z" fill={C.purple} />
+    </g>
+  </>) },
+  "v:fly": { cat: ACT, draw: () => (<>
+    <S w={3}><path d="M26 29C21 17 12 13 6 15c4 5 9 13 19 18Z" fill={C.blueL} /><path d="M34 29c5-12 14-16 20-14-4 5-9 13-19 18Z" fill={C.blueL} /></S>
+    <path d="M24.4 27C20 19.6 14 16.6 10 16.4M35.6 27c4.4-7.4 10.4-10.4 14.4-10.6" stroke={C.blue} strokeWidth="1.2" fill="none" />
+    <S><ellipse cx="30" cy="33" rx="7.4" ry="10" fill={C.blue} /><circle cx="30" cy="21" r="6.4" fill={C.blue} /></S>
+    <ellipse cx="30" cy="35" rx="4.2" ry="6.4" fill={C.blueXL} />
+    <path d="M28 23.6h4L30 27Z" fill={GOLD} />
+    <circle cx="27.6" cy="20.2" r="1.2" fill={C.dark} /><circle cx="32.4" cy="20.2" r="1.2" fill={C.dark} />
+    <path d="M14 42h6M40 42h6M22 46h4M34 46h4" stroke={C.blueL} strokeWidth="1.8" strokeLinecap="round" />
+  </>) },
+  "v:walk": { cat: ACT, draw: () => (<>
+    {footprint(16, 40, -12, "a")}{footprint(26, 31, 14, "b")}{footprint(35, 39, -12, "c")}{footprint(45, 28, 14, "d")}
+    <path d="M10 48c10-2 30-12 44-24" stroke={C.brownL} strokeWidth="1" strokeDasharray="2 3" fill="none" opacity=".5" />
+  </>) },
+  "v:climb": { cat: ACT, draw: () => (<>
+    <S><path d="M6 46 24 17l8 11 5-7 17 25Z" fill="#8FA3B8" /></S>
+    <path d="M24 17l-4.4 7 2.4-1 2 2.4 2.4-2.4 2.2 1.4Z" fill="#fff" />
+    <path d="M37 21l-2.6 3.8 1.6-.4 1.2 1.4 1.4-1.4 1.4.6Z" fill="#fff" />
+    <path d="M20 46 28 33l4 6 3-4 9 11" fill="#6F8399" opacity=".55" />
+    <path d="M24 17V5.5" stroke={C.dark} strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M24 5.5h9.5L30.5 9l3 3.4H24Z" fill={C.red} stroke="#fff" strokeWidth="1.4" style={{ paintOrder: "stroke" } as CSSProperties} />
+  </>) },
+  "v:see": { cat: ACT, draw: () => (<>
+    <S><path d="M7 30c6-10 14-15 23-15s17 5 23 15c-6 10-14 15-23 15S13 40 7 30Z" fill="#fff" /></S>
+    <circle cx="30" cy="30" r="9.5" fill={C.teal} /><circle cx="30" cy="30" r="4.6" fill={C.dark} />
+    <circle cx="33" cy="26.6" r="2.2" fill="#fff" />
+    <path d="M14 17.5l-2.6-3.4M22 13.4l-1.2-4M30 12v-4.2M38 13.4l1.2-4M46 17.5l2.6-3.4" stroke={C.dark} strokeWidth="2" strokeLinecap="round" />
+  </>) },
+  "v:drink": { cat: ACT, draw: () => (<>
+    <path d="M33 30 40 8h5" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M33 30 40 8h5" stroke={C.red} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <S><path d="M17 15h26l-3.4 29a3 3 0 0 1-3 2.6H23.4a3 3 0 0 1-3-2.6Z" fill={C.blueXL} /></S>
+    <path d="M18.6 25h22.8l-2.2 19a2.4 2.4 0 0 1-2.4 2.1H23.2a2.4 2.4 0 0 1-2.4-2.1Z" fill={GOLD} />
+    <rect x="24" y="27" width="6" height="6" rx="1.4" fill="#fff" opacity=".55" />
+    <path d="M22 18l1.6 20" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" opacity=".8" />
+  </>) },
+  "v:eat": { cat: ACT, draw: () => (<>
+    <S w={3}><path d="M7 14v9a3 3 0 0 0 2.2 2.9V44a1.8 1.8 0 0 0 3.6 0V25.9A3 3 0 0 0 15 23v-9" fill="none" /></S>
+    <path d="M7 14v9a3 3 0 0 0 2.2 2.9V44a1.8 1.8 0 0 0 3.6 0V25.9A3 3 0 0 0 15 23v-9M11 14v8" stroke={C.gray} strokeWidth="1.8" strokeLinecap="round" fill="none" />
+    <S><ellipse cx="53" cy="20" rx="4" ry="6" fill={C.grayL} /><rect x="51.4" y="25" width="3.2" height="20" rx="1.6" fill={C.grayL} /></S>
+    <S><ellipse cx="31" cy="33" rx="16.5" ry="11" fill="#fff" /></S>
+    <ellipse cx="31" cy="33" rx="11.5" ry="7" fill={C.grayXL} />
+    <path d="M22 33c0-4.4 4-7 9-7s9 2.6 9 7Z" fill={C.yellowL} stroke="#E8D3A8" strokeWidth="1" />
+    <circle cx="27" cy="29.6" r="2.4" fill={C.red} /><path d="M33 28c2-2.6 5-2.6 6.4-1-1.6 2.4-4.4 2.6-6.4 1Z" fill={C.greenL} />
+  </>) },
+  "v:go": { cat: ACT, draw: () => (<>
+    <S><rect x="27.5" y="20" width="5" height="27" rx="2" fill={C.brownL} /></S>
+    <S><path d="M12 11h28l8 7.5-8 7.5H12a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Z" fill={C.green} /></S>
+    <path d="M17 18.5h17M29 13.6l5 4.9-5 4.9" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </>) },
+  "v:like": { cat: ACT, draw: () => (<>
+    <S><path d="M30 46C16 37 9.5 29.6 9.5 21.6c0-6 4.6-10.4 10.4-10.4 4.2 0 7.6 2.4 10.1 6 2.5-3.6 5.9-6 10.1-6 5.8 0 10.4 4.4 10.4 10.4C50.5 29.6 44 37 30 46Z" fill={C.red} /></S>
+    <path d="M16 19.4c.6-2.6 2.6-4.2 5-4.2" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" fill="none" opacity=".75" />
+    <path d="M47 8l1.1 3 3 1.1-3 1.1L47 16.2l-1.1-3-3-1.1 3-1.1Z" fill={GOLD} />
+  </>) },
+  "v:study": { cat: ACT, draw: () => (<>
+    <S><rect x="10" y="36" width="36" height="9" rx="2" fill={C.blue} /><rect x="13" y="27" width="32" height="9" rx="2" fill={C.green} /></S>
+    <path d="M13 40.5h30M16 31.5h26" stroke="#fff" strokeWidth="1.4" opacity=".7" />
+    <rect x="42" y="37.5" width="3" height="6" fill="#fff" opacity=".9" /><rect x="40" y="28.5" width="3" height="6" fill="#fff" opacity=".9" />
+    <S w={3}><path d="M29 11 46 18 29 25 12 18Z" fill={C.dark} /></S>
+    <path d="M18 20.6v4.6c3 2.6 7 3.6 11 3.6s8-1 11-3.6v-4.6L29 25Z" fill={C.dark} />
+    <path d="M44 18.6v7" stroke={GOLD} strokeWidth="1.6" strokeLinecap="round" /><circle cx="44" cy="26.4" r="1.6" fill={GOLD} />
+  </>) },
+  "v:wake up": { cat: ACT, draw: () => (<>
+    <S w={3}><circle cx="18.5" cy="15" r="5.4" fill={GOLD} /><circle cx="41.5" cy="15" r="5.4" fill={GOLD} /></S>
+    <path d="M21 45l2.6-4M39 45l-2.6-4" stroke={C.dark} strokeWidth="2.6" strokeLinecap="round" />
+    <S><circle cx="30" cy="30" r="14.5" fill={C.red} /></S>
+    <circle cx="30" cy="30" r="10.8" fill="#fff" />
+    <path d="M30 30v-7M30 30l5 3" stroke={C.dark} strokeWidth="2" strokeLinecap="round" />
+    <circle cx="30" cy="30" r="1.5" fill={C.dark} />
+    <path d="M30 20.6v1.4M39.4 30H38M30 39.4V38M20.6 30H22" stroke={C.grayL} strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M9 24l-3-1.6M9 30H5.5M51 24l3-1.6M51 30h3.5" stroke={C.red} strokeWidth="1.8" strokeLinecap="round" />
+  </>) },
+  "v:watch": { cat: ACT, draw: () => (<>
+    <path d="M24 8l6 5 6-5" stroke={C.dark} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <S><rect x="9" y="13" width="42" height="28" rx="5" fill={C.dark} /></S>
+    <rect x="12.5" y="16.5" width="35" height="21" rx="2.6" fill={C.blue} />
+    <path d="M27 22v10l8.4-5Z" fill="#fff" />
+    <path d="M15 19.5l4-2.5" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".6" />
+    <path d="M22 41l-3 6M38 41l3 6" stroke={C.dark} strokeWidth="2.6" strokeLinecap="round" />
+  </>) },
+  "v:work": { cat: ACT, draw: () => (<>
+    <path d="M23 20v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" stroke="#fff" strokeWidth="7" fill="none" />
+    <path d="M23 20v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" stroke={C.brownD} strokeWidth="3" fill="none" />
+    <S><rect x="9" y="19" width="42" height="27" rx="4.5" fill="#A56A32" /></S>
+    <path d="M9 29.5h42" stroke={C.brownD} strokeWidth="1.6" />
+    <rect x="26" y="26.5" width="8" height="6.5" rx="1.6" fill={GOLD} stroke="#fff" strokeWidth="1.4" />
+    <path d="M13 23h6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
+  </>) },
+  "v:sleep": { cat: ACT, draw: () => (<>
+    <S><path d="M36 12.5a17 17 0 1 0 13 25.5A14.6 14.6 0 0 1 36 12.5Z" fill={C.yellow} /></S>
+    <path d="M24 22c-1.2 3-1.4 7-.4 10" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".6" />
+    <path d="M40.5 13h6.5l-6.5 7.6h6.5M48.5 5.5h4.4l-4.4 5h4.4" stroke={C.purple} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <circle cx="12" cy="13" r="1.4" fill={C.purpleL} /><circle cx="51" cy="28" r="1.2" fill={C.purpleL} />
+  </>) },
+  "v:teach": { cat: ACT, draw: () => (<>
+    <path d="M17 42l-4 6M43 42l4 6" stroke={C.brown} strokeWidth="2.6" strokeLinecap="round" />
+    <S><rect x="7" y="10" width="46" height="31" rx="3" fill={C.brownL} /></S>
+    <rect x="10" y="13" width="40" height="25" rx="1.6" fill="#2F6B4F" />
+    <text x="15" y="27" fontSize="10.5" fontWeight="800" fill="#fff" fontFamily="Arial, sans-serif">ABC</text>
+    <path d="M15 32.5h16M35 30.5h10" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity=".7" />
+    <path d="M38 24.6l2.4 2.4 4.6-5" stroke={GOLD} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <rect x="10" y="38" width="40" height="2.6" rx="1.3" fill={C.brown} />
+  </>) },
+  "v:wash": { cat: ACT, draw: () => (<>
+    <S><rect x="15" y="27" width="30" height="16" rx="7" fill={C.pinkL} /></S>
+    <rect x="19" y="30" width="22" height="4" rx="2" fill="#fff" opacity=".6" />
+    {[[18, 20, 5], [27, 15, 4], [35, 19, 6], [45, 13, 3.4], [12, 13, 3], [24, 8, 2.6]].map(([x, y, r], i) => (
+      <g key={i}><circle cx={x} cy={y} r={r} fill="#fff" stroke={C.blueL} strokeWidth="1.4" /><circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.25} fill={C.blueL} /></g>
+    ))}
+  </>) },
+  "v:fix": { cat: ACT, draw: () => (<>
+    <g transform="rotate(45 30 30)">
+      <S w={3}><rect x="27.4" y="17" width="5.2" height="28" rx="2.6" fill={C.grayL} /><circle cx="30" cy="14" r="8" fill={C.grayL} /></S>
+      <rect x="27.2" y="4" width="5.6" height="9.4" rx="1.2" fill="#E4F4F7" />
+      <circle cx="30" cy="40.5" r="1.4" fill={C.gray} />
+    </g>
+    <g transform="rotate(-45 30 30)">
+      <S w={3}><rect x="26" y="31" width="8" height="15" rx="3" fill={C.red} /></S>
+      <rect x="28.8" y="12" width="2.4" height="19" fill={C.gray} /><path d="M28.6 12.4l1.4-3 1.4 3Z" fill={C.gray} />
+      <path d="M28.4 34v9M31.6 34v9" stroke={C.redD} strokeWidth="1" />
+    </g>
+  </>) },
+  "v:carry": { cat: ACT, draw: () => (<>
+    <S><rect x="14" y="12" width="32" height="26" rx="2.5" fill="#D9A066" /></S>
+    <path d="M14 19h32" stroke="#B97F45" strokeWidth="1.4" /><rect x="26" y="12" width="8" height="7" fill={C.yellowL} opacity=".8" />
+    <path d="M6 48c2-6 6-10 11-11.4M54 48c-2-6-6-10-11-11.4" stroke="#fff" strokeWidth="10" strokeLinecap="round" fill="none" />
+    <path d="M6 48c2-6 6-10 11-11.4M54 48c-2-6-6-10-11-11.4" stroke={C.blue} strokeWidth="6.5" strokeLinecap="round" fill="none" />
+    <S w={2.5}><ellipse cx="18.5" cy="36" rx="4.6" ry="3.4" fill={C.skin} /><ellipse cx="41.5" cy="36" rx="4.6" ry="3.4" fill={C.skin} /></S>
+  </>) },
+};
+VERB_ART["v:ride"] = { cat: ACT, draw: () => ART.bike.draw() };
+VERB_ART["v:live"] = { cat: ACT, draw: () => ART.house.draw() };
+Object.assign(ART, VERB_ART);
+
+/** معنى الفعل بالعربي (مصدر محايد — ما يكشف الفاعل ولا الـ s) */
+export const VERB_AR: Record<string, string> = {
+  swim: "السباحة", drive: "القيادة", speak: "التحدّث", cook: "الطبخ", ride: "الركوب", play: "اللعب", read: "القراءة",
+  write: "الكتابة", run: "الجري", jump: "القفز", sing: "الغناء", draw: "الرسم", fly: "الطيران", walk: "المشي",
+  climb: "التسلّق", see: "الرؤية", drink: "الشرب", eat: "الأكل", go: "الذهاب", like: "الحب", live: "السكن",
+  study: "الدراسة", "wake up": "الاستيقاظ", watch: "المشاهدة", work: "العمل", sleep: "النوم", teach: "التدريس",
+  wash: "الغسل", fix: "الإصلاح", carry: "الحمل",
+};
+/** رسمة الفعل (إن وُجدت): مفتاحها + الكلمة والمعنى للبطاقة */
+export function verbArt(verb?: string): { key: string; en: string; ar: string } | null {
+  if (!verb || !ART[`v:${verb}`]) return null;
+  return { key: `v:${verb}`, en: verb, ar: VERB_AR[verb] ?? verb };
+}
+
 // أسماء بصيغة الجمع في البنوك → نرسم الشي الواحد (ما نكشف الجواب)
 const ALIAS: Record<string, string> = { covers: "cover", doors: "door", gardens: "garden", leaves: "leaf" };
 
@@ -726,4 +980,5 @@ export function VocabArt({ word, size = 52, ar }: { word: string; size?: number;
 }
 
 /** كل الكلمات المرسومة (لصفحة المراجعة والاختبارات) */
-export const VOCAB_ART_WORDS = Object.keys(ART);
+export const VOCAB_ART_WORDS = Object.keys(ART).filter(k => !k.startsWith("v:"));
+export const VERB_ART_WORDS = Object.keys(ART).filter(k => k.startsWith("v:"));

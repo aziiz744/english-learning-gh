@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import {
   Route, Flame,
   Shield, LogIn, LogOut, User, X,
-  Sparkles, MoreHorizontal, ChevronRight, Lock, Library,
+  Sparkles, MoreHorizontal, ChevronRight, Lock, Library, Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type UserStats } from "@/lib/supabase";
@@ -35,6 +35,7 @@ const navigation = [
   { name: "القواعد",     href: "/",           icon: Route },
   { name: "تقدّمي",      href: "/dashboard",  icon: Library },
   { name: "عضوية Pro",   href: "/pro",        icon: Sparkles },
+  { name: "الإعدادات",   href: "/settings",   icon: SettingsIcon },
 ];
 
 const TUTOR_TIPS = [
@@ -190,6 +191,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
   const [, navTo] = useLocation();
   const moreItems = [
     { name: "عضوية Pro",  href: "/pro",           icon: Sparkles },
+    { name: "الإعدادات والتذكير", href: "/settings", icon: SettingsIcon },
     { name: "سياسة الخصوصية", href: "/privacy",   icon: Lock },
   ];
   if (user?.isAdmin) moreItems.push({ name: "لوحة الإدارة", href: "/admin", icon: Shield });

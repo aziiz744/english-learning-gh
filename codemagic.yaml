@@ -1,0 +1,64 @@
+# ════════════════════════════════════════════════════════════════
+#  بناء تطبيق الآيفون في السحابة (Codemagic) — لأن بناء iOS يحتاج جهاز ماك
+#  كل مرة تشغّل «ios-testflight» من موقع Codemagic:
+#    يبني الموقع ← يحوّله لتطبيق iOS ← يوقّعه ← يرفعه لـ TestFlight
+#  وبعدها يوصلك على الآيفون من تطبيق TestFlight.
+#  الخطوات الكاملة (مرة وحدة): ملف «دليل-تطبيق-الجوال.md»
+# ════════════════════════════════════════════════════════════════
+workflows:
+  ios-testflight:
+    name: Owlio iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      # اسم مفتاح App Store Connect كما تسمّيه أنت في Codemagic (Team settings ← Integrations)
+      app_store_connect: Owlio ASC
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.owlio.english
+      vars:
+        BUNDLE_ID: com.owlio.english
+        XCODE_WORKSPACE: ios/App/App.xcworkspace
+        XCODE_SCHEME: App
+    triggering:
+      events: []          # يدوي فقط — ما يبني مع كل Push
+    scripts:
+      - name: تثبيت الحزم
+        script: npm install
+      - name: بناء الموقع
+        script: npm run build
+      - name: إنشاء مشروع iOS (أول مرة)
+        script: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+      - name: الأيقونة وشاشة البداية
+        script: npx --yes @capacitor/assets@3 generate --ios --iconBackgroundColor '#2FD0DC' --splashBackgroundColor '#F3F9FA'
+      - name: نسخ الموقع للتطبيق
+        script: npx cap sync ios
+      - name: إعدادات Info.plist
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Owlio" $PLIST || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Owlio" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :UIUserInterfaceStyle string Light" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion ar" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" $PLIST || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PLIST
+      - name: التوقيع
+        script: xcode-project use-profiles
+      - name: رقم البناء
+        script: |
+          # BUILD_NUMBER يزيد تلقائياً مع كل بناء في Codemagic — ونضيف 100 احتياط
+          cd ios/App && agvtool new-version -all $((BUILD_NUMBER + 100))
+      - name: بناء ملف IPA
+        script: xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

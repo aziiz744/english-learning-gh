@@ -10,7 +10,7 @@ import { toBeBank } from "@/grammar/banks/to-be-bank";
 import { ClickableSentence, type BlankState } from "@/components/clickable-sentence";
 import { Owl } from "@/components/owl";
 import { FeatureTile, FeatureIcon, FEATURE_COLORS, type FeatureName } from "@/components/feature-icons";
-import { VocabArt, hasVocabArt } from "@/components/vocab-art";
+import { VocabArt, hasVocabArt, verbArt } from "@/components/vocab-art";
 import { SceneArt } from "@/components/scene-art";
 import { Confetti } from "@/components/confetti";
 import { XpBurst, StreakChip, XpTotal, CountUp } from "@/components/reward-fx";
@@ -75,6 +75,7 @@ const CORE_WORDS = new Set([
 
 /** القواعد اللي نعرض فيها رسمة الكلمة (السؤال يدور حول الشي) */
 const ART_TOPICS = new Set(["articles", "plurals", "demonstratives", "there-is"]);
+const VERB_TOPICS = new Set(["present-simple", "third-person-s", "can"]);
 
 function fuzzyCompare(user: string, correct: string, strict?: string[]): "exact" | "close" | "wrong" {
   const u = normalize(user), c = normalize(correct);
@@ -866,9 +867,12 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
   const isTyping = ex.type === "fill" || ex.type === "correct" || ex.type === "translate";
   // رسمة الكلمة: فقط للقواعد اللي يدور فيها السؤال حول الشي نفسه (a/an · الجمع · الإشارة · يوجد)
   // رسمة السؤال: art الخاصة (أدوات السؤال) أو كلمة الدرس في القواعد اللي كلماتها أشياء
-  const artW = ex.art ?? (ART_TOPICS.has(ex.meta?.topic ?? "") ? ex.vocab : undefined);
-  const showArt = !keyboardOpen && !!artW && !ex.scene && hasVocabArt(artW.en, artW.ar);
-  const hideArtEn = ex.type === "translate" || exam;
+  // قواعد الأفعال (المضارع · s الغائب · can): رسمة الفعل نفسه
+  const vArt = VERB_TOPICS.has(ex.meta?.topic ?? "") ? verbArt(ex.meta?.verb) : null;
+  const artW: { en: string; ar: string; key?: string } | undefined = vArt ?? ex.art ?? (ART_TOPICS.has(ex.meta?.topic ?? "") ? ex.vocab : undefined);
+  const showArt = !keyboardOpen && !!artW && !ex.scene && (!!artW.key || hasVocabArt(artW.en, artW.ar));
+  // الفعل بالإنجليزي ما نكتبه في قواعد الأفعال: ما نبي «drink» يوحي بالجواب لما المطلوب drinks
+  const hideArtEn = ex.type === "translate" || exam || !!vArt;
 
   // تركيز حقل الكتابة بدون أن يقفز المتصفّح بالصفحة
   // (ينتظر إغلاق فقاعة البومة إن كانت ظاهرة، ثم يفتح لوحة المفاتيح)
@@ -1011,7 +1015,7 @@ function ExercisePractice({ ex, idx, total, primary, isExtra, isReview = false, 
         {showArt && artW && (
           <div key={`art-${isReview ? "r" : ""}${idx}`} className="pg-pop" style={{ display: "flex", justifyContent: "center", marginTop: -4, marginBottom: 12 }}>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "hsl(var(--card))", border: "1.5px solid hsl(var(--border))", borderRadius: 18, padding: "5px 14px 5px 5px", direction: "rtl" }}>
-              <VocabArt word={artW.en} ar={artW.ar} size={50} />
+              <VocabArt word={artW.key ?? artW.en} ar={artW.key ? undefined : artW.ar} size={50} />
               <div style={{ textAlign: "right", lineHeight: 1.25 }}>
                 {!hideArtEn && <div style={{ fontSize: 16, fontWeight: 800, color: "hsl(var(--foreground))", direction: "ltr", textAlign: "right" }}>{artW.en}</div>}
                 <div style={{ fontSize: hideArtEn ? 15 : 13, fontWeight: hideArtEn ? 800 : 600, color: hideArtEn ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))" }}>{artW.ar}</div>

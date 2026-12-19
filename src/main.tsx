@@ -3,6 +3,7 @@ import App from "./App";
 import "./index.css";
 import { hideSplash, isNative } from "./lib/native";
 import { unlockAudio } from "./hooks/useSound";
+import { initReminders } from "./lib/reminder";
 
 createRoot(document.getElementById("root")!).render(<App />);
 
@@ -23,6 +24,8 @@ window.addEventListener("keydown", unlockOnce);
 if (isNative) {
   window.addEventListener("load", () => {
     setTimeout(() => hideSplash(), 400);
+    // التذكير اليومي: يعيد الجدولة عند الفتح وعند الخروج للخلفية
+    setTimeout(() => { initReminders(); }, 1500);
   });
 }
 
