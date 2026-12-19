@@ -9,7 +9,7 @@ import { RuleIcon } from "@/components/rule-icons";
 import { FeatureTile, FEATURE_COLORS } from "@/components/feature-icons";
 import { BoltIcon, FlameIcon, REWARD_CSS } from "@/components/reward-fx";
 import { useLearner, dayKey, type DayRec } from "@/lib/learner-stats";
-import { levelStatus, CEFR_LEVELS, levelTestId } from "@/grammar/levels";
+import { levelStatus, CEFR_LEVELS, levelTestId, levelCertified } from "@/grammar/levels";
 import { useGrammarProgress, stagePassed, lessonStars, lessonCompleted } from "@/lib/grammar-progress";
 import { triggerLoginModal } from "@/lib/modal-state";
 import { dueItems, nextDueDay, whenLabel, SRS_DAYS } from "@/lib/smart-review";
@@ -162,6 +162,24 @@ export default function Dashboard() {
           </div>
         )}
       </motion.div>
+
+      {/* ── شهاداتي: لكل مستوى اجتاز اختباره ── */}
+      {CEFR_LEVELS.filter(L => levelCertified(progress, L)).map(L => (
+        <motion.button key={L.id} whileTap={{ y: 2 }} onClick={() => setLocation(`/certificate/${L.id}`)}
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}
+          style={{ ...card({ padding: "12px 14px", marginBottom: 14 }), width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "right", direction: "rtl",
+            background: "linear-gradient(135deg, #FFF8E6, hsl(var(--card)))", border: "1.5px solid #E2B04A66" }}>
+          <svg width="42" height="42" viewBox="0 0 60 60" aria-hidden="true" style={{ flexShrink: 0 }}>
+            <path d="M22 34 15 56l8-4 5 6 3-22Z" fill="#16B6C6" /><path d="M38 34l7 22-8-4-5 6-3-22Z" fill="#0E8E9B" />
+            <circle cx="30" cy="26" r="19" fill="#E2B04A" stroke="#fff" strokeWidth="3" />
+            <text x="30" y="32" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" fontFamily="Arial">{L.id}</text>
+          </svg>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 14.5, fontWeight: 900, color: "hsl(var(--foreground))" }}>شهادة المستوى {L.id} — {L.name}</span>
+            <span style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "hsl(var(--muted-foreground))" }}>اعرضها، شاركها، أو حمّلها PDF</span>
+          </span>
+        </motion.button>
+      ))}
 
       {/* ── اختبار شامل: يقيّم نفسه في كل ما تعلّمه (نُقل من الرئيسية) ── */}
       {learned > 0 && (

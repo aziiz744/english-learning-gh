@@ -718,6 +718,13 @@ export default function GrammarLessonPage() {
 
           <style>{STAGGER_CSS}</style>
           <div className="stagger" style={{ display: "flex", flexDirection: "column", gap: 10, ["--st" as string]: "0.6s" } as CSSProperties}>
+            {/* اجتاز اختبار المستوى: شهادته جاهزة */}
+            {lesson.levelTest && levelPassed && (
+              <button onClick={() => setLocation(`/certificate/${lesson.levelTest!.levelId}`)}
+                style={{ width: "100%", padding: "16px", borderRadius: 16, background: "linear-gradient(90deg,#FFE27A,#FFC531)", color: "#5a3d00", border: "none", fontWeight: 900, fontSize: 16, cursor: "pointer", boxShadow: "0 4px 0 #c99a12" }}>
+                احصل على شهادتك 🎓
+              </button>
+            )}
             {/* تدريب إضافي بجمل جديدة متنوّعة */}
             <button onClick={startExtraPractice}
               style={{ width: "100%", padding: "16px", borderRadius: 16, background: primary, color: "#fff", border: "none", fontWeight: 800, fontSize: 16, cursor: "pointer", boxShadow: `0 4px 0 ${primary}99` }}>

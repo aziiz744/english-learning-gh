@@ -18,6 +18,8 @@ const Pro = lazy(() => import("@/pages/pro"));
 const Admin = lazy(() => import("@/pages/admin"));
 const Privacy = lazy(() => import("@/pages/privacy"));
 const Settings = lazy(() => import("@/pages/settings"));
+const CertificatePage = lazy(() => import("@/pages/certificate"));
+const VerifyPage = lazy(() => import("@/pages/verify"));
 const ResetPassword = lazy(() => import("@/pages/reset-password"));
 
 // روابط الإصدار القديم (المحطات، القراءة، المسابقات…) — تُحوَّل للرئيسية بدل صفحة خطأ
@@ -76,6 +78,9 @@ function Router() {
         <Route path="/admin" component={Admin} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/settings" component={Settings} />
+        <Route path="/certificate/:level" component={CertificatePage} />
+        <Route path="/verify/:id" component={VerifyPage} />
+        <Route path="/verify" component={VerifyPage} />
         <Route path="/reset-password">{() => <ResetPassword onDone={() => window.location.assign("/")} />}</Route>
         <Route>{() => (LEGACY_PATHS.test(location) ? <LegacyRedirect /> : <NotFound />)}</Route>
       </Switch>
