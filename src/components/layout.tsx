@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/version";
 import { Link, useLocation } from "wouter";
 import {
   Route, Flame,
@@ -283,6 +284,7 @@ function MoreSheet({ open, onClose, location, user, stats, login, logout }: {
                 </Button>
               )}
             </div>
+            <div className="text-center text-[11px] text-muted-foreground/70 mt-3 mb-1" dir="rtl">الإصدار {APP_VERSION}</div>
           </motion.div>
         </>
       )}
